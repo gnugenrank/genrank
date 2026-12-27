@@ -217,6 +217,17 @@ npm run harness      # 빌드, 숫자 다시 세기, 휴대폰에서 눌러 보�
 
 **결과를 보고 바로 할 일**: 답마다 가장 먼저 할 일을 버튼 하나로 보여 줍니다. '있는 것부터 쓰기'와 '아직 비교할 수 없어요'는 '미루고 다시 볼 날 정하기', '사도 돼요'는 '쇼핑 검색'입니다. 추천 카드의 '담기'를 누른 뒤, 담은 제품에서 '쇼핑 검색', '비교', '루틴'으로 화면 안에서 이어집니다.
 
+### 색 겹침: 내 얼굴에서 반반 비교 (`/tone`)
+
+립과 베이스는 쓰임이 같아도 색이 다르면 또 사게 됩니다. 사진을 찍거나 올리면 **입술 왼쪽에 가진 색, 오른쪽에 살 색**을 올려 보여 주고, 바르면 구분이 되는 색인지 답합니다. 판정 세 가지의 이름은 그대로이고, 거의 같은 색일 때만 '있는 것부터 쓰기'라고 합니다.
+
+- **조명이 달라도**: 번들거림과 그림자를 버리고, 얼굴 밖의 밝은 곳으로 조명 색을 자동으로 뺍니다. 준비물은 없고, 흰 종이가 있으면 눌러서 더 정확하게 잽니다. 어둡거나 한쪽만 밝은 사진은 다시 찍도록 알립니다(`lib/tone.ts`).
+- **발라 보지 않아도**: 두 색을 내 입술·피부색 위에 올린 색으로 견줍니다. 틴트처럼 비치는 제품은 견본보다 더 비슷해집니다. 색 차이는 CIEDE2000으로 세고, 3 미만을 거의 같은 색으로 봅니다(`lib/shade.ts`). 비침 정도와 기준은 이 서비스가 정한 참고값입니다.
+- **모르면 모른다고**: 제품 색상값은 출처를 확인한 것만 `data/shades.json`에 넣습니다. 없는 제품은 색을 직접 고르거나 사진에서 집습니다.
+- **사진은 기기 안에서만** 다루고 저장하거나 보내지 않습니다. 얼굴을 찾지 못하면 안내선 기준으로 재고 그렇게 알립니다.
+
+기획과 한계, 확인한 범위는 [docs/TONE.md](docs/TONE.md)에 있습니다.
+
 ## 4. GenRank.com 데이터 활용과 연결
 
 - 화면의 추천, 순위 변화, 4주 언급 수, 발견은 모두 **GenRank API 응답으로 만든 `data/catalog.json`**에서 나옵니다. 지어내거나 코드에 적어 둔 추천은 없습니다.
@@ -300,6 +311,8 @@ blender -b --factory-startup --python scripts/blender/render_landing.py -- publi
 | `scripts/readme.ts` | README의 숫자를 이번 주 데이터로 맞추기 |
 | `lib/check.ts`, `lib/usage.ts` | 사기 전 확인 규칙, 남은 사용 기간과 달력 |
 | `lib/excerpt.ts`, `lib/quotes.ts` | 원문에서 문장 찾기, 보여 줄 문장 고르기 |
+| `lib/shade.ts`, `lib/tone.ts`, `data/shades.json` | 색 겹침: 색 차이 계산, 사진에서 색 재기와 조명 보정, 출처를 확인한 호수별 색상 |
+| `components/tone/ToneLab.tsx`, `app/tone` | 내 얼굴에서 반반 비교 화면 |
 | `lib/config.ts` | 선반 종류, 맞춤과 가성비 질문 연결표 |
 | `lib/recommend.ts` | 탭별 추천 규칙과 추천 이유 문장 |
 | `lib/insights.ts`, `lib/share.ts` | 비교, 루틴, 공유 링크 |
@@ -313,6 +326,7 @@ blender -b --factory-startup --python scripts/blender/render_landing.py -- publi
 | `DESIGN.md` | 색, 글자, 간격, 자국의 규칙 |
 | `docs/README.md` | 문서 안내 |
 | `docs/JUDGMENT.md` | 판정이 나오는 과정, 실제 예시, 한계 |
+| `docs/TONE.md` | 색 겹침 기능의 기획, 조명 보정 방법, 한계 |
 | `docs/SUBMISSION.md` | 시연 영상 구성, 제출 전 확인 목록 |
 | `docs/IMPROVEMENT_PLAN.md` | 두 차례의 평가, 결정, 고친 내용 |
 | `docs/PROGRESS.md` | 진행 상황과 남은 일 |
