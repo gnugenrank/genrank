@@ -54,6 +54,17 @@ const skin = (hex: string) => toneOf(linToLab(hexToLin(hex)!));
 const hs = shadesOf(shades as ShadeFile, '3610bcb7-5c93-4e58-aa5a-dcc7f66acc23');
 assert.deepEqual(hs.map((s) => s.code), ['13N1', '17C1', '17N1', '21C1', '21N1', '23C1', '23N1']);
 assert.deepEqual(colorShadesOf(shades as ShadeFile, '3610bcb7-5c93-4e58-aa5a-dcc7f66acc23'), []); // 색상값은 확인하지 못함
+// 넣어 둔 제품들: 호수 이름에서 밝기와 톤이 읽히는지
+const all = shades as ShadeFile;
+const fitOf = (id: string, ho: number, u: 'cool' | 'neutral' | 'warm') => fitShades({ ho, undertone: u }, shadesOf(all, id)).map((f) => f.code);
+assert.deepEqual(fitOf('66953c4f-27ea-4840-86eb-4acfa3728a90', 21, 'cool').slice(0, 2), ['21C1', '21N1']); // 헤라 리플렉션. 00N1은 눈금 밖이라 빠짐
+assert.ok(!fitOf('66953c4f-27ea-4840-86eb-4acfa3728a90', 21, 'cool').includes('00N1'));
+assert.deepEqual(fitOf('41bc3f51-4242-4ab4-aa8b-32caaf76f3f6', 17, 'warm').slice(0, 2), ['17W', '17N']); // 라네즈 네오 쿠션 더 글로우
+assert.deepEqual(fitOf('bb607fe1-bfa9-4a8c-89ae-e0a2fc6b2281', 23, 'neutral')[0], '23호'); // 달바
+assert.deepEqual(fitOf('e0df2fb4-9fad-460a-8397-17d8abc3e23d', 22, 'neutral').slice(0, 3), ['페탈', '아이보리', '베이지']); // 에스쁘아: 색 이름 + 브랜드가 추천한 호수
+assert.ok(!fitOf('e0df2fb4-9fad-460a-8397-17d8abc3e23d', 22, 'neutral').includes('바닐라')); // 추천 호수가 둘이라 읽지 않음
+assert.deepEqual(fitOf('0b94072f-ee65-4dfd-b241-a8ac1faf5f2a', 21, 'neutral'), []); // 정샘물: 색 이름에 호수가 없음
+
 // 평소 쓰는 호수를 알려 주면 그것이 기준
 const fit21 = fitShades({ ho: 21, undertone: 'neutral' }, hs);
 assert.deepEqual([fit21[0].code, fit21[0].gap, fit21[0].why], ['21N1', 0, '호수와 톤이 맞아요']);

@@ -15,6 +15,8 @@ export type Shade = {
   name: string;
   /** 대표 색 '#RRGGBB'. 호수 이름만 확인하고 색은 확인하지 못했으면 비웁니다. */
   hex?: string;
+  /** 덧붙이는 말. 밝기와 톤을 읽는 데는 쓰지 않습니다. */
+  note?: string;
 };
 
 export type ShadeEntry = {
