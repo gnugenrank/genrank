@@ -37,11 +37,11 @@ type Goal = 'title' | 'search' | 'step' | 'undo';
 
 type SetSaved = (fn: (prev: SavedItem[]) => SavedItem[]) => void;
 
-/** 첫 화면용: 이 브라우저에 저장된 화장대를 읽어 씁니다. example은 서버에서 그린 완성된 판정입니다. */
-export function HomeChecker({ example, exampleItem }: { example?: ReactNode; exampleItem?: Candidate }) {
+/** 첫 화면용: 이 브라우저에 저장된 화장대를 읽어 씁니다. */
+export function HomeChecker() {
   const [profile] = useProfile();
   const [saved, setSaved] = useSaved();
-  return <Checker saved={saved} setSaved={setSaved} profile={profile} example={example} exampleItem={exampleItem} compact />;
+  return <Checker saved={saved} setSaved={setSaved} profile={profile} compact />;
 }
 
 /** 판정을 움직임으로 먼저 보여 줍니다: 겹치면 두 제품이 포개지고, 쓰임이 다르면 떨어져 섭니다. */
@@ -306,7 +306,7 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
           </div>
         )}
         <Search label="뭘 사려고 하세요?" placeholder="제품이나 브랜드 이름" onPick={(x) => pick(x)} onMissing={(c) => pick(customItem(c))} />
-        {!example && <p className="chk-sub">가진 제품은 다음 단계에서 물어볼게요. 가입은 필요 없어요.</p>}
+        {!example && !compact && <p className="chk-sub">가진 제품은 다음 단계에서 물어볼게요. 가입은 필요 없어요.</p>}
         {history.length + waiting.length === 0 && example && (
           <div className="chk-try">
             {example}
@@ -317,13 +317,12 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
             )}
           </div>
         )}
-        <p className="chk-sub">이번 주 AI가 많이 꼽은 제품으로 해 보기</p>
+        {!compact && <p className="chk-sub">이번 주 AI가 많이 꼽은 제품으로 해 보기</p>}
         {compact ? (
           <div className="chk-picks">
             {EXAMPLES.map((p) => (
-              <button key={p.productId} onClick={() => pick(p)}>
-                <small>{categoryLabel(p.category)}</small>
-                <span>{p.name}</span>
+              <button key={p.productId} aria-label={`${p.name} 확인하기`} onClick={() => pick(p)}>
+                {p.name.split(/\s+/)[0]} {categoryLabel(p.category)}
               </button>
             ))}
           </div>

@@ -2,7 +2,7 @@
 import rawCatalog from '@/data/catalog.json';
 import { FIT_RULES, VALUE_SLUGS } from './config';
 import { recommend } from './recommend';
-import { checkPurchase, overlaps, topProducts } from './check';
+import { checkPurchase, topProducts } from './check';
 import { pickQuotes } from './quotes';
 import { readQuotes } from './quotes.server';
 import type { Catalog, Category, Profile, SavedItem } from './types';
@@ -29,15 +29,6 @@ export function demoSaved(): SavedItem[] {
     if (r) out.push({ productId: r.productId, name: r.name, category, status: 'want', savedAt: '2026-12-20T00:00:00.000Z' });
   }
   return out;
-}
-
-/** 첫 화면의 발견: 가장 겹치기 쉬운 종류와 가장 덜 겹치는 종류. 짝이 10쌍은 되는 종류만 견줍니다. */
-export function overlapStory() {
-  const rows = overlaps(catalog).filter((o) => o.pairs >= 10);
-  if (rows.length < 2) return null;
-  // 질문이 3개 이상인 종류 가운데 가장 높은 것을 제목으로 씁니다 (질문이 1~2개면 겹치는 것이 당연해서)
-  const top = rows.find((o) => o.questions.length >= 3) ?? rows[0];
-  return { rows, top, low: rows[rows.length - 1] };
 }
 
 /** 실제 데이터로 만든 판단 예시, 답마다 하나씩: 겹치는 짝, 쓰임이 다른 짝, 근거가 모자라 비교하지 못하는 짝 */

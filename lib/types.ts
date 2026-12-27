@@ -143,3 +143,17 @@ export type Followed = {
   /** first[i]는 weeks[i] 주에 맨 먼저 꼽은 제품. 공동 1번이면 여럿, 순서를 알 수 없으면 빈 배열 */
   runs: { slug: string; ai: string; first: string[][] }[];
 };
+
+/** 한 주의 판정과, 그 질문에서 살 것과 가진 것을 꼽은 AI 수 */
+type WeekVerdict = { verdict: 'use' | 'buy' | 'unsure'; title: string; item: number; own: number };
+/** 지난주와 이번 주에 판정이 달라진 제품 짝 */
+export type WeeklyChange = { itemId: string; ownId: string; category: Category; slug: string; before: WeekVerdict; after: WeekVerdict & { weak: boolean } };
+/** data/weekly.json (scripts/weekly.ts) */
+export type Weekly = {
+  weeks: string[];
+  /** 8주 모두 잰 AI 수 */
+  ais: number;
+  /** total: 8주 동안 나온 제품 수. every: 8주 모두 나온 제품. keys는 똑같은 이름으로 8번 나온 것 */
+  questions: Record<string, { total: number; every: { name: string | null; keys: string[] }[] }>;
+  changes: WeeklyChange[];
+};

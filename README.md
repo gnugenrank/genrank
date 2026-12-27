@@ -1,62 +1,90 @@
 # 한 겹
 
-**"이 화장품, 사도 될까요?"에 답하는 웹앱입니다. AI 말대로 매번 샀다면 집에 몇 개가 쌓였을지 보여 주고, 이미 가진 것과 쓰임이 겹치는지 확인합니다.**
+**"이 화장품, 사도 될까요?"에 답하는 웹앱입니다. 살 제품을 고르면, 집에 있는 것과 쓰임이 겹치는지 AI 답변을 근거로 알려 줍니다.**
 
-결제 직전, 화장대에 쓰다 만 제품이 있는 사람이 엽니다.
+**쓰는 순간**: 화장대에 쓰다 만 제품이 있는 사람이 결제 직전에 엽니다. 첫 화면 제목 바로 아래에 살 제품을 넣으면 **'있는 것부터 쓰기'**, **'사도 돼요'**, **'아직 비교할 수 없어요'** 가운데 하나로 답합니다. 가입은 없습니다.
 
-1. **AI 말대로 샀더라면.** 질문과 AI를 고르면, 그 AI가 8주 동안 맨 먼저 꼽은 제품을 매번 샀을 때 쌓일 화장품이 선반에 놓입니다. 예: GPT-6 Luna에게 "지성 피부에 좋은 수분 젤 크림"을 물은 8주 → **크림 5통**(11월 1일 에스네이처, 8일 닥터지, 15일 토리든, 12월 13일 에스트라, 20일 아벤느). 같은 AI의 "건성 피부 수분크림"은 8주 내내 같은 제품이라 **1통**입니다. AI와 질문 105가지 가운데 78가지에서 3개 이상 쌓였습니다. 실제 구매 기록이 아니라 GenRank.com의 지난 답으로 해 본 가정이고, 이미 산 제품은 다시 세지 않습니다.
-2. **집에 있는 것 누르기.** 쌓인 것 중 가진 것을 누르면, 이번 주에 맨 먼저 꼽힌 제품을 살지 그 자리에서 답합니다. **'있는 것부터 쓰기'**, **'사도 돼요'**, **'아직 비교할 수 없어요'** 가운데 하나입니다. 다른 제품은 이름으로 찾아 똑같이 확인합니다.
-3. **다시 볼 날 정하기.** 다 쓸 무렵을 어림해 날짜를 저장하고 달력에 넣습니다. 그날 오면 새 측정으로 다시 답합니다.
+![휴대폰 첫 화면, 쌓인 크림을 누른 뒤의 판정, 다시 볼 날 정하기, 다시 왔을 때](docs/screens/mobile-flow.png)
 
-두 제품이 **같은 질문의 답**이면 쓰임이 겹친다고 봅니다. 견줄 근거가 모자라면 모른다고 답하고, 판정 옆에는 둘 다 꼽은 AI 수와 **AI 답변의 원문 문장**을 붙입니다.
+## 여기서만 볼 수 있는 것
 
-**디자인 규칙은 이름 그대로 "겹친 만큼만 진해진다"입니다**([DESIGN.md](DESIGN.md)). AI 한 곳이 칸 하나이고, 가진 것과 살 것을 한 겹씩 칠해 둘 다 꼽은 AI의 칸만 진한 장미색이 됩니다. 휴대폰(390×844)에서는 쌓인 결과가 660px 안에, 살 제품 입력칸이 844px 안에 들어오고, 누르는 곳은 모두 40px 이상입니다. `npm run harness`가 진짜 브라우저로 매번 잽니다.
+- **AI 말대로 샀더라면.** AI가 맨 먼저 꼽은 제품을 8주 동안 매번 샀다면 쌓였을 화장품을 선반에 놓습니다. GPT-6 Luna의 "지성 피부에 좋은 수분 젤 크림"은 **5통**입니다. 쌓인 것 중 집에 있는 것을 누르면 그 자리에서 판정합니다. 실제 구매가 아니라 지난 답으로 해 본 가정입니다.
+- **한 질문에 8주 동안 나온 화장품은 평균 73개, 매주 나온 건 3개입니다.** 위 질문은 57개 중 3개이고, 쌓인 5통 중 3통(검은 이름표)이 그 제품입니다. 질문을 바꾸면 수와 제품도 바뀝니다. 세는 법과 한계는 [JUDGMENT.md](docs/JUDGMENT.md)에 있습니다.
 
-![휴대폰: 첫 화면, 쌓인 크림을 누른 뒤의 판정, 다시 볼 날 정하기, 다시 왔을 때](docs/screens/mobile-flow.png)
+![한 질문에 8주 동안 나온 화장품 57개 중 매주 나온 3개만 또렷하게 보임](docs/screens/finding.png)
 
-데이터 흐름: GenRank.com API → `lib/genrank-api.ts`(호출) → `scripts/sync.ts`(`npm run sync`, `.github/workflows/sync.yml`이 매일 새 주를 확인) → `data/catalog.json`, `data/followed.json`, `data/stay.json` → `lib/followed.ts`(샀더라면), `lib/check.ts`(판정) → 화면.
+## 다시 오는 이유
 
-| 제출 항목 | 주소 |
+- **지난주와 답이 달라집니다.** 에스네이처 스쿠알란 수분크림이 있을 때 닥터지 수딩 크림은 12월 13일 주에 '사도 돼요', 20일 주에 '있는 것부터 쓰기'였습니다(한쪽을 AI 1곳만 꼽아 근거는 약함). 이런 실제 예를 첫 화면에 보여 줍니다([`Changed.tsx`](components/landing/Changed.tsx)).
+- **미룬 제품을 다시 봅니다.** 다 쓸 무렵으로 날을 정해 달력에 넣으면, 다시 왔을 때 새 답이 맨 위에 있습니다.
+
+## 빈 결과, 느린 응답, 오류
+
+![검색 결과 없음, 느린 응답, 불러오기 실패, 화면 오류 때의 실제 화면](docs/screens/states.png)
+
+`npm run harness`가 진짜 브라우저에서 네 상황을 일으켜 확인하고 찍은 화면입니다.
+
+| 상황 | 화면 | 코드 |
+|---|---|---|
+| 검색 결과 없음 | 이유를 알리고 종류를 고르게 함 | [`Checker.tsx`](components/Checker.tsx) |
+| 4초 넘게 느림 | "늦어지고 있어요", 판정은 그대로 | [`QuoteStatus.tsx`](components/QuoteStatus.tsx) |
+| 불러오기 실패, 끊김 | "불러오지 못했어요", **다시 불러오기** | [`QuoteStatus.tsx`](components/QuoteStatus.tsx) |
+| 화면 오류 | **다시 시도하기** | [`error.tsx`](app/error.tsx) |
+
+## 사용한 GenRank.com API
+
+주소는 `https://www.genrank.com/api/v2`, 언어는 `language=ko`입니다. 호출은 [`lib/genrank-api.ts`](lib/genrank-api.ts) 한 곳에 있고 브라우저는 API를 부르지 않습니다.
+
+| 경로 | 쓰는 곳 |
 |---|---|
-| 배포 주소 | https://genrank-rosy.vercel.app |
-| GitHub 커밋 | [main의 최신 커밋](https://github.com/hjm12223/genrank/commits/main) |
-| 시연 영상 | https://www.youtube.com/watch?v=JRD2C-bhxac |
+| `GET /api/v2/runs` | 측정이 끝난 새 주 찾기 |
+| `GET /api/v2/questions/results?slugs=` | 이번 주 답변: 판정, AI가 한 말 |
+| `GET /api/v2/questions/{질문}/results?week=` | 지난 7주 답변: 샀더라면, 매주 나온 제품, 달라진 답 |
+| `GET /api/v2/categories/products-beauty-{종류}/rankings` | 순위와 순위 변화 |
 
-![PC 첫 화면: GPT-6 Luna가 8주 동안 맨 먼저 꼽은 크림 5통과 살 제품 입력칸](docs/screens/check.png)
-
-![이번 주 발견: AI 1곳만 추천한 화장품은 다음 주에 37%만 남음](docs/screens/finding.png)
-
-![제품 상세: 화장대에서 그 제품이 확대되고, 도움이 될 수 있는 고민과 성분이 나옴](docs/screens/vanity-3d.png)
+**새 주 갱신**: [`sync.yml`](.github/workflows/sync.yml)이 매일 새 주를 확인하고, 있으면 [`scripts/sync.ts`](scripts/sync.ts)가 받아 `data/`에 저장하고 테스트한 뒤 커밋합니다. 화면은 이 파일만 읽어 API가 멈춰도 동작합니다.
 
 ## 실행
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
-npm run build && npm start
-npm test             # 선반 8칸 × 탭 4개 × 모든 프로필 조합(992개), 비교, 루틴, 공유, 발견, 사기 전 확인 규칙, 원문과 AI 수, 개봉일과 달력, 다시 볼 날, 8주 기록
-npm run harness      # 빌드와 테스트, 숫자 다시 세기, 첫 HTML, 휴대폰 화면에서 눌러 보기, 오류 안내까지 한 번에 확인
-npm run check-key    # 저장소에 API 키가 없는지 확인
+npm run dev          # http://localhost:3000, API 키 없이 실행됨
+npm test
+npm run harness      # 빌드, 숫자 다시 세기, 휴대폰에서 눌러 보기, 오류 안내 확인
 ```
+
+| 제출 항목 | 주소 |
+|---|---|
+| 배포 주소 | https://genrank-rosy.vercel.app |
+| GitHub 커밋 | [main의 최신 커밋](https://github.com/gnugenrank/genrank/commits/main) |
+| 시연 영상 | https://www.youtube.com/watch?v=JRD2C-bhxac |
+
+---
+
+![PC 첫 화면](docs/screens/check.png)
+
+![제품 상세: 화장대에서 그 제품이 확대되고, 도움이 될 수 있는 고민과 성분이 나옴](docs/screens/vanity-3d.png)
+
+**디자인 규칙은 이름 그대로 "겹친 만큼만 진해진다"입니다**([DESIGN.md](DESIGN.md)). AI 한 곳이 칸 하나이고, 둘 다 꼽은 AI의 칸만 진한 장미색이 됩니다. 휴대폰(390×844)에서 입력칸은 320px 안에, 선반은 844px 안에 들어오고, 누르는 곳은 모두 40px 이상입니다. 하네스가 매번 잽니다.
 
 공유 그림, sitemap, robots.txt의 주소는 Vercel의 대표 주소로 자동으로 맞춰집니다(`lib/site.ts`). 다른 주소를 쓰려면 환경 변수 `NEXT_PUBLIC_SITE_URL`에 넣습니다.
 
-## 사용한 GenRank.com API
+### API에서 읽는 항목
 
-주소는 `https://www.genrank.com/api/v2`이고, 모든 요청에 `language=ko`와 `Authorization: Bearer <GENRANK_API_KEY>`를 붙입니다. 호출하는 코드는 **`lib/genrank-api.ts`** 한 곳에 있고, `scripts/sync.ts`가 불러 `data/catalog.json`을 만듭니다. 브라우저 코드는 API를 부르지 않습니다.
+| 경로 | 쓰는 항목 |
+|---|---|
+| `/runs` | `runs[].week_start`, `status === "completed"`, `scope` |
+| `/categories/…/rankings` | `rankings[].id`, `slug`, `name`, `rank`, `previous_rank` |
+| `/questions/{질문}/results` | `responses[].model_id`, `responses[].entities[].rank`, `name` |
+| `/questions/results` | `results[].question`, `models[]`, `responses[].entities[]`, `response_text`, `cells_4w.cells[]` |
 
-| 경로 | 쓰는 곳 | 쓰는 항목 |
-|---|---|---|
-| `GET https://www.genrank.com/api/v2/runs?language=ko&weeks=2` | 갱신할 주 고르기 | `runs[].week_start`, `status === "completed"`, `scope` |
-| `GET https://www.genrank.com/api/v2/categories/products-beauty-{종류}/rankings?language=ko&limit=100&week={주}` | 핫한, 새로 뜬, 비교 화면의 순위 | `rankings[].id`, `slug`, `name`, `rank`, `previous_rank` |
-| `GET https://www.genrank.com/api/v2/questions/{질문 slug}/results?language=ko&week={지난 주}` | AI 말대로 샀더라면, 다음 주에 남은 비율, 두 제품이 함께 꼽힌 횟수 | `responses[].model_id`, `responses[].entities[].rank`, `name` |
-| `GET https://www.genrank.com/api/v2/questions/results?language=ko&slugs={질문 slug, 10개씩}` | 맞춤, 가성비, 질문 페이지, 이번 주 발견 | `results[].question`, `models[]`, `responses[].model_id`, `responses[].entities[]`, `responses[].response_text`, `cells_4w.cells[].entity_id`, `mentions` |
+모든 요청에 `Authorization: Bearer <GENRANK_API_KEY>`를 붙입니다.
 
 - `{종류}`는 `cleansing`, `toner`, `serum`, `moisturizer`, `suncare`, `base-makeup`, `eye-makeup`, `lip` 8개입니다.
 - 질문 slug 28개는 `lib/config.ts`의 `FIT_RULES`(맞춤)와 `VALUE_SLUGS`(가성비)에 있습니다.
 - 한도: `/questions/results`는 질문 1개당 1건으로 셉니다. 한 번 갱신하면 `/runs` 1건, 순위 8건, 질문 28건으로 약 37건입니다. 지난 주의 답은 처음 한 번만 받고(질문 28개 × 7주) `data/history.json`에 남깁니다. 요청 사이에 7초를 쉬고, 429 응답이 오면 `Retry-After`만큼 기다립니다. 시작 전에 남은 한도(`X-Quota-Remaining`)가 모자라면 요청하지 않고 멈춥니다.
 
-## 빈 결과, 느린 연결, 오류 안내
+## 오류 안내 전체 목록
 
 | 상황 | 화면 |
 |---|---|
@@ -86,9 +114,11 @@ npm run check-key    # 저장소에 API 키가 없는지 확인
 - **언제**: 장바구니를 결제하기 직전, 또는 매장에서 제품을 집었을 때. 휴대폰 첫 화면에서 바로 확인합니다.
 - **다시 오는 이유**: 가진 제품이 저장되어 다음에는 살 제품만 고르면 됩니다. '다 썼어요'를 누르면 답이 바로 바뀝니다. 개봉일을 넣으면 남은 사용 기간을 계산해 달력에 넣을 수 있고, 기간이 지나면 답이 '사도 돼요'로 바뀝니다. **다시 볼 날을 정해 둔 제품은 다음에 왔을 때 맨 위에** 남은 날, 새 측정으로 다시 본 답, 미룰 때와 답이 달라졌는지를 함께 보여 줍니다. 물어본 제품은 최근 8개까지 남고, 새 주 데이터나 바뀐 화장대로 다시 판단해 지난번과 달라졌으면 알려 줍니다.
 
-첫 화면(`/`)의 첫 줄은 "이 화장품, 사도 될까요?"이고, 바로 아래(PC에서는 옆)에 AI 말대로 샀을 때 쌓인 화장품과 살 제품 입력칸이 있습니다. 가입이나 화면 이동 없이 그 자리에서 내 제품으로 확인합니다.
+첫 화면(`/`)의 첫 줄은 "이 화장품, 사도 될까요?"이고, 바로 아래에 살 제품 입력칸이, 그다음(PC에서는 옆)에 AI 말대로 샀을 때 쌓인 화장품이 있습니다. 가입이나 화면 이동 없이 그 자리에서 내 제품으로 확인합니다.
 
 ## 2. 이 서비스에서만 볼 수 있는 것
+
+**한 질문에 8주 동안 나온 화장품은 평균 73개, 매주 나온 건 3개입니다.** 질문 28개에서 8번 모두 잰 AI 5곳만 셌습니다(합계 2,032개 중 96개). 비슷한 이름을 합쳐 센 값이고, 합치지 않으면 79개 중 3개입니다(`scripts/weekly.ts`). 매주 나온다고 더 좋은 제품이라는 뜻은 아닙니다.
 
 **AI 말대로 매번 샀다면 몇 개가 쌓일지 질문마다 다릅니다.** 질문 21개와 AI 5곳을 짝지은 105가지에서 평균 3.60개, 3개 이상 78가지, 1개 15가지였습니다. 세는 규칙과 한계는 [JUDGMENT.md](docs/JUDGMENT.md)에 있고, 질문마다 공유할 수 있는 주소(`/if/{질문}`)가 있습니다.
 
@@ -207,7 +237,7 @@ GenRank 목록에는 추천에 그대로 쓰면 안 되는 항목이 섞여 있�
 1. `.env.example`을 `.env.local`로 복사하고 `GENRANK_API_KEY=grk_...`를 넣습니다.
 2. `npm run sync`를 실행합니다. 이미 받은 주면 `/runs` 1건만 쓰고 끝납니다. 응답은 `data/.cache/<주>/`에 남아서, 도중에 멈춰도 이어서 받습니다.
 3. 출력되는 "제외한 항목"과 "상위 후보"를 확인합니다. 이상한 이름은 `data/overrides.json`에 넣고 `npm run sync -- --offline`(API 호출 없음)으로 다시 만듭니다.
-4. `data/`의 `catalog.json`, `history.json`, `stay.json`과 `public/quotes/`를 커밋하면 배포에 반영됩니다.
+4. `data/`의 `catalog.json`, `history.json`, `stay.json`, `followed.json`, `weekly.json`과 `public/quotes/`를 커밋하면 배포에 반영됩니다.
 
 자동 갱신은 GitHub 저장소의 Secrets에 `GENRANK_API_KEY`를 넣으면 동작합니다.
 
@@ -236,6 +266,7 @@ blender -b --factory-startup --python scripts/blender/render_landing.py -- publi
 | `data/ingredients.json`, `lib/detail.ts` | 출처를 확인한 전성분(직접 추가), 제품 상세와 선반에 놓을 제품 |
 | `public/quotes/` | 질문별 답변 원문 문장. 판정이 나올 때 하나만 읽음 |
 | `lib/followed.ts`, `data/followed.json` | AI 말대로 샀더라면 쌓였을 제품 세기 |
+| `scripts/weekly.ts`, `lib/weekly.ts`, `data/weekly.json` | 8주 동안 나온 제품 수, 지난주와 달라진 판정 |
 | `lib/check.ts`, `lib/usage.ts` | 사기 전 확인 규칙, 남은 사용 기간과 달력 |
 | `lib/excerpt.ts`, `lib/quotes.ts` | 원문에서 문장 찾기, 보여 줄 문장 고르기 |
 | `lib/config.ts` | 선반 종류, 맞춤과 가성비 질문 연결표 |
@@ -244,7 +275,7 @@ blender -b --factory-startup --python scripts/blender/render_landing.py -- publi
 | `lib/genrank-links.ts` | GenRank.com 분야, 질문, 제품 페이지 주소 |
 | `components/VanityApp.tsx`, `components/Vanity3D.tsx` | 화장대 화면과 3D 장면 |
 | `components/Report.tsx` | 첫 HTML에 들어가는 발견, 질문, 순위 요약 |
-| `components/landing/` | 첫 화면. 서버에서 그리는 `Landing.tsx`와 움직이는 부분(`Motion.tsx`, `Followed.tsx`, `Finding.tsx`, `Hero3D.tsx`, `Spin3D.tsx`, `SpinStage.tsx`) |
+| `components/landing/` | 첫 화면. 서버에서 그리는 `Landing.tsx`와 움직이는 부분(`Motion.tsx`, `Followed.tsx`, `Changed.tsx`, `Finding.tsx`, `Hero3D.tsx`, `Spin3D.tsx`, `SpinStage.tsx`) |
 | `app/vanity`, `app/c/[category]`, `app/q/[slug]`, `app/if/[slug]` | 공개 페이지와 공유 그림 |
 | `scripts/blender/`, `scripts/photos/` | 3D 모델과 그림을 만드는 스크립트 |
 | `tests/` | 추천 조합, 기능 테스트 |
