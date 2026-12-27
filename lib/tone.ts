@@ -13,7 +13,8 @@
  * 두 제품끼리의 색 비교는 조명과 무관합니다. 조명에 흔들리는 것은 '내 피부와 입술 색'뿐입니다.
  * 이 파일의 계산은 화면 없이 테스트합니다 (tests/tone.test.ts). 기준값은 모두 이 서비스가 정한 참고값입니다.
  */
-import { compareHex, deltaE, rgbToLab, type Lab, type ShadeCompare, shadeLevel } from './shade';
+import { compareHex, deltaE, parseShadeName, rgbToLab, type Lab, type ShadeCompare, shadeLevel } from './shade';
+import type { Category } from './types';
 
 /** sRGB 0~255 */
 export type Rgb = [number, number, number];
@@ -303,3 +304,68 @@ export function measure(data: ArrayLike<number>, w: number, h: number, regions: 
   const light: Light = paper ? { kind: 'paper', white: paper } : auto ? { kind: 'auto', white: auto } : null;
   return { skin: correct(rawSkin, light), lip: correct(rawLip, light), rawSkin, left, right, clipped: clippedRatio(skinPx), light };
 }
+
+/* ---------- 제품 색의 톤 ---------- */
+
+export type ProductTone = {
+  undertone?: Undertone;
+  depth?: Depth;
+  ho?: number;
+  /** name: 브랜드가 이름에 적은 것. color: 색상값으로 이 서비스가 어림한 것 */
+  basis: 'name' | 'color';
+};
+
+/** 립 색의 색상각 경계. 분홍·자주 쪽이면 쿨, 주황·코랄 쪽이면 웜. 참고값입니다. */
+const LIP_COOL_BELOW = 18;
+const LIP_WARM_ABOVE = 32;
+
+/**
+ * 제품 색의 톤. 브랜드가 이름에 적어 둔 것이 있으면 그것을 먼저 쓰고, 없으면 색상값으로 어림합니다.
+ * 색이 거의 없는 립(무색 립밤)은 톤을 말하지 않습니다.
+ */
+export function productTone(shade: { name?: string; hex: string }, category: Category): ProductTone | null {
+  const named = shade.name ? parseShadeName(shade.name, category) : null;
+  const lin = hexToLin(shade.hex);
+  const lab = lin && linToLab(lin);
+  if (category === 'base') {
+    const byColor = lab ? toneOf(lab) : null;
+    if (!named && !byColor) return null;
+    if (named?.undertone && named.depth) return { ...named, basis: 'name' };
+    return { undertone: named?.undertone ?? byColor?.undertone, depth: named?.depth ?? byColor?.depth, ho: named?.ho, basis: named ? 'name' : 'color' };
+  }
+  if (named?.undertone) return { undertone: named.undertone, basis: 'name' };
+  if (!lab || Math.hypot(lab[1], lab[2]) < 12) return null;
+  const h = hueAngle(lab);
+  const hh = h > 180 ? h - 360 : h; // 자주색 쪽은 음수로
+  return { undertone: hh <= LIP_COOL_BELOW ? 'cool' : hh >= LIP_WARM_ABOVE ? 'warm' : 'neutral', basis: 'color' };
+}
+
+/** '쿨(붉은 기) · 21호 · 이름 기준'처럼 화면에 쓰는 말 */
+export function productToneText(t: ProductTone | null, category: Category): string {
+  if (!t) return '톤을 알 수 없어요';
+  const lipWord: Record<Undertone, string> = { warm: '웜(주황·코랄 쪽)', neutral: '뉴트럴', cool: '쿨(분홍·자주 쪽)' };
+  const parts = [
+    t.undertone && (category === 'lip' ? lipWord[t.undertone] : UNDERTONE_LABEL[t.undertone]),
+    t.ho ? `${t.ho}호` : t.depth && DEPTHS.find((d) => d.id === t.depth)!.label,
+  ].filter(Boolean);
+  return `${parts.join(' · ')} (${t.basis === 'name' ? '이름 기준' : '색으로 어림'})`;
+}
+
+/* ---------- 백테스트: 같은 얼굴이 조명마다 같은 결과를 내는지 ---------- */
+
+/** 여러 번 잰 색이 평균에서 가장 멀리 벗어난 정도(ΔE00). 작을수록 일관됩니다. 한 장이면 0 */
+export function spread(labs: Lab[]): number {
+  if (labs.length < 2) return 0;
+  const mean = [0, 1, 2].map((i) => labs.reduce((s, l) => s + l[i], 0) / labs.length) as Lab;
+  return Math.round(Math.max(...labs.map((l) => deltaE(l, mean))) * 10) / 10;
+}
+/** 가장 많이 나온 값과, 그 값이 나온 비율 0~1 */
+export function agreement(values: string[]): { top: string; ratio: number } | null {
+  if (!values.length) return null;
+  const count = new Map<string, number>();
+  for (const v of values) count.set(v, (count.get(v) ?? 0) + 1);
+  const [top, n] = [...count].sort((a, b) => b[1] - a[1])[0];
+  return { top, ratio: n / values.length };
+}
+/** 파일 이름에서 사람(묶음) 이름을 읽습니다. '민지_창가.jpg' → '민지'. 구분 기호가 없으면 '전체' */
+export const groupOf = (fileName: string) => /^([^_\-\s.]+)[_\-\s]/.exec(fileName)?.[1] ?? '전체';

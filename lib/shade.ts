@@ -5,6 +5,7 @@
  * 색상값은 data/shades.json에 출처를 확인한 것만 넣습니다. 없으면 견주지 않고 모른다고 답합니다.
  * 색 차이는 CIEDE2000(ΔE00)으로 셉니다. 화면 색 기준이라 입술이나 피부에 올린 발색과는 다를 수 있습니다.
  */
+import type { Depth, Undertone } from './tone';
 import type { Category } from './types';
 
 export type Shade = {
@@ -153,4 +154,42 @@ export function shadeSentence(r: ShadeCompare | null): string {
   if (r.level === 'same') return '가진 색과 거의 같은 색이에요. 나란히 발라도 구분하기 어려워요.';
   if (r.level === 'close') return '가진 색과 비슷한 색이에요. 나란히 바르면 차이가 보여요.';
   return '가진 색과 다른 색이에요.';
+}
+
+/* ---------- 이름에서 읽는 밝기와 톤 ---------- */
+
+export type NameTone = { ho?: number; depth?: Depth; undertone?: Undertone };
+
+/** 호수(13~33)를 밝기 단계로. lib/tone.ts의 DEPTHS와 같은 구간이고, 브랜드마다 달라 참고값입니다. */
+export const depthOfHo = (ho: number): Depth => (ho <= 15 ? 'fair' : ho <= 19 ? 'light' : ho <= 22 ? 'medium' : ho <= 24 ? 'tan' : 'deep');
+
+const LETTER: Record<string, Undertone> = { N: 'neutral', C: 'cool', P: 'cool', W: 'warm', Y: 'warm' };
+const WORDS: [RegExp, Undertone][] = [
+  [/뉴트럴|neutral/i, 'neutral'],
+  [/쿨(?!링)|cool/i, 'cool'],
+  [/웜|warm/i, 'warm'],
+];
+
+/**
+ * 호수나 색 이름에 적힌 밝기와 톤을 읽습니다. 예: '21N' → 21호, 뉴트럴. '07 쿨 로즈 업' → 쿨.
+ * 브랜드가 적어 둔 것만 읽고 짐작하지 않습니다. 읽을 것이 없으면 null입니다.
+ *  - 베이스: 13~33 사이의 호수와, 숫자에 붙은 글자(N 뉴트럴, C·P 쿨, W·Y 웜)
+ *  - 립과 베이스 공통: '쿨', '웜', '뉴트럴'이라는 말
+ * 립의 색 번호(07, 21)는 밝기가 아니므로 호수로 읽지 않습니다.
+ */
+export function parseShadeName(name: string, category: Category): NameTone | null {
+  const out: NameTone = {};
+  if (category === 'base') {
+    const m = /(?<![\d.])([NCPWY])?(\d{2})(?:\.5)?(?!\d)\s*([NCPWY])?(?![A-Za-z])/i.exec(name);
+    const ho = m ? Number(m[2]) : NaN;
+    if (m && ho >= 13 && ho <= 33) {
+      out.ho = ho;
+      out.depth = depthOfHo(ho);
+      const letter = (m[3] ?? m[1])?.toUpperCase();
+      if (letter) out.undertone = LETTER[letter];
+    }
+  }
+  if (!out.undertone) out.undertone = WORDS.find(([re]) => re.test(name))?.[1];
+  if (!out.undertone) delete out.undertone;
+  return Object.keys(out).length ? out : null;
 }

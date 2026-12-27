@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import catalog from '../data/catalog.json' with { type: 'json' };
 import shades from '../data/shades.json' with { type: 'json' };
 import {
-  closestOwned, compareHex, deltaE, hasShades, hexToLab, parseHex, shadeLevel, shadeSentence, shadesOf,
+  closestOwned, compareHex, deltaE, depthOfHo, hasShades, parseShadeName, hexToLab, parseHex, shadeLevel, shadeSentence, shadesOf,
   type Lab, type ShadeFile,
 } from '../lib/shade';
 import type { Catalog } from '../lib/types';
@@ -76,6 +76,28 @@ assert.equal(closestOwned(fake, { productId: 'A', code: '01' }, []), null);
 
 // 색을 견주는 종류는 립과 베이스뿐
 assert.deepEqual([hasShades('lip'), hasShades('base'), hasShades('cream')], [true, true, false]);
+
+// 이름에서 밝기와 톤 읽기: 브랜드가 적은 것만 읽음
+const name = (n: string, c: 'base' | 'lip' = 'base') => parseShadeName(n, c);
+assert.deepEqual(name('21N'), { ho: 21, depth: 'medium', undertone: 'neutral' });
+assert.deepEqual(name('21C 린넨'), { ho: 21, depth: 'medium', undertone: 'cool' });
+assert.deepEqual(name('23W 샌드'), { ho: 23, depth: 'tan', undertone: 'warm' });
+assert.deepEqual(name('17호 포슬린'), { ho: 17, depth: 'light' });
+assert.deepEqual(name('N21 바닐라'), { ho: 21, depth: 'medium', undertone: 'neutral' });
+assert.deepEqual(name('21.5N'), { ho: 21, depth: 'medium', undertone: 'neutral' });
+assert.deepEqual(name('13 페어'), { ho: 13, depth: 'fair' });
+assert.deepEqual(name('25호'), { ho: 25, depth: 'deep' });
+assert.deepEqual(name('쿨 바닐라'), { undertone: 'cool' });
+assert.deepEqual(name('21호 웜 베이지'), { ho: 21, depth: 'medium', undertone: 'warm' });
+assert.equal(name('글로우'), null); // 적힌 것이 없으면 짐작하지 않음
+assert.equal(name('SPF50 PA+++'), null); // 호수가 아닌 숫자
+assert.equal(name('2024 리미티드'), null);
+assert.deepEqual(name('07 쿨 로즈 업', 'lip'), { undertone: 'cool' }); // 립의 색 번호는 호수가 아님
+assert.deepEqual(name('#21 쿨소평가', 'lip'), { undertone: 'cool' });
+assert.deepEqual(name('웜 코랄', 'lip'), { undertone: 'warm' });
+assert.equal(name('21 베어 그레이프', 'lip'), null);
+assert.equal(name('쿨링 민트', 'lip'), null); // '쿨링'은 톤이 아님
+assert.deepEqual([13, 17, 19, 21, 22, 23, 25, 27].map(depthOfHo), ['fair', 'light', 'light', 'medium', 'medium', 'tan', 'deep', 'deep']);
 
 // 실제 데이터: 넣은 항목은 모두 립이나 베이스 제품이고, 출처와 확인한 날, 읽을 수 있는 색상값이 있어야 함
 const real = shades as ShadeFile;

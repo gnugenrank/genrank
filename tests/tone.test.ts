@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { deltaE } from '../lib/shade';
 import {
-  OPACITY, PAPER, applyColor, balanceChroma, checkQuality, estimateWhite, clippedRatio, compareApplied, guideRegions, hexToLin, isUsableWhite, landmarkRegions,
+  OPACITY, PAPER, agreement, applyColor, balanceChroma, checkQuality, estimateWhite, groupOf, productTone, productToneText, spread, clippedRatio, compareApplied, guideRegions, hexToLin, isUsableWhite, landmarkRegions,
   linToLab, linToRgb, luminance, measure, pixelsIn, rgbToHex, rgbToLin, robustMean, skinDistance, toLinear, toSrgb, toneOf, whiteBalance,
   type Lin, type Rgb,
 } from '../lib/tone';
@@ -138,5 +138,28 @@ assert.equal(lr.lipPath.length, 20);
 assert.equal(lr.lips.length, 2);
 pts[454] = { x: 0.2, y: 0.5 };
 assert.equal(landmarkRegions(pts, W, H), null); // 얼굴 폭을 알 수 없음
+
+// 제품 색의 톤: 이름에 적힌 것이 먼저, 없으면 색으로 어림
+assert.deepEqual(productTone({ name: '21N 바닐라', hex: '#e3bfa3' }, 'base'), { ho: 21, depth: 'medium', undertone: 'neutral', basis: 'name' });
+const byColor = productTone({ hex: '#e2b48a' }, 'base')!;
+assert.deepEqual([byColor.basis, byColor.undertone, byColor.depth], ['color', 'warm', 'light']);
+const half = productTone({ name: '17호', hex: '#e2b48a' }, 'base')!; // 호수만 적혀 있으면 톤은 색으로 채움
+assert.deepEqual([half.ho, half.depth, half.undertone, half.basis], [17, 'light', 'warm', 'name']);
+assert.deepEqual(productTone({ name: '07 쿨 로즈 업', hex: '#e8927c' }, 'lip'), { undertone: 'cool', basis: 'name' }); // 색이 코랄로 보여도 브랜드 표기가 먼저
+assert.equal(productTone({ hex: '#e8927c' }, 'lip')!.undertone, 'warm'); // 코랄
+assert.equal(productTone({ hex: '#c2478b' }, 'lip')!.undertone, 'cool'); // 자주빛 분홍
+assert.equal(productTone({ hex: '#f4f0ee' }, 'lip'), null); // 색이 거의 없는 립밤
+assert.equal(productTone({ hex: '없음' }, 'lip'), null);
+assert.match(productToneText(productTone({ name: '21N', hex: '#e3bfa3' }, 'base'), 'base'), /뉴트럴 · 21호 \(이름 기준\)/);
+assert.match(productToneText(productTone({ hex: '#e8927c' }, 'lip'), 'lip'), /웜.*색으로 어림/);
+assert.equal(productToneText(null, 'lip'), '톤을 알 수 없어요');
+
+// 백테스트: 흰 종이 보정을 한 값은 조명이 달라도 모이고, 하지 않은 값은 흩어짐
+assert.ok(spread(fixed) < 0.1);
+assert.ok(spread(raw) > 5);
+assert.equal(spread([fixed[0]]), 0);
+assert.deepEqual(agreement(['밝은 편', '밝은 편', '중간', '밝은 편']), { top: '밝은 편', ratio: 0.75 });
+assert.equal(agreement([]), null);
+assert.deepEqual(['민지_창가.jpg', '민지-형광등 2.png', 'A 백열등.jpg', 'IMG1234.jpg'].map(groupOf), ['민지', '민지', 'A', '전체']);
 
 console.log('tone: 통과');
