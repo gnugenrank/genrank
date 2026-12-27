@@ -13,8 +13,8 @@ import { compareHex, shadeSentence, type Shade } from '@/lib/shade';
 import { findRegions, fit, readPhoto } from './photo';
 import {
   BASE_KINDS, CONFIDENCE_LABEL, ISSUE_TEXT, KIND_LABEL, LIP_KINDS, OPACITY, PAPER, checkQuality, compareApplied, guideOval,
-  correct, fitShades, hexToLin, hitSpot, isUsableWhite, moveSpot, scaleLips, spotAt, SPOT_LABEL, linToRgb, measure, pixelsIn, productTone, productToneText, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
-  type Kind, type Lin, type Regions, type Spot,
+  correct, HO_STEPS, UNDERTONE_LABEL, fitShades, skinShade, hexToLin, hitSpot, isUsableWhite, moveSpot, scaleLips, spotAt, SPOT_LABEL, linToRgb, measure, pixelsIn, productTone, productToneText, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
+  type Anchor, type Kind, type Lin, type Regions, type Spot, type Undertone,
 } from '@/lib/tone';
 
 export type ShadeProduct = { id: string; name: string; category: 'lip' | 'base'; shades: Shade[]; source: string; url: string; auto: boolean };
@@ -52,6 +52,8 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
   /** 색상값까지 확인한 것만 색 고르기에 씁니다 */
   const colored = useMemo(() => list.map((p) => ({ ...p, shades: p.shades.filter((s): s is Shade & { hex: string } => !!s.hex) })).filter((p) => p.shades.length), [list]);
   const [fitId, setFitId] = useState('');
+  /** 평소 쓰는 호수와 톤 (선택). 알려 주면 사진보다 이것을 기준으로 삼습니다. */
+  const [anchor, setAnchor] = useState<Anchor>({});
   const fitProduct = list.find((p) => p.id === fitId) ?? list[0];
 
   const stop = useCallback(() => {
@@ -444,9 +446,31 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
                 <p>{shadeSentence(null)}</p>
               )}
               {mode === 'base' && fitProduct && (() => {
-                const fits = fitShades(result.tone, fitProduct.shades).slice(0, 3);
+                const me = skinShade(result.tone, result.m.light?.kind === 'paper', anchor);
+                const fits = fitShades(me, fitProduct.shades).slice(0, 3);
                 return (
                   <div className="tone-fit">
+                    <div className="tone-anchor">
+                      <label>
+                        <span>평소 쓰는 호수 (선택)</span>
+                        <select value={anchor.ho ?? ''} onChange={(e) => setAnchor({ ...anchor, ho: e.target.value ? Number(e.target.value) : undefined })}>
+                          <option value="">모르겠어요</option>
+                          {HO_STEPS.map((h) => <option key={h} value={h}>{h}호</option>)}
+                        </select>
+                      </label>
+                      <label>
+                        <span>평소 고르는 톤 (선택)</span>
+                        <select value={anchor.undertone ?? ''} onChange={(e) => setAnchor({ ...anchor, undertone: (e.target.value || undefined) as Undertone | undefined })}>
+                          <option value="">사진으로 잰 톤 쓰기</option>
+                          {(['cool', 'neutral', 'warm'] as const).map((u) => <option key={u} value={u}>{UNDERTONE_LABEL[u]}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    <p className="tone-me">
+                      <b>{me.text} · {UNDERTONE_LABEL[me.undertone]}</b>
+                      {me.basis === 'rough' && ' 평소 쓰는 호수를 고르거나 흰 종이로 재면 호수 하나로 좁혀져요.'}
+                      {me.note && ` ${me.note}`}
+                    </p>
                     <label>
                       <span>내 피부에 맞는 호수 찾기</span>
                       <select value={fitProduct.id} onChange={(e) => setFitId(e.target.value)}>
@@ -462,14 +486,14 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
                     )}
                     <p className="tone-num">
                       호수 이름에 적힌 밝기와 톤을 내 피부와 견줬어요. 색을 직접 견준 것은 아니에요.
-                      {result.m.light?.kind !== 'paper' && ' 흰 종이 없이 잰 밝기는 어림값이라, 한 단계 옆 호수도 함께 보세요.'}{' '}
+                      {me.basis === 'rough' && ' 흰 종이 없이 잰 밝기는 어림값이라, 옆 호수도 함께 보세요.'}{' '}
                       <a href={fitProduct.url} target="_blank" rel="noopener">호수 출처: {fitProduct.source}{fitProduct.auto && ' (자동 수집)'}</a>
                     </p>
                   </div>
                 );
               })()}
               <dl className="tone-tone">
-                <div><dt>내 피부 밝기</dt><dd>{result.tone.depthLabel} · {result.tone.ho} 근처 ({result.m.light?.kind === 'paper' ? '참고' : '흰 종이 없이 잰 어림값'})</dd></div>
+                <div><dt>내 피부 밝기</dt><dd>{result.tone.depthLabel} · {skinShade(result.tone, result.m.light?.kind === 'paper', mode === 'base' ? anchor : {}).text}</dd></div>
                 <div><dt>톤</dt><dd>{result.tone.undertoneLabel}</dd></div>
                 <div><dt>조명 보정</dt><dd>{result.m.light?.kind === 'paper' ? '흰 종이 기준' : result.m.light ? '자동 (사진의 밝은 곳 기준)' : '하지 못함'}</dd></div>
                 <div><dt>잰 값을 믿을 만한 정도</dt><dd>{CONFIDENCE_LABEL[result.quality.confidence]}</dd></div>

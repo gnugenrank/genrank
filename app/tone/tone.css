@@ -58,6 +58,9 @@
 .tone-fit { margin: var(--s4) 0 0; padding-top: var(--s3); border-top: 1px solid var(--line); }
 .tone-fit label { display: grid; gap: var(--s1); font-weight: 600; }
 .tone-fit select { min-height: 44px; max-width: 100%; padding: 0 var(--s2); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-sub); font-weight: 400; }
+.tone-anchor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin-bottom: var(--s3); }
+.tone-fit .tone-anchor label { font-weight: 400; font-size: var(--t-note); color: var(--muted); }
+.tone-me { margin: 0 0 var(--s3); line-height: 1.6; }
 .tone-fit ol { margin: var(--s3) 0 var(--s2); padding-left: 1.4em; line-height: 1.8; }
 
 /* /tone/backtest */
