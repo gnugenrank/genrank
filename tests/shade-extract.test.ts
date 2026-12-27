@@ -5,7 +5,7 @@ import shades from '../data/shades.json' with { type: 'json' };
 import picks from '../data/tone-picks.json' with { type: 'json' };
 import { colorShadesOf, shadesOf, type ShadeFile } from '../lib/shade';
 import { cleanTitle, coreWords, extractShades, isListingOf } from '../lib/shade-extract';
-import { fitShades, hexToLin, linToLab, toneOf } from '../lib/tone';
+import { fitShades, hexToLin, hoOfIta, linToLab, nearestHo, skinShade, toneOf } from '../lib/tone';
 import { TONE_QUESTIONS, toPicks, type TonePicks } from '../lib/tone-picks';
 import { targets } from '../scripts/shades';
 import type { Catalog } from '../lib/types';
@@ -54,17 +54,31 @@ const skin = (hex: string) => toneOf(linToLab(hexToLin(hex)!));
 const hs = shadesOf(shades as ShadeFile, '3610bcb7-5c93-4e58-aa5a-dcc7f66acc23');
 assert.deepEqual(hs.map((s) => s.code), ['13N1', '17C1', '17N1', '21C1', '21N1', '23C1', '23N1']);
 assert.deepEqual(colorShadesOf(shades as ShadeFile, '3610bcb7-5c93-4e58-aa5a-dcc7f66acc23'), []); // 색상값은 확인하지 못함
-const light = skin('#D6AA8C'); // 밝은 편, 뉴트럴
-assert.deepEqual([light.depth, light.undertone], ['light', 'neutral']);
-const fit = fitShades(light, hs);
-assert.deepEqual([fit[0].code, fit[0].gap, fit[0].why], ['17N1', 0, '밝기와 톤이 맞아요']);
-assert.deepEqual([fit[1].code, fit[1].why], ['17C1', '밝기는 맞고 톤이 조금 달라요']);
-assert.equal(fit.at(-1)!.code, '23C1');
-const medium = skin('#C99A78'); // 중간, 웜
-assert.equal(fitShades(medium, hs)[0].code, '21N1'); // 웜 호수가 없으면 뉴트럴이 쿨보다 먼저
-assert.match(fitShades(medium, hs).find((s) => s.code === '13N1')!.why, /밝기 차이가 커요/);
-assert.match(fitShades(medium, hs).find((s) => s.code === '17N1')!.why, /한 단계 밝아요/);
-assert.deepEqual(fitShades(light, [{ code: '글로우', name: '' }]), []); // 밝기를 읽을 수 없으면 뺌
+// 평소 쓰는 호수를 알려 주면 그것이 기준
+const fit21 = fitShades({ ho: 21, undertone: 'neutral' }, hs);
+assert.deepEqual([fit21[0].code, fit21[0].gap, fit21[0].why], ['21N1', 0, '호수와 톤이 맞아요']);
+assert.deepEqual([fit21[1].code, fit21[1].why], ['21C1', '호수는 맞고 톤이 조금 달라요']);
+assert.match(fit21.find((s) => s.code === '23N1')!.why, /^한 호수 어두워요$/);
+assert.match(fit21.find((s) => s.code === '17C1')!.why, /두 호수 넘게 밝아요/);
+assert.equal(fitShades({ ho: 21, undertone: 'cool' }, hs)[0].code, '21C1');
+assert.equal(fitShades({ ho: 23, undertone: 'warm' }, hs)[0].code, '23N1'); // 웜 호수가 없으면 뉴트럴이 쿨보다 먼저
+assert.equal(fitShades({ ho: 19, undertone: 'neutral' }, hs)[0].why, '한 호수 밝아요'); // 19호가 없으면 옆 호수
+assert.deepEqual(fitShades({ ho: 21, undertone: 'neutral' }, [{ code: '글로우', name: '' }]), []); // 호수를 읽을 수 없으면 뺌
+
+// 내 피부를 호수 눈금 위에 놓기
+assert.deepEqual([62, 55, 48, 41, 28, 10, -5, 90, -40].map(hoOfIta), [13, 17, 19, 21, 23, 25, 27, 13, 27]);
+assert.deepEqual([18.2, 20, 21.4, 30].map(nearestHo), [19, 19, 21, 27]);
+const light = skin('#D6AA8C'); // ITA 47
+assert.equal(nearestHo(light.hoValue), 19);
+assert.deepEqual(skinShade(light, true), { ho: light.hoValue, undertone: 'neutral', basis: 'paper', text: '19호 안팎' }); // 흰 종이로 쟀으면 호수 하나
+assert.deepEqual(skinShade(light, false), { ho: light.hoValue, undertone: 'neutral', basis: 'rough', text: '17~21호 (어림값)' }); // 없으면 앞뒤 한 호수
+const anchored = skinShade(light, true, { ho: 21 });
+assert.deepEqual([anchored.ho, anchored.basis, anchored.text, anchored.note], [21, 'anchor', '평소 쓰는 21호 기준', undefined]);
+assert.match(skinShade(light, true, { ho: 25 }).note!, /19호 안팎.*어둡게/); // 사진과 두 호수 넘게 다르면 알림
+assert.equal(skinShade(light, false, { ho: 25 }).note, undefined); // 흰 종이 없이 잰 값으로는 따지지 않음
+assert.equal(skinShade(light, false, { undertone: 'cool' }).undertone, 'cool'); // 톤도 직접 알려 주면 그것을 씀
+assert.equal(fitShades(skinShade(light, true), hs)[0].code, '21N1'); // 19.3호: 17호와 21호 사이에서 더 가까운 쪽
+assert.equal(skin('#F6E0D0').hoValue, 13);
 
 // GenRank 톤 질문 응답을 화면이 읽는 모양으로
 const r = {

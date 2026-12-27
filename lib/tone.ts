@@ -89,14 +89,66 @@ export const UNDERTONE_LABEL: Record<Undertone, string> = { warm: '웜(노란 �
 const WARM_ABOVE = 62;
 const COOL_BELOW = 52;
 
-export type Tone = { depth: Depth; depthLabel: string; ho: string; undertone: Undertone; undertoneLabel: string; ita: number; hue: number };
+export type Tone = {
+  depth: Depth; depthLabel: string; ho: string; undertone: Undertone; undertoneLabel: string; ita: number; hue: number;
+  /** 밝기를 호수 눈금 위의 한 점으로 어림한 값 (13~27). 범위가 아니라 가운데 값입니다. */
+  hoValue: number;
+};
+
+/** 밝기 각도(ITA)와 호수를 잇는 점. DEPTHS의 경계와 같은 자리이고, 사이는 곧게 잇습니다. 참고값입니다. */
+const HO_POINTS: [number, number][] = [[62, 13], [55, 17], [41, 21], [28, 23], [10, 25], [-5, 27]];
+export function hoOfIta(i: number): number {
+  if (i >= HO_POINTS[0][0]) return HO_POINTS[0][1];
+  for (let k = 1; k < HO_POINTS.length; k++) {
+    const [[i0, h0], [i1, h1]] = [HO_POINTS[k - 1], HO_POINTS[k]];
+    if (i >= i1) return Math.round((h0 + ((i0 - i) / (i0 - i1)) * (h1 - h0)) * 10) / 10;
+  }
+  return HO_POINTS[HO_POINTS.length - 1][1];
+}
+/** 흔히 쓰는 호수 눈금 */
+export const HO_STEPS = [13, 15, 17, 19, 21, 23, 25, 27];
+export const nearestHo = (v: number) => HO_STEPS.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+
+export type Anchor = { ho?: number; undertone?: Undertone };
+export type SkinShade = {
+  /** 호수 눈금 위의 내 자리 */
+  ho: number;
+  undertone: Undertone;
+  /** 화면에 쓰는 말 */
+  text: string;
+  /** anchor: 평소 쓰는 호수. paper: 흰 종이로 잰 값. rough: 흰 종이 없이 어림한 값 */
+  basis: 'anchor' | 'paper' | 'rough';
+  /** 평소 쓰는 호수와 사진으로 잰 값이 두 호수 넘게 다를 때의 안내 */
+  note?: string;
+};
+
+/**
+ * 내 피부를 호수 눈금 위에 놓습니다. 믿을 만한 순서대로 씁니다.
+ *  1. 평소 쓰는 호수를 알려 줬으면 그것이 기준입니다. 사진은 톤을 보고, 크게 다르면 알리는 데만 씁니다.
+ *  2. 흰 종이로 쟀으면 밝기까지 맞췄으므로 호수 하나로 말합니다.
+ *  3. 흰 종이 없이 잰 밝기는 카메라가 밝기를 바꾸므로 앞뒤 한 호수씩의 범위로 말합니다.
+ */
+export function skinShade(tone: Tone, paper: boolean, anchor: Anchor = {}): SkinShade {
+  const measured = nearestHo(tone.hoValue);
+  const undertone = anchor.undertone ?? tone.undertone;
+  if (anchor.ho) {
+    const far = paper && Math.abs(measured - anchor.ho) >= 4;
+    return {
+      ho: anchor.ho, undertone, basis: 'anchor', text: `평소 쓰는 ${anchor.ho}호 기준`,
+      note: far ? `사진으로는 ${measured}호 안팎으로 나왔어요. 평소 호수가 ${measured < anchor.ho ? '어둡게' : '밝게'} 느껴졌다면 한 호수 옮겨 보세요.` : undefined,
+    };
+  }
+  if (paper) return { ho: tone.hoValue, undertone, basis: 'paper', text: `${measured}호 안팎` };
+  const [lo, hi] = [Math.max(HO_STEPS[0], measured - 2), Math.min(HO_STEPS[HO_STEPS.length - 1], measured + 2)];
+  return { ho: tone.hoValue, undertone, basis: 'rough', text: `${lo}~${hi}호 (어림값)` };
+}
 
 export function toneOf(skin: Lab): Tone {
   const i = ita(skin);
   const h = hueAngle(skin);
   const d = DEPTHS.find((x) => i > x.above)!;
   const undertone: Undertone = h >= WARM_ABOVE ? 'warm' : h <= COOL_BELOW ? 'cool' : 'neutral';
-  return { depth: d.id, depthLabel: d.label, ho: d.ho, undertone, undertoneLabel: UNDERTONE_LABEL[undertone], ita: Math.round(i), hue: Math.round(h) };
+  return { depth: d.id, depthLabel: d.label, ho: d.ho, undertone, undertoneLabel: UNDERTONE_LABEL[undertone], ita: Math.round(i), hue: Math.round(h), hoValue: hoOfIta(i) };
 }
 
 export type Issue = 'dark' | 'bright' | 'uneven' | 'cast' | 'no-white' | 'no-face';
@@ -478,26 +530,28 @@ export const groupOf = (fileName: string) => /^([^_\-\s.]+)[_\-\s]/.exec(fileNam
 
 /* ---------- 내 피부에 맞는 호수 고르기 ---------- */
 
-export type ShadeFit = { code: string; name: string; tone: ProductTone; /** 0이면 밝기와 톤이 모두 맞음. 클수록 멉니다 */ gap: number; why: string };
+export type ShadeFit = { code: string; name: string; tone: ProductTone; /** 0이면 호수와 톤이 모두 맞음. 클수록 멉니다 */ gap: number; why: string };
 
 /**
- * 잰 피부 톤에 가까운 순으로 베이스 호수를 줄 세웁니다. 호수의 밝기와 톤은 productTone으로 읽습니다.
- * 밝기 한 단계 차이를 톤 차이보다 크게 봅니다. 밝기를 읽을 수 없는 호수는 뺍니다.
+ * 내 피부(호수 눈금 위의 자리와 톤)에 가까운 순으로 베이스 호수를 줄 세웁니다. 호수의 밝기와 톤은 productTone으로 읽습니다.
+ * 호수 차이를 톤 차이보다 크게 봅니다. 호수를 읽을 수 없는 것은 색상값으로 어림하고, 그것도 없으면 뺍니다.
  */
-export function fitShades(skin: Tone, shades: { code: string; name: string; hex?: string }[]): ShadeFit[] {
-  const order = DEPTHS.map((d) => d.id);
+export function fitShades(skin: { ho: number; undertone: Undertone }, shades: { code: string; name: string; hex?: string }[]): ShadeFit[] {
   return shades
     .flatMap((s) => {
       const tone = productTone({ name: `${s.code} ${s.name}`, hex: s.hex ?? '' }, 'base');
-      if (!tone?.depth) return [];
-      const step = Math.abs(order.indexOf(tone.depth) - order.indexOf(skin.depth));
+      const lin = s.hex ? hexToLin(s.hex) : null;
+      const ho = tone?.ho ?? (lin ? toneOf(linToLab(lin)).hoValue : null);
+      if (!tone || ho === null) return [];
+      const diff = ho - skin.ho;
+      const step = Math.abs(diff) / 2;
       const under = !tone.undertone || tone.undertone === skin.undertone ? 0 : tone.undertone === 'neutral' || skin.undertone === 'neutral' ? 1 : 2;
+      const side = diff < 0 ? '밝아요' : '어두워요';
       const why =
-        step === 0 && under === 0 ? (tone.undertone ? '밝기와 톤이 맞아요' : '밝기가 맞아요')
-        : step === 0 ? '밝기는 맞고 톤이 조금 달라요'
-        : step === 1 ? `한 단계 ${order.indexOf(tone.depth) < order.indexOf(skin.depth) ? '밝아요' : '어두워요'}`
-        : '밝기 차이가 커요';
-      return [{ code: s.code, name: s.name, tone, gap: step * 3 + under, why }];
+        step < 0.75 ? (under === 0 ? (tone.undertone ? '호수와 톤이 맞아요' : '호수가 맞아요') : '호수는 맞고 톤이 조금 달라요')
+        : step < 1.5 ? `한 호수 ${side}${under ? ', 톤도 조금 달라요' : ''}`
+        : `두 호수 넘게 ${side}`;
+      return [{ code: s.code, name: s.name, tone, gap: Math.round((step * 3 + under) * 10) / 10, why }];
     })
     .sort((a, b) => a.gap - b.gap);
 }
