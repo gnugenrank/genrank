@@ -1,0 +1,439 @@
+'use client';
+/**
+ * 색 겹침을 내 얼굴에서 확인하는 화면 (/tone).
+ * 사진을 찍거나 올리면 피부와 입술 색을 재고, 입술 왼쪽에는 가진 색, 오른쪽에는 살 색을 올려 보여 줍니다.
+ *
+ * - 사진은 이 기기 안에서만 다루고 저장하거나 보내지 않습니다. 얼굴 위치를 찾는 모델 파일만 내려받습니다.
+ * - 흰 종이는 없어도 됩니다. 없으면 사진의 밝은 곳으로 조명 색을 어림하고, 있으면 눌러서 더 정확하게 잽니다.
+ * - 얼굴 위치를 찾지 못하거나 모델을 받지 못하면 안내선 기준으로 재고, 그렇게 쟀다고 알립니다.
+ * - 계산은 모두 lib/tone.ts와 lib/shade.ts에 있습니다. 이 파일은 카메라와 그림만 맡습니다.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { compareHex, shadeSentence, type Shade } from '@/lib/shade';
+import {
+  BASE_KINDS, CONFIDENCE_LABEL, ISSUE_TEXT, KIND_LABEL, LIP_KINDS, OPACITY, PAPER, checkQuality, compareApplied, guideOval, guideRegions,
+  correct, hexToLin, isUsableWhite, landmarkRegions, linToRgb, measure, pixelsIn, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
+  type Kind, type Lin, type Regions,
+} from '@/lib/tone';
+
+export type ShadeProduct = { id: string; name: string; category: 'lip' | 'base'; shades: Shade[] };
+type Mode = 'lip' | 'base';
+type Pick = 'white' | 'own' | 'cand';
+type Choice = { hex: string; kind: Kind; label: string };
+type Shot = { data: Uint8ClampedArray<ArrayBuffer>; w: number; h: number; regions: Regions; face: boolean };
+
+const MAX_SIDE = 720;
+const FRAMES = 5;
+const MODEL_TIMEOUT_MS = 8_000;
+const TASKS_VERSION = '0.10.17';
+const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}/wasm`;
+const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+
+const START: Record<Mode, { own: Choice; cand: Choice }> = {
+  lip: { own: { hex: '#c4485c', kind: 'tint', label: '예시 색' }, cand: { hex: '#bc4a66', kind: 'tint', label: '예시 색' } },
+  base: { own: { hex: '#e3bfa3', kind: 'cushion', label: '예시 색' }, cand: { hex: '#d9b08f', kind: 'cushion', label: '예시 색' } },
+};
+
+type Landmarker = { detect: (image: HTMLCanvasElement) => { faceLandmarks: { x: number; y: number }[][] } };
+let landmarker: Promise<Landmarker> | null = null;
+/** 얼굴 메시 모델. 처음 쓸 때 한 번만 받습니다. 실패하면 다음에 다시 시도합니다. */
+function loadLandmarker(): Promise<Landmarker> {
+  landmarker ??= (async () => {
+    const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
+    const files = await FilesetResolver.forVisionTasks(WASM_URL);
+    return FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL_URL }, runningMode: 'IMAGE', numFaces: 1 });
+  })().catch((e) => {
+    landmarker = null;
+    throw e;
+  });
+  return landmarker;
+}
+const timeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+
+const fit = (w: number, h: number) => {
+  const k = Math.min(1, MAX_SIDE / Math.max(w, h));
+  return [Math.round(w * k), Math.round(h * k)] as const;
+};
+const css = (lin: Lin) => rgbToHex(linToRgb(lin));
+
+export default function ToneLab({ products }: { products: ShadeProduct[] }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const [phase, setPhase] = useState<'start' | 'live' | 'busy' | 'shot'>('start');
+  const [mode, setMode] = useState<Mode>('lip');
+  const [choice, setChoice] = useState(START);
+  const [shot, setShot] = useState<Shot | null>(null);
+  const [white, setWhite] = useState<Lin | null>(null);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [notice, setNotice] = useState('');
+  const { own, cand } = choice[mode];
+  const kinds = mode === 'lip' ? LIP_KINDS : BASE_KINDS;
+  const list = useMemo(() => products.filter((p) => p.category === mode), [products, mode]);
+
+  const stop = useCallback(() => {
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+  }, []);
+  useEffect(() => stop, [stop]);
+
+  /* ---------- 사진 받기 ---------- */
+
+  const finish = useCallback(async (data: Uint8ClampedArray<ArrayBuffer>, w: number, h: number) => {
+    const c = canvas.current!;
+    c.width = w;
+    c.height = h;
+    c.getContext('2d')!.putImageData(new ImageData(data, w, h), 0, 0);
+    let regions: Regions | null = null;
+    try {
+      const found = (await timeout(loadLandmarker(), MODEL_TIMEOUT_MS)).detect(c).faceLandmarks[0];
+      if (found) regions = landmarkRegions(found, w, h);
+    } catch {
+      /* 모델을 받지 못하면 안내선 기준으로 잽니다 */
+    }
+    setShot({ data, w, h, regions: regions ?? guideRegions(w, h), face: !!regions });
+    setWhite(null);
+    setPick(null);
+    setNotice('');
+    setPhase('shot');
+  }, []);
+
+  const openCamera = useCallback(async () => {
+    setNotice('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setNotice('이 브라우저에서는 카메라를 쓸 수 없어요. 사진을 올려서 확인해 주세요.');
+      return;
+    }
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      stream.current = s;
+      const v = (video.current ??= document.createElement('video'));
+      v.playsInline = true;
+      v.muted = true;
+      v.srcObject = s;
+      await v.play();
+      setShot(null);
+      setPhase('live');
+    } catch (e) {
+      stop();
+      const denied = e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      setNotice(denied ? '카메라 사용을 허용하지 않았어요. 주소창의 카메라 설정을 바꾸거나, 사진을 올려서 확인해 주세요.' : '카메라를 열지 못했어요. 다른 앱이 쓰고 있는지 확인하거나, 사진을 올려 주세요.');
+    }
+  }, [stop]);
+
+  // 찍기 전: 거울처럼 좌우를 뒤집어 보여 주고 안내선을 그립니다
+  useEffect(() => {
+    if (phase !== 'live') return;
+    const c = canvas.current!;
+    const v = video.current!;
+    const ctx = c.getContext('2d')!;
+    let raf = 0;
+    const draw = () => {
+      if (v.videoWidth) {
+        const [w, h] = fit(v.videoWidth, v.videoHeight);
+        if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
+        ctx.setTransform(-1, 0, 0, 1, w, 0);
+        ctx.drawImage(v, 0, 0, w, h);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const g = guideOval(w, h);
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.beginPath();
+        ctx.ellipse(g.cx, g.cy, g.rx, g.ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [phase]);
+
+  /** 여러 장을 평균해 노이즈와 순간적인 밝기 변화를 줄입니다 */
+  const capture = useCallback(async () => {
+    const v = video.current;
+    if (!v?.videoWidth) return;
+    setPhase('busy');
+    const [w, h] = fit(v.videoWidth, v.videoHeight);
+    const off = document.createElement('canvas');
+    [off.width, off.height] = [w, h];
+    const ctx = off.getContext('2d', { willReadFrequently: true })!;
+    const sum = new Float32Array(w * h * 4);
+    for (let n = 0; n < FRAMES; n++) {
+      ctx.setTransform(-1, 0, 0, 1, w, 0);
+      ctx.drawImage(v, 0, 0, w, h);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      for (let i = 0; i < d.length; i++) sum[i] += d[i];
+      await new Promise((r) => setTimeout(r, 70));
+    }
+    stop();
+    const data = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < data.length; i++) data[i] = sum[i] / FRAMES;
+    await finish(data, w, h);
+  }, [finish, stop]);
+
+  const upload = useCallback(async (file: File | undefined) => {
+    if (!file) return;
+    stop();
+    setPhase('busy');
+    try {
+      const bmp = await createImageBitmap(file);
+      const [w, h] = fit(bmp.width, bmp.height);
+      const off = document.createElement('canvas');
+      [off.width, off.height] = [w, h];
+      const ctx = off.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(bmp, 0, 0, w, h);
+      bmp.close();
+      await finish(ctx.getImageData(0, 0, w, h).data, w, h);
+    } catch {
+      setPhase(shot ? 'shot' : 'start');
+      setNotice('사진을 읽지 못했어요. JPG나 PNG 사진으로 다시 올려 주세요.');
+    }
+  }, [finish, shot, stop]);
+
+  /* ---------- 재기 ---------- */
+
+  const result = useMemo(() => {
+    if (!shot) return null;
+    const m = measure(shot.data, shot.w, shot.h, shot.regions, white);
+    if (!m) return null;
+    const quality = checkQuality({ skin: m.rawSkin, corrected: m.skin, left: m.left, right: m.right, clipped: m.clipped, white: m.light?.kind ?? 'none', face: shot.face });
+    const [a, b] = [hexToLin(own.hex), hexToLin(cand.hex)];
+    if (!a || !b) return { m, quality, tone: toneOf(linToLab(m.skin)), applied: null, swatch: null, near: null };
+    const base = mode === 'lip' ? m.lip : m.skin;
+    return {
+      m,
+      quality,
+      tone: toneOf(linToLab(m.skin)),
+      applied: compareApplied(base, { color: a, kind: own.kind }, { color: b, kind: cand.kind }),
+      swatch: compareHex(own.hex, cand.hex),
+      near: mode === 'base' ? { own: skinDistance(m.skin, a), cand: skinDistance(m.skin, b) } : null,
+    };
+  }, [shot, white, own, cand, mode]);
+
+  // 찍은 뒤: 사진 위에 두 색을 반반 올리고 잰 자리를 표시합니다
+  useEffect(() => {
+    if (phase !== 'shot' || !shot) return;
+    const c = canvas.current!;
+    const ctx = c.getContext('2d')!;
+    const { w, h, regions } = shot;
+    ctx.putImageData(new ImageData(shot.data, w, h), 0, 0);
+    const accent = getComputedStyle(c).getPropertyValue('--accent').trim() || '#b3324f';
+    // 제품 색도 사진과 같은 조명 아래에 있는 것처럼 보이게 합니다
+    const light = result?.m.light;
+    const relit = (hex: string) => {
+      const lin = hexToLin(hex);
+      if (!lin) return hex;
+      if (!light) return css(lin);
+      const y = light.kind === 'paper' ? PAPER : 0.2126729 * light.white[0] + 0.7151522 * light.white[1] + 0.072175 * light.white[2];
+      return css(lin.map((v, i) => Math.min(1, (v * light.white[i]) / y)) as Lin);
+    };
+    if (mode === 'lip') {
+      const lip = new Path2D();
+      regions.lipPath.forEach(([x, y], i) => (i ? lip.lineTo(x, y) : lip.moveTo(x, y)));
+      lip.closePath();
+      const ys = regions.lipPath.map((p) => p[1]);
+      const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+      for (const [side, ch] of [['left', own], ['right', cand]] as const) {
+        ctx.save();
+        ctx.clip(lip);
+        ctx.beginPath();
+        ctx.rect(side === 'left' ? 0 : regions.midX, 0, side === 'left' ? regions.midX : w - regions.midX, h);
+        ctx.clip();
+        ctx.fillStyle = relit(ch.hex);
+        ctx.globalCompositeOperation = 'color';
+        ctx.globalAlpha = OPACITY[ch.kind];
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = OPACITY[ch.kind] * 0.5;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(regions.midX, top - (bottom - top) * 0.5);
+      ctx.lineTo(regions.midX, bottom + (bottom - top) * 0.5);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    for (const r of [regions.left, regions.right, regions.forehead]) {
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }, [phase, shot, mode, own, cand, result]);
+
+  /** 사진을 눌러 흰 종이나 제품 색을 집습니다 */
+  const tap = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!pick || !shot) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const [x, y] = [((e.clientX - box.left) / box.width) * shot.w, ((e.clientY - box.top) / box.height) * shot.h];
+    const lin = robustMean(pixelsIn(shot.data, shot.w, shot.h, { x, y, r: Math.max(4, shot.w * 0.012) }), 0.2);
+    if (!lin) return;
+    if (pick === 'white') {
+      if (!isUsableWhite(lin)) return setNotice('누른 곳이 너무 어둡거나 하얗게 날아갔어요. 흰 종이의 다른 곳을 눌러 주세요.');
+      setWhite(lin);
+      setNotice('흰 종이를 기준으로 조명을 보정했어요.');
+    } else {
+      setOne(pick, { hex: css(correct(lin, result?.m.light ?? null)), label: '사진에서 집은 색' });
+      setNotice('집은 색을 넣었어요.');
+    }
+    setPick(null);
+  };
+
+  const setOne = (who: 'own' | 'cand', patch: Partial<Choice>) =>
+    setChoice((c) => ({ ...c, [mode]: { ...c[mode], [who]: { ...c[mode][who], ...patch } } }));
+
+  /* ---------- 화면 ---------- */
+
+  const row = (who: 'own' | 'cand', title: string) => {
+    const ch = choice[mode][who];
+    return (
+      <fieldset className="tone-row">
+        <legend>{title}</legend>
+        <span className="tone-chip" style={{ background: ch.hex }} aria-hidden="true" />
+        <div className="tone-fields">
+          {list.length > 0 && (
+            <label>
+              <span>제품과 색</span>
+              <select
+                value=""
+                onChange={(e) => {
+                  const [id, code] = e.target.value.split('|');
+                  const p = list.find((x) => x.id === id);
+                  const s = p?.shades.find((x) => x.code === code);
+                  if (p && s) setOne(who, { hex: s.hex.toLowerCase(), label: `${p.name} ${s.code} ${s.name}` });
+                }}
+              >
+                <option value="">확인한 색상에서 고르기</option>
+                {list.flatMap((p) => p.shades.map((s) => <option key={`${p.id}|${s.code}`} value={`${p.id}|${s.code}`}>{`${p.name} · ${s.code} ${s.name}`}</option>))}
+              </select>
+            </label>
+          )}
+          <label>
+            <span>색 ({ch.label})</span>
+            <input type="color" value={ch.hex} onChange={(e) => setOne(who, { hex: e.target.value, label: '직접 고른 색' })} />
+          </label>
+          <label>
+            <span>종류</span>
+            <select value={ch.kind} onChange={(e) => setOne(who, { kind: e.target.value as Kind })}>
+              {kinds.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            </select>
+          </label>
+          <button type="button" className="btn small" disabled={phase !== 'shot'} aria-pressed={pick === who} onClick={() => setPick(pick === who ? null : who)}>
+            {pick === who ? '사진에서 색을 눌러 주세요' : '사진에서 집기'}
+          </button>
+        </div>
+      </fieldset>
+    );
+  };
+
+  const level = result?.applied?.level;
+  const where = mode === 'lip' ? '내 입술 위' : '내 피부 위';
+  return (
+    <section className="tone" aria-label="내 얼굴에서 색 겹침 확인하기">
+      <div className="tone-tabs" role="group" aria-label="견줄 종류">
+        {(['lip', 'base'] as const).map((m) => (
+          <button key={m} type="button" className="btn small" aria-pressed={mode === m} onClick={() => { setMode(m); setPick(null); }}>
+            {m === 'lip' ? '립' : '베이스'}
+          </button>
+        ))}
+      </div>
+
+      <div className="tone-grid">
+        <div className="tone-stage">
+          <canvas
+            ref={canvas}
+            className={pick ? 'picking' : undefined}
+            hidden={phase === 'start'}
+            onPointerDown={tap}
+            role="img"
+            aria-label={phase === 'shot' ? (mode === 'lip' ? '찍은 사진. 입술 왼쪽에 가진 색, 오른쪽에 살 색을 올렸어요.' : '찍은 사진. 동그라미가 피부색을 잰 자리예요.') : '카메라 화면. 점선 안에 얼굴을 맞춰 주세요.'}
+          />
+          {phase === 'start' && (
+            <div className="tone-empty">
+              <p>정면에서 빛을 받는 곳에서 찍어 주세요. 준비물은 없어요. 흰 종이가 있으면 더 정확하게 잴 수 있어요.</p>
+            </div>
+          )}
+          {phase === 'shot' && mode === 'lip' && (
+            <p className="tone-sides" aria-hidden="true"><span>가진 색</span><span>살 색</span></p>
+          )}
+          <div className="tone-actions">
+            {phase === 'live' ? (
+              <button type="button" className="btn primary" onClick={capture}>찍기</button>
+            ) : (
+              <button type="button" className="btn primary" disabled={phase === 'busy'} onClick={openCamera}>
+                {phase === 'busy' ? '재는 중이에요' : phase === 'shot' ? '다시 찍기' : '카메라 켜기'}
+              </button>
+            )}
+            <label className="btn">
+              사진 올리기
+              <input type="file" accept="image/*" hidden onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
+            </label>
+            {phase === 'shot' && (
+              <button type="button" className="btn" aria-pressed={pick === 'white'} onClick={() => setPick(pick === 'white' ? null : 'white')}>
+                {pick === 'white' ? '사진 속 흰 종이를 눌러 주세요' : white ? '흰 종이 다시 누르기' : '흰 종이가 있다면 눌러서 더 정확하게 (선택)'}
+              </button>
+            )}
+          </div>
+          <p className="tone-status" role="status">{notice}</p>
+        </div>
+
+        <div className="tone-side">
+          {row('own', '가진 색')}
+          {row('cand', '살 색')}
+          {list.length === 0 && (
+            <p className="tone-note">제품별 색상값은 출처를 확인한 것부터 넣고 있어요. 지금은 색을 직접 고르거나, 제품을 사진에 함께 찍어 집어 주세요.</p>
+          )}
+
+          {phase === 'shot' && !result && <p className="tone-note" role="status">색을 잴 자리를 찾지 못했어요. 얼굴이 가운데 오도록 다시 찍어 주세요.</p>}
+          {result && (
+            <div className="tone-result" role="status">
+              {result.applied ? (
+                <>
+                  <p className={level === 'same' ? 'tone-verdict use' : 'tone-verdict'}>
+                    {level === 'same' ? '있는 것부터 쓰기' : level === 'close' ? '비슷한 색이에요' : '다른 색이에요'}
+                  </p>
+                  <p>{shadeSentence(result.applied)}</p>
+                  <p className="tone-num">
+                    {where}에서 색 차이 {result.applied.deltaE}
+                    {result.swatch && ` (견본끼리는 ${result.swatch.deltaE})`}. 3보다 작으면 거의 같은 색으로 봐요.
+                  </p>
+                  {result.near && (
+                    <p>
+                      {result.near.own === result.near.cand ? '두 색 모두 내 피부색과 같은 만큼 떨어져 있어요.' : `${result.near.cand < result.near.own ? '살 색' : '가진 색'}이 내 피부색에 더 가까워요.`}
+                      {` (가진 색 ${result.near.own}, 살 색 ${result.near.cand})`}
+                    </p>
+                  )}
+                  {level !== 'same' && <p>색이 달라도 쓰임은 겹칠 수 있어요. <a href="/vanity">쓰임이 겹치는지 확인하기</a></p>}
+                </>
+              ) : (
+                <p>{shadeSentence(null)}</p>
+              )}
+              <dl className="tone-tone">
+                <div><dt>내 피부 밝기</dt><dd>{result.tone.depthLabel} · {result.tone.ho} 근처 ({result.m.light?.kind === 'paper' ? '참고' : '흰 종이 없이 잰 어림값'})</dd></div>
+                <div><dt>톤</dt><dd>{result.tone.undertoneLabel}</dd></div>
+                <div><dt>조명 보정</dt><dd>{result.m.light?.kind === 'paper' ? '흰 종이 기준' : result.m.light ? '자동 (사진의 밝은 곳 기준)' : '하지 못함'}</dd></div>
+                <div><dt>잰 값을 믿을 만한 정도</dt><dd>{CONFIDENCE_LABEL[result.quality.confidence]}</dd></div>
+              </dl>
+              <div className="tone-swatches" aria-hidden="true">
+                <span style={{ background: css(result.m.skin) }} />피부
+                <span style={{ background: css(result.m.lip) }} />입술
+              </div>
+              {result.quality.issues.length > 0 && (
+                <ul className="tone-issues">
+                  {result.quality.issues.map((i) => <li key={i}>{ISSUE_TEXT[i]}</li>)}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
