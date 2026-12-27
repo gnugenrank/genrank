@@ -1,4 +1,42 @@
 {
-  "_doc": "립과 베이스 제품의 호수별 대표 색. 출처 페이지에서 확인한 것만 넣습니다. 확인하지 못한 제품은 넣지 않습니다(화면에 색은 아직 비교할 수 없다고 알립니다). 키는 catalog.json의 제품 id. 형식: { listedAs, source, url, checkedAt: 'YYYY-MM-DD', shades: [{ code, name, hex: '#RRGGBB' }] }",
-  "products": {}
+  "_doc": "립과 베이스 제품의 호수. 출처에서 확인한 것만 넣습니다. 키는 catalog.json의 제품 id. 형식: { listedAs, source, url, checkedAt: 'YYYY-MM-DD', auto?, shades: [{ code, name, hex? }] }. hex(대표 색 '#RRGGBB')는 확인했을 때만 넣습니다. auto: true는 npm run shades가 판매글 상품명에서 읽은 것이고, 직접 확인해 넣은 항목(auto 없음)은 덮어쓰지 않습니다.",
+  "products": {
+    "3610bcb7-5c93-4e58-aa5a-dcc7f66acc23": {
+      "listedAs": "[헤라] New 블랙 쿠션 파운데이션 리필 15g 7종",
+      "note": "판매처의 옵션 목록에서 호수 이름만 확인했어요. 색상값은 확인하지 못했어요.",
+      "source": "컬리 상품 페이지",
+      "url": "https://www.kurly.com/goods/1000469931",
+      "checkedAt": "2026-12-27",
+      "shades": [
+        {
+          "code": "13N1",
+          "name": ""
+        },
+        {
+          "code": "17C1",
+          "name": ""
+        },
+        {
+          "code": "17N1",
+          "name": ""
+        },
+        {
+          "code": "21C1",
+          "name": ""
+        },
+        {
+          "code": "21N1",
+          "name": ""
+        },
+        {
+          "code": "23C1",
+          "name": ""
+        },
+        {
+          "code": "23N1",
+          "name": ""
+        }
+      ]
+    }
+  }
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import catalog from '../data/catalog.json' with { type: 'json' };
 import shades from '../data/shades.json' with { type: 'json' };
 import {
-  closestOwned, compareHex, deltaE, depthOfHo, hasShades, parseShadeName, hexToLab, parseHex, shadeLevel, shadeSentence, shadesOf,
+  closestOwned, colorShadesOf, compareHex, deltaE, depthOfHo, hasShades, parseShadeName, hexToLab, parseHex, shadeLevel, shadeSentence, shadesOf,
   type Lab, type ShadeFile,
 } from '../lib/shade';
 import type { Catalog } from '../lib/types';
@@ -65,7 +65,8 @@ const fake: ShadeFile = {
     B: { listedAs: 'B', source: 's', url: 'u', checkedAt: '2026-12-27', shades: [{ code: '11', name: '모브로즈', hex: '#C24A5E' }, { code: '12', name: '코랄', hex: '#E8927C' }] },
   },
 };
-assert.deepEqual(shadesOf(fake, 'A').map((s) => s.code), ['01']); // 깨진 색상값은 버림
+assert.deepEqual(shadesOf(fake, 'A').map((s) => [s.code, s.hex]), [['01', '#C4485C'], ['02', undefined]]); // 깨진 색상값은 없는 것으로
+assert.deepEqual(colorShadesOf(fake, 'A').map((s) => s.code), ['01']);
 assert.deepEqual(shadesOf(fake, '없는 제품'), []);
 const m = closestOwned(fake, { productId: 'A', code: '01' }, [{ productId: 'B', code: '12' }, { productId: 'B', code: '11' }])!;
 assert.deepEqual([m.own.code, m.level, m.ownProductId], ['11', 'same', 'B']);
@@ -99,7 +100,7 @@ assert.equal(name('21 베어 그레이프', 'lip'), null);
 assert.equal(name('쿨링 민트', 'lip'), null); // '쿨링'은 톤이 아님
 assert.deepEqual([13, 17, 19, 21, 22, 23, 25, 27].map(depthOfHo), ['fair', 'light', 'light', 'medium', 'medium', 'tan', 'deep', 'deep']);
 
-// 실제 데이터: 넣은 항목은 모두 립이나 베이스 제품이고, 출처와 확인한 날, 읽을 수 있는 색상값이 있어야 함
+// 실제 데이터: 넣은 항목은 모두 립이나 베이스 제품이고, 출처와 확인한 날이 있어야 함. 색상값은 있으면 읽을 수 있어야 함
 const real = shades as ShadeFile;
 const products = (catalog as unknown as Catalog).products;
 for (const [id, e] of Object.entries(real.products)) {
@@ -108,8 +109,11 @@ for (const [id, e] of Object.entries(real.products)) {
   assert.ok(e.source && /^https:\/\//.test(e.url), `${id}: 출처가 없음`);
   assert.match(e.checkedAt, /^\d{4}-\d{2}-\d{2}$/, `${id}: 확인한 날이 없음`);
   assert.ok(e.shades.length > 0, `${id}: 색이 없음`);
-  for (const s of e.shades) assert.ok(parseHex(s.hex), `${id} ${s.code}: 색상값을 읽을 수 없음`);
+  for (const s of e.shades) {
+    assert.ok(s.code && typeof s.name === 'string', `${id}: 호수 이름이 없음`);
+    if (s.hex !== undefined) assert.ok(parseHex(s.hex), `${id} ${s.code}: 색상값을 읽을 수 없음`);
+  }
   assert.equal(new Set(e.shades.map((s) => s.code)).size, e.shades.length, `${id}: 같은 호수가 두 번 있음`);
 }
 
-console.log(`shade: 통과 (색상값을 확인한 제품 ${Object.keys(real.products).length}개)`);
+console.log(`shade: 통과 (호수를 확인한 제품 ${Object.keys(real.products).length}개)`);

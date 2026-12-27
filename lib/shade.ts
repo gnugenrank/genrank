@@ -13,16 +13,20 @@ export type Shade = {
   code: string;
   /** 색 이름. 예: '로즈' */
   name: string;
-  /** 대표 색 '#RRGGBB' */
-  hex: string;
+  /** 대표 색 '#RRGGBB'. 호수 이름만 확인하고 색은 확인하지 못했으면 비웁니다. */
+  hex?: string;
 };
 
 export type ShadeEntry = {
   listedAs: string;
+  /** 출처와 이름이 다를 때 등 덧붙이는 말 */
+  note?: string;
   source: string;
   url: string;
   /** 'YYYY-MM-DD' */
   checkedAt: string;
+  /** true면 scripts/shades.ts가 판매처 상품명에서 자동으로 읽은 것. 사람이 확인해 넣은 항목은 덮어쓰지 않습니다. */
+  auto?: boolean;
   shades: Shade[];
 };
 
@@ -123,20 +127,25 @@ export function compareHex(a: unknown, b: unknown): ShadeCompare | null {
   return { deltaE: d, level: shadeLevel(d) };
 }
 
-/** 확인한 호수 목록. 색상값이 깨진 항목은 버립니다. */
+/** 확인한 호수 목록. 색상값이 없는 호수도 들어 있습니다. 깨진 색상값은 없는 것으로 봅니다. */
 export function shadesOf(file: ShadeFile, productId: string): Shade[] {
-  return (file.products[productId]?.shades ?? []).filter((s) => s && typeof s.code === 'string' && parseHex(s.hex));
+  return (file.products[productId]?.shades ?? [])
+    .filter((s) => s && typeof s.code === 'string' && s.code)
+    .map((s) => (s.hex && !parseHex(s.hex) ? { code: s.code, name: s.name } : s));
 }
+/** 색상값까지 확인한 호수만. 색을 견줄 때 씁니다. */
+export const colorShadesOf = (file: ShadeFile, productId: string) => shadesOf(file, productId).filter((s): s is Shade & { hex: string } => !!s.hex);
 
 export type ShadePick = { productId: string; code: string };
-export type ShadeMatch = ShadeCompare & { candidate: Shade; own: Shade; ownProductId: string };
+type ColorShade = Shade & { hex: string };
+export type ShadeMatch = ShadeCompare & { candidate: ColorShade; own: ColorShade; ownProductId: string };
 
 /**
  * 살 색과 가장 가까운 가진 색을 찾습니다.
  * 살 색이나 가진 색 가운데 확인한 색상값이 하나도 없으면 null입니다.
  */
 export function closestOwned(file: ShadeFile, candidate: ShadePick, owned: ShadePick[]): ShadeMatch | null {
-  const find = (p: ShadePick) => shadesOf(file, p.productId).find((s) => s.code === p.code);
+  const find = (p: ShadePick) => colorShadesOf(file, p.productId).find((s) => s.code === p.code);
   const cand = find(candidate);
   if (!cand) return null;
   let best: ShadeMatch | null = null;

@@ -369,3 +369,29 @@ export function agreement(values: string[]): { top: string; ratio: number } | nu
 }
 /** 파일 이름에서 사람(묶음) 이름을 읽습니다. '민지_창가.jpg' → '민지'. 구분 기호가 없으면 '전체' */
 export const groupOf = (fileName: string) => /^([^_\-\s.]+)[_\-\s]/.exec(fileName)?.[1] ?? '전체';
+
+/* ---------- 내 피부에 맞는 호수 고르기 ---------- */
+
+export type ShadeFit = { code: string; name: string; tone: ProductTone; /** 0이면 밝기와 톤이 모두 맞음. 클수록 멉니다 */ gap: number; why: string };
+
+/**
+ * 잰 피부 톤에 가까운 순으로 베이스 호수를 줄 세웁니다. 호수의 밝기와 톤은 productTone으로 읽습니다.
+ * 밝기 한 단계 차이를 톤 차이보다 크게 봅니다. 밝기를 읽을 수 없는 호수는 뺍니다.
+ */
+export function fitShades(skin: Tone, shades: { code: string; name: string; hex?: string }[]): ShadeFit[] {
+  const order = DEPTHS.map((d) => d.id);
+  return shades
+    .flatMap((s) => {
+      const tone = productTone({ name: `${s.code} ${s.name}`, hex: s.hex ?? '' }, 'base');
+      if (!tone?.depth) return [];
+      const step = Math.abs(order.indexOf(tone.depth) - order.indexOf(skin.depth));
+      const under = !tone.undertone || tone.undertone === skin.undertone ? 0 : tone.undertone === 'neutral' || skin.undertone === 'neutral' ? 1 : 2;
+      const why =
+        step === 0 && under === 0 ? (tone.undertone ? '밝기와 톤이 맞아요' : '밝기가 맞아요')
+        : step === 0 ? '밝기는 맞고 톤이 조금 달라요'
+        : step === 1 ? `한 단계 ${order.indexOf(tone.depth) < order.indexOf(skin.depth) ? '밝아요' : '어두워요'}`
+        : '밝기 차이가 커요';
+      return [{ code: s.code, name: s.name, tone, gap: step * 3 + under, why }];
+    })
+    .sort((a, b) => a.gap - b.gap);
+}
