@@ -226,6 +226,9 @@ npm run harness      # 빌드, 숫자 다시 세기, 휴대폰에서 눌러 보�
 - **모르면 모른다고**: 제품 색상값은 출처를 확인한 것만 `data/shades.json`에 넣습니다. 없는 제품은 색을 직접 고르거나 사진에서 집습니다.
 - **사진은 기기 안에서만** 다루고 저장하거나 보내지 않습니다. 얼굴을 찾지 못하면 안내선 기준으로 재고 그렇게 알립니다.
 
+- **제품의 톤**: 브랜드가 이름에 적은 호수와 톤(`21N`, `쿨 로즈`)을 먼저 읽고, 없으면 색상값으로 어림해 '이름 기준'인지 '색으로 어림'인지 함께 적습니다.
+- **백테스트**: `/tone/backtest`에 같은 얼굴을 여러 조명에서 찍은 사진을 넣으면, 보정 방법마다 결과가 얼마나 흔들리는지 표로 보여 줍니다.
+
 기획과 한계, 확인한 범위는 [docs/TONE.md](docs/TONE.md)에 있습니다.
 
 ## 4. GenRank.com 데이터 활용과 연결
@@ -312,7 +315,7 @@ blender -b --factory-startup --python scripts/blender/render_landing.py -- publi
 | `lib/check.ts`, `lib/usage.ts` | 사기 전 확인 규칙, 남은 사용 기간과 달력 |
 | `lib/excerpt.ts`, `lib/quotes.ts` | 원문에서 문장 찾기, 보여 줄 문장 고르기 |
 | `lib/shade.ts`, `lib/tone.ts`, `data/shades.json` | 색 겹침: 색 차이 계산, 사진에서 색 재기와 조명 보정, 출처를 확인한 호수별 색상 |
-| `components/tone/ToneLab.tsx`, `app/tone` | 내 얼굴에서 반반 비교 화면 |
+| `components/tone/ToneLab.tsx`, `components/tone/Backtest.tsx`, `app/tone` | 내 얼굴에서 반반 비교 화면, 측정 백테스트 화면 |
 | `lib/config.ts` | 선반 종류, 맞춤과 가성비 질문 연결표 |
 | `lib/recommend.ts` | 탭별 추천 규칙과 추천 이유 문장 |
 | `lib/insights.ts`, `lib/share.ts` | 비교, 루틴, 공유 링크 |
