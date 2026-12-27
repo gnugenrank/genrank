@@ -13,11 +13,11 @@ import { compareHex, shadeSentence, type Shade } from '@/lib/shade';
 import { findRegions, fit, readPhoto } from './photo';
 import {
   BASE_KINDS, CONFIDENCE_LABEL, ISSUE_TEXT, KIND_LABEL, LIP_KINDS, OPACITY, PAPER, checkQuality, compareApplied, guideOval,
-  correct, hexToLin, isUsableWhite, linToRgb, measure, pixelsIn, productTone, productToneText, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
+  correct, fitShades, hexToLin, isUsableWhite, linToRgb, measure, pixelsIn, productTone, productToneText, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
   type Kind, type Lin, type Regions,
 } from '@/lib/tone';
 
-export type ShadeProduct = { id: string; name: string; category: 'lip' | 'base'; shades: Shade[] };
+export type ShadeProduct = { id: string; name: string; category: 'lip' | 'base'; shades: Shade[]; source: string; url: string; auto: boolean };
 type Mode = 'lip' | 'base';
 type Pick = 'white' | 'own' | 'cand';
 type Choice = { hex: string; kind: Kind; label: string; /** 확인한 색상에서 골랐을 때의 호수와 색 이름 */ shade?: string };
@@ -46,6 +46,10 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
   const { own, cand } = choice[mode];
   const kinds = mode === 'lip' ? LIP_KINDS : BASE_KINDS;
   const list = useMemo(() => products.filter((p) => p.category === mode), [products, mode]);
+  /** 색상값까지 확인한 것만 색 고르기에 씁니다 */
+  const colored = useMemo(() => list.map((p) => ({ ...p, shades: p.shades.filter((s): s is Shade & { hex: string } => !!s.hex) })).filter((p) => p.shades.length), [list]);
+  const [fitId, setFitId] = useState('');
+  const fitProduct = list.find((p) => p.id === fitId) ?? list[0];
 
   const stop = useCallback(() => {
     stream.current?.getTracks().forEach((t) => t.stop());
@@ -261,20 +265,20 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
         <legend>{title}</legend>
         <span className="tone-chip" style={{ background: ch.hex }} aria-hidden="true" />
         <div className="tone-fields">
-          {list.length > 0 && (
+          {colored.length > 0 && (
             <label>
               <span>제품과 색</span>
               <select
                 value=""
                 onChange={(e) => {
                   const [id, code] = e.target.value.split('|');
-                  const p = list.find((x) => x.id === id);
+                  const p = colored.find((x) => x.id === id);
                   const s = p?.shades.find((x) => x.code === code);
                   if (p && s) setOne(who, { hex: s.hex.toLowerCase(), label: `${p.name} ${s.code} ${s.name}`, shade: `${s.code} ${s.name}` });
                 }}
               >
                 <option value="">확인한 색상에서 고르기</option>
-                {list.flatMap((p) => p.shades.map((s) => <option key={`${p.id}|${s.code}`} value={`${p.id}|${s.code}`}>{`${p.name} · ${s.code} ${s.name}`}</option>))}
+                {colored.flatMap((p) => p.shades.map((s) => <option key={`${p.id}|${s.code}`} value={`${p.id}|${s.code}`}>{`${p.name} · ${s.code} ${s.name}`}</option>))}
               </select>
             </label>
           )}
@@ -351,7 +355,7 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
         <div className="tone-side">
           {row('own', '가진 색')}
           {row('cand', '살 색')}
-          {list.length === 0 && (
+          {colored.length === 0 && (
             <p className="tone-note">제품별 색상값은 출처를 확인한 것부터 넣고 있어요. 지금은 색을 직접 고르거나, 제품을 사진에 함께 찍어 집어 주세요.</p>
           )}
 
@@ -379,6 +383,31 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
               ) : (
                 <p>{shadeSentence(null)}</p>
               )}
+              {mode === 'base' && fitProduct && (() => {
+                const fits = fitShades(result.tone, fitProduct.shades).slice(0, 3);
+                return (
+                  <div className="tone-fit">
+                    <label>
+                      <span>내 피부에 맞는 호수 찾기</span>
+                      <select value={fitProduct.id} onChange={(e) => setFitId(e.target.value)}>
+                        {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      </select>
+                    </label>
+                    {fits.length ? (
+                      <ol>
+                        {fits.map((f) => <li key={f.code}><b>{f.code}{f.name && ` ${f.name}`}</b> {f.why}</li>)}
+                      </ol>
+                    ) : (
+                      <p>이 제품은 호수 이름에서 밝기를 읽을 수 없어요.</p>
+                    )}
+                    <p className="tone-num">
+                      호수 이름에 적힌 밝기와 톤을 내 피부와 견줬어요. 색을 직접 견준 것은 아니에요.
+                      {result.m.light?.kind !== 'paper' && ' 흰 종이 없이 잰 밝기는 어림값이라, 한 단계 옆 호수도 함께 보세요.'}{' '}
+                      <a href={fitProduct.url} target="_blank" rel="noopener">호수 출처: {fitProduct.source}{fitProduct.auto && ' (자동 수집)'}</a>
+                    </p>
+                  </div>
+                );
+              })()}
               <dl className="tone-tone">
                 <div><dt>내 피부 밝기</dt><dd>{result.tone.depthLabel} · {result.tone.ho} 근처 ({result.m.light?.kind === 'paper' ? '참고' : '흰 종이 없이 잰 어림값'})</dd></div>
                 <div><dt>톤</dt><dd>{result.tone.undertoneLabel}</dd></div>

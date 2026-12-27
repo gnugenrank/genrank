@@ -1,18 +1,22 @@
 import type { Metadata } from 'next';
 import rawCatalog from '@/data/catalog.json';
 import rawShades from '@/data/shades.json';
+import rawPicks from '@/data/tone-picks.json';
 import { Logo } from '@/components/Logo';
 import ToneLab, { type ShadeProduct } from '@/components/tone/ToneLab';
 import { ALL_QUESTION_SLUGS, categoryLabel, questionCategory } from '@/lib/config';
 import { genrankEntityUrl, genrankQuestionUrl } from '@/lib/genrank-links';
 import { SAME_BELOW, hasShades, shadesOf, type ShadeFile } from '@/lib/shade';
 import type { Catalog } from '@/lib/types';
+import { MIN_AI } from '@/lib/config';
+import type { TonePicks } from '@/lib/tone-picks';
 import { weekText } from '@/lib/week';
 import '../landing.css';
 import './tone.css';
 
 const catalog = rawCatalog as unknown as Catalog;
 const shades = rawShades as ShadeFile;
+const picks = rawPicks as TonePicks;
 
 export const metadata: Metadata = {
   title: '이 색, 이미 가진 색일까요? 내 얼굴에서 반반 비교 | 한 겹',
@@ -24,7 +28,8 @@ export const metadata: Metadata = {
 const products: ShadeProduct[] = Object.keys(shades.products).flatMap((id) => {
   const p = catalog.products[id];
   const list = shadesOf(shades, id);
-  return p && hasShades(p.category) && list.length ? [{ id, name: p.name, category: p.category as 'lip' | 'base', shades: list }] : [];
+  const e = shades.products[id];
+  return p && hasShades(p.category) && list.length ? [{ id, name: p.name, category: p.category as 'lip' | 'base', shades: list, source: e.source, url: e.url, auto: !!e.auto }] : [];
 });
 
 /** 이번 주 립과 베이스 질문에서 AI 2곳 이상이 꼽은 제품 */
@@ -65,9 +70,38 @@ export default function TonePage() {
         </ol>
         <p className="tone-note">
           한계: 얼마나 비치는지와 색 차이의 기준은 이 서비스가 정한 참고값이에요. 화면 색 기준이라 실제 발색과 다를 수 있고, 피부 밝기와 호수는 브랜드마다 달라
-          범위로만 알려요. 너무 어둡거나 한쪽만 밝은 사진은 다시 찍으라고 안내해요. 제품별 색상값은 출처를 확인한 {products.length}개 제품만 넣었고, 없는 제품은 색을
+          범위로만 알려요. 너무 어둡거나 한쪽만 밝은 사진은 다시 찍으라고 안내해요. 호수는 출처를 확인한 {products.length}개 제품만 넣었고, 색상값이 없는 제품은 색을
           직접 고르거나 사진에서 집어요. 성분과 사용감은 견주지 않아요.
         </p>
+
+        <h2>데이터를 가져오는 곳</h2>
+        <ul className="tone-how">
+          <li>어떤 제품을 볼지: GenRank.com에서 이번 주 AI 2곳 이상이 꼽은 립과 베이스 제품.</li>
+          <li>톤에 어울리는 제품: GenRank.com의 톤 질문에서 AI가 꼽은 제품. 지금은 쿨톤 립 질문 하나가 있어요.</li>
+          <li>호수 이름: GenRank에는 없어서, 판매처의 옵션 목록과 판매글 상품명에서 읽어요. 출처와 확인한 날을 함께 적어요.</li>
+          <li>호수의 밝기와 톤: 브랜드가 호수 이름에 적은 것(21N, 쿨 로즈)을 읽어요. 없으면 색상값으로 어림해요.</li>
+          <li>내 피부의 밝기와 톤: 이 기기에서 사진으로 재요.</li>
+        </ul>
+
+        {picks.questions.map((q) => (
+          <div key={q.slug}>
+            <h2>‘{q.text}’에서 AI가 꼽은 제품</h2>
+            <ul className="tone-list">
+              {q.items.filter((i) => i.aiCount >= MIN_AI).map((i) => (
+                <li key={i.name}>
+                  <p>
+                    <a href={genrankEntityUrl(i.slug)} target="_blank" rel="noopener">{i.name}</a>
+                  </p>
+                  <small>AI {q.aiTotal}곳 중 {i.aiCount}곳</small>
+                </li>
+              ))}
+            </ul>
+            <p className="tone-note" style={{ marginTop: 'var(--s3)' }}>
+              같은 질문의 답이면 쓰임이 겹친다고 보는 것처럼, 톤을 묻는 질문에서 AI 여럿이 꼽은 제품은 그 톤에 어울린다고 봐요. 여기에 없다고 다른 톤이라는 뜻은 아니에요.{' '}
+              <a href={genrankQuestionUrl(q.slug)} target="_blank" rel="noopener">GenRank.com 질문</a>
+            </p>
+          </div>
+        ))}
 
         <h2>이번 주 AI가 꼽은 립과 베이스</h2>
         <ul className="tone-list">

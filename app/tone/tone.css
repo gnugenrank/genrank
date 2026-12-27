@@ -51,6 +51,11 @@
 .tone-list p { margin: 0; font-weight: 600; }
 .tone-list small { display: block; margin-top: var(--s1); font-size: var(--t-note); line-height: 1.6; color: var(--muted); }
 
+.tone-fit { margin: var(--s4) 0 0; padding-top: var(--s3); border-top: 1px solid var(--line); }
+.tone-fit label { display: grid; gap: var(--s1); font-weight: 600; }
+.tone-fit select { min-height: 44px; max-width: 100%; padding: 0 var(--s2); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-sub); font-weight: 400; }
+.tone-fit ol { margin: var(--s3) 0 var(--s2); padding-left: 1.4em; line-height: 1.8; }
+
 /* /tone/backtest */
 .bt-drop { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s4); }
 .bt-drop label.btn { cursor: pointer; min-height: 44px; }
