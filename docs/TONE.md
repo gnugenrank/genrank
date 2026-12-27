@@ -53,13 +53,30 @@
 - 이 값과 색 차이 기준(3, 6)은 **이 서비스가 정한 참고값**이고 화면에도 그렇게 적습니다.
 - 색 차이는 CIEDE2000으로 셉니다. 공개된 시험값 12쌍으로 계산을 검증합니다(`tests/shade.test.ts`).
 
-## 5. 제품 색상 데이터
+## 5. 데이터를 가져오는 곳
 
-`data/shades.json`에 **출처를 확인한 색상값만** 넣습니다(`data/ingredients.json`과 같은 원칙). 지금은 비어 있습니다.
+GenRank에는 제품의 호수, 색상, 가격 같은 속성이 없습니다(제품 페이지와 API 항목으로 확인, 2026-12-27). 그래서 **GenRank가 중심을 잡고, 없는 것만 밖에서 채웁니다.**
 
-- 색상값이 없는 제품은 사용자가 색을 직접 고르거나, 제품을 사진에 함께 찍어 눌러서 집습니다. 집은 색에도 같은 조명 보정을 적용합니다.
-- 먼저 넣을 대상: 이번 주 AI 2곳 이상이 꼽은 틴트 8개(립 14개 중)와 쿠션·파운데이션 16개.
-- 형식: `{ listedAs, source, url, checkedAt, shades: [{ code, name, hex }] }`. 테스트가 출처, 확인한 날, 색상값 형식을 검사합니다.
+| 필요한 것 | 가져오는 곳 | 코드 |
+|---|---|---|
+| 어떤 제품을 볼지 | GenRank: 이번 주 AI 2곳 이상이 꼽은 립과 베이스 (지금 30개) | `scripts/shades.ts` `targets` |
+| 톤에 어울리는 제품 | GenRank의 톤 질문 '쿨톤에 어울리는 립 제품 추천해 줘' | `lib/tone-picks.ts`, `data/tone-picks.json` |
+| 호수 이름 | 네이버 쇼핑 검색 API로 받은 판매글 상품명에서 읽음. 또는 판매처 옵션 목록을 사람이 확인 | `lib/naver-api.ts`, `lib/shade-extract.ts`, `data/shades.json` |
+| 호수의 밝기와 톤 | 호수 이름에 브랜드가 적은 것(21N1 → 21호·뉴트럴) | `parseShadeName` |
+| 색상값 | 견본을 사람이 확인해 넣음. 없으면 사용자가 고르거나 사진에서 집음 | `data/shades.json`의 `hex` |
+| 내 피부의 밝기와 톤 | 사진 측정 | `lib/tone.ts` |
+
+`npm run shades` 한 번으로 호수 이름과 톤 질문을 받습니다.
+
+- **톤 질문은 기존 판정에 섞지 않습니다.** `catalog.json`에 넣으면 `lib/check.ts`가 쓰임 겹침의 근거로 쓰게 되므로 `data/tone-picks.json`에 따로 둡니다. 논리는 같습니다: 같은 질문의 답이면 쓰임이 겹치듯, 톤 질문에서 AI 여럿이 꼽은 제품은 그 톤에 어울린다고 봅니다. GenRank에 웜톤 질문과 베이스의 톤 질문은 없습니다.
+- **호수 이름은 두 판매글 이상에 나온 것만** 남깁니다. 제품 이름의 낱말이 모두 들어 있는 판매글만 보고, 용량이나 자외선 지수 같은 숫자는 호수로 읽지 않습니다.
+- **자동으로 읽은 항목은 `auto: true`** 로 표시하고 화면에 '자동 수집'이라고 적습니다. 사람이 확인해 넣은 항목은 덮어쓰지 않습니다.
+- **색상값은 자동으로 얻지 못합니다.** 상품명에는 색이 없기 때문입니다.
+- 지금 들어 있는 것: 헤라 블랙 쿠션의 호수 7개(13N1~23N1, 컬리 상품 페이지에서 확인, 색상값 없음).
+
+### 내 피부에 맞는 호수 (`fitShades`)
+
+베이스 탭에서 제품을 고르면, 사진으로 잰 피부의 밝기·톤과 호수 이름에 적힌 밝기·톤을 견줘 가까운 순으로 세 개를 보여 줍니다. 밝기를 먼저 보고 그다음 톤을 봅니다. 색을 직접 견준 것이 아니라는 점과, 흰 종이 없이 잰 밝기는 어림값이라는 점을 화면에 적습니다.
 
 ### 제품의 톤을 아는 방법 (`parseShadeName`, `productTone`)
 
@@ -107,9 +124,9 @@ GenRank 데이터에는 호수와 색 정보가 없습니다. 그래서 다음 �
 
 ## 7. 바뀐 파일
 
-새 파일: `lib/shade.ts`, `lib/tone.ts`, `data/shades.json`, `components/tone/ToneLab.tsx`, `components/tone/Backtest.tsx`, `components/tone/photo.ts`, `app/tone/page.tsx`, `app/tone/backtest/page.tsx`, `app/tone/tone.css`, `tests/shade.test.ts`, `tests/tone.test.ts`, 이 문서.
+새 파일: `lib/shade.ts`, `lib/tone.ts`, `lib/shade-extract.ts`, `lib/tone-picks.ts`, `lib/naver-api.ts`, `scripts/shades.ts`, `data/shades.json`, `data/tone-picks.json`, `tests/shade-extract.test.ts`, `components/tone/ToneLab.tsx`, `components/tone/Backtest.tsx`, `components/tone/photo.ts`, `app/tone/page.tsx`, `app/tone/backtest/page.tsx`, `app/tone/tone.css`, `tests/shade.test.ts`, `tests/tone.test.ts`, 이 문서.
 
-기존 파일에서 고친 곳: `package.json`(의존성 1줄, 테스트 연결), `package-lock.json`(1줄), `app/sitemap.ts`(주소 1개), `app/llms.txt/route.ts`(1줄), `README.md`(기능 소개 추가). 기존 판정 규칙과 화면은 건드리지 않았습니다.
+기존 파일에서 고친 곳: `.env.example`(네이버 키 안내), `package.json`(의존성 1줄, 테스트 연결, `shades` 명령), `package-lock.json`(1줄), `app/sitemap.ts`(주소 1개), `app/llms.txt/route.ts`(1줄), `README.md`(기능 소개 추가). 기존 판정 규칙과 화면은 건드리지 않았습니다.
 
 ## 8. 확인한 것과 확인하지 못한 것
 
@@ -118,16 +135,18 @@ GenRank 데이터에는 호수와 색 정보가 없습니다. 그래서 다음 �
 - 휴대폰 크기(390×844)의 실제 브라우저에서: 사진 올리기 → 자동 조명 보정 → 답, 흰 종이 누르기, 립/베이스 전환, 색 바꾸기. 가로 넘침과 화면 오류 없음.
 - 백열등 색을 입힌 시험 사진에서 보정 전에는 '중간·웜'으로 잘못 나오던 것이, 자동 보정과 흰 종이 보정 뒤에는 원래 값인 '밝은 편·뉴트럴'로 나옴.
 
-확인하지 못함 (작업 환경에 카메라가 없고 외부 모델 다운로드가 막혀 있었음)
+확인하지 못함 (작업 환경에 카메라와 API 키가 없고 외부 모델 다운로드가 막혀 있었음)
 - 실제 카메라로 찍기.
 - 얼굴 메시로 찾은 실제 입술 윤곽에 색 올리기. 시험은 안내선 기준 경로로만 했습니다.
 - 실제 얼굴 사진에서의 측정 일관성.
+- `npm run shades`의 실제 호출. 네이버 쇼핑 검색과 GenRank 톤 질문을 실제로 받아 보지 못했습니다. 상품명에서 호수를 읽는 부분과 응답을 바꾸는 부분은 지어낸 입력으로만 테스트했습니다.
 
 ## 9. 남은 일
 
 1. 실제 휴대폰에서 카메라와 얼굴 메시 경로 확인.
 2. `/tone/backtest`에 실제 사진을 넣어 보정 전후로 결과가 얼마나 흔들리는지 숫자로 남기고(README 근거), 그 결과로 밝기·톤 경계와 자동 보정 조건을 조정하기.
-3. `data/shades.json`에 색상값 채우기.
+3. 키를 넣고 `npm run shades`를 돌려 호수 이름과 쿨톤 질문을 받고, 출력된 목록에서 틀린 항목을 걸러 내기. 필요하면 `.github/workflows/sync.yml`에 단계 추가.
+3-1. 립의 색상값(`hex`)은 견본을 보고 직접 채우기.
 4. 첫 화면에서 `/tone`으로 가는 링크를 어디에 둘지 정하기(기존 화면을 건드리므로 따로 결정).
 5. 화면 빛을 흰색·검정으로 번갈아 띄워 주변 조명을 빼는 방식 검토(어두운 곳 전용).
 6. 치크, 섀도는 색상 데이터와 발색 값이 더 필요해 이번 범위에서 뺐습니다.
