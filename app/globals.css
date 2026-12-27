@@ -604,9 +604,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chk-input input::placeholder { color: var(--muted); opacity: 1; }
 .chk-results, .chk-owned, .chk-history ul { margin: 0; padding: 0; list-style: none; }
 .chk-results button, .chk-history button { width: 100%; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; padding: 10px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font-size: var(--t-sub); transition: background-color 150ms ease; }
-.chk-results button:hover, .chk-history button:hover, .chk-picks button:hover { background: var(--sunk); }
-.chk-picks { border-top: 1px solid var(--line); }
-.chk-picks button { display: grid; grid-template-columns: 3.6em minmax(0, 1fr); align-items: baseline; width: 100%; min-height: 44px; padding: 10px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font-size: var(--t-sub); font-weight: 500; transition: background-color 150ms ease; }
+.chk-results button:hover, .chk-history button:hover { background: var(--sunk); }
+.chk-picks { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+.chk-picks button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); font-size: var(--t-sub); font-weight: 500; white-space: nowrap; }
+.chk-picks button:hover { border-color: var(--ink); }
 .chk small { color: var(--muted); font-size: var(--t-note); font-weight: 400; }
 .chk-sub, .chk-missing p { margin: 4px 0 0; font-size: var(--t-sub); color: var(--muted); }
 .chk-missing { display: grid; gap: 10px; }

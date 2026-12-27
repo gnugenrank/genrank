@@ -3,6 +3,7 @@ import rawCatalog from '@/data/catalog.json';
 import { overlaps } from '@/lib/check';
 import { CATEGORIES } from '@/lib/config';
 import { SITE } from '@/lib/site';
+import { average, weekly } from '@/lib/weekly';
 import type { Catalog } from '@/lib/types';
 
 const catalog = rawCatalog as Catalog;
@@ -16,6 +17,10 @@ export function GET() {
     '> 화장품을 사기 전에, 이미 가진 제품과 쓰임이 겹치는지 확인하는 무료 웹앱입니다. 가입이 필요 없습니다.',
     '',
     `출처: GenRank.com, ${catalog.weekStart} 주 측정. 답은 '있는 것부터 쓰기', '사도 돼요', '아직 비교할 수 없어요' 세 가지입니다. 성분과 사용감은 비교하지 않습니다.`,
+    '',
+    '## 8주 기록에서 찾은 것',
+    '',
+    `- 한 질문에 AI ${weekly.ais}곳이 8주 동안 꼽은 화장품은 평균 ${average.total}개이고, 매주 나온 것은 평균 ${average.every}개입니다 (질문 ${average.questions}개, ${weekly.weeks[0]}~${weekly.weeks.at(-1)} 주). 매주 나온다고 더 좋은 제품이라는 뜻은 아닙니다.`,
     '',
     '## 이번 주 같은 종류끼리 겹치는 비율',
     '',
