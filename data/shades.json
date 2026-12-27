@@ -1,0 +1,4 @@
+{
+  "_doc": "립과 베이스 제품의 호수별 대표 색. 출처 페이지에서 확인한 것만 넣습니다. 확인하지 못한 제품은 넣지 않습니다(화면에 색은 아직 비교할 수 없다고 알립니다). 키는 catalog.json의 제품 id. 형식: { listedAs, source, url, checkedAt: 'YYYY-MM-DD', shades: [{ code, name, hex: '#RRGGBB' }] }",
+  "products": {}
+}
