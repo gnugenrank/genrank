@@ -10,50 +10,26 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { compareHex, shadeSentence, type Shade } from '@/lib/shade';
+import { findRegions, fit, readPhoto } from './photo';
 import {
-  BASE_KINDS, CONFIDENCE_LABEL, ISSUE_TEXT, KIND_LABEL, LIP_KINDS, OPACITY, PAPER, checkQuality, compareApplied, guideOval, guideRegions,
-  correct, hexToLin, isUsableWhite, landmarkRegions, linToRgb, measure, pixelsIn, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
+  BASE_KINDS, CONFIDENCE_LABEL, ISSUE_TEXT, KIND_LABEL, LIP_KINDS, OPACITY, PAPER, checkQuality, compareApplied, guideOval,
+  correct, hexToLin, isUsableWhite, linToRgb, measure, pixelsIn, productTone, productToneText, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
   type Kind, type Lin, type Regions,
 } from '@/lib/tone';
 
 export type ShadeProduct = { id: string; name: string; category: 'lip' | 'base'; shades: Shade[] };
 type Mode = 'lip' | 'base';
 type Pick = 'white' | 'own' | 'cand';
-type Choice = { hex: string; kind: Kind; label: string };
+type Choice = { hex: string; kind: Kind; label: string; /** 확인한 색상에서 골랐을 때의 호수와 색 이름 */ shade?: string };
 type Shot = { data: Uint8ClampedArray<ArrayBuffer>; w: number; h: number; regions: Regions; face: boolean };
 
-const MAX_SIDE = 720;
 const FRAMES = 5;
-const MODEL_TIMEOUT_MS = 8_000;
-const TASKS_VERSION = '0.10.17';
-const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}/wasm`;
-const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
 const START: Record<Mode, { own: Choice; cand: Choice }> = {
   lip: { own: { hex: '#c4485c', kind: 'tint', label: '예시 색' }, cand: { hex: '#bc4a66', kind: 'tint', label: '예시 색' } },
   base: { own: { hex: '#e3bfa3', kind: 'cushion', label: '예시 색' }, cand: { hex: '#d9b08f', kind: 'cushion', label: '예시 색' } },
 };
 
-type Landmarker = { detect: (image: HTMLCanvasElement) => { faceLandmarks: { x: number; y: number }[][] } };
-let landmarker: Promise<Landmarker> | null = null;
-/** 얼굴 메시 모델. 처음 쓸 때 한 번만 받습니다. 실패하면 다음에 다시 시도합니다. */
-function loadLandmarker(): Promise<Landmarker> {
-  landmarker ??= (async () => {
-    const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
-    const files = await FilesetResolver.forVisionTasks(WASM_URL);
-    return FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL_URL }, runningMode: 'IMAGE', numFaces: 1 });
-  })().catch((e) => {
-    landmarker = null;
-    throw e;
-  });
-  return landmarker;
-}
-const timeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
-
-const fit = (w: number, h: number) => {
-  const k = Math.min(1, MAX_SIDE / Math.max(w, h));
-  return [Math.round(w * k), Math.round(h * k)] as const;
-};
 const css = (lin: Lin) => rgbToHex(linToRgb(lin));
 
 export default function ToneLab({ products }: { products: ShadeProduct[] }) {
@@ -84,14 +60,7 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
     c.width = w;
     c.height = h;
     c.getContext('2d')!.putImageData(new ImageData(data, w, h), 0, 0);
-    let regions: Regions | null = null;
-    try {
-      const found = (await timeout(loadLandmarker(), MODEL_TIMEOUT_MS)).detect(c).faceLandmarks[0];
-      if (found) regions = landmarkRegions(found, w, h);
-    } catch {
-      /* 모델을 받지 못하면 안내선 기준으로 잽니다 */
-    }
-    setShot({ data, w, h, regions: regions ?? guideRegions(w, h), face: !!regions });
+    setShot({ data, w, h, ...(await findRegions({ data, w, h })) });
     setWhite(null);
     setPick(null);
     setNotice('');
@@ -178,14 +147,8 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
     stop();
     setPhase('busy');
     try {
-      const bmp = await createImageBitmap(file);
-      const [w, h] = fit(bmp.width, bmp.height);
-      const off = document.createElement('canvas');
-      [off.width, off.height] = [w, h];
-      const ctx = off.getContext('2d', { willReadFrequently: true })!;
-      ctx.drawImage(bmp, 0, 0, w, h);
-      bmp.close();
-      await finish(ctx.getImageData(0, 0, w, h).data, w, h);
+      const photo = await readPhoto(file);
+      await finish(photo.data, photo.w, photo.h);
     } catch {
       setPhase(shot ? 'shot' : 'start');
       setNotice('사진을 읽지 못했어요. JPG나 PNG 사진으로 다시 올려 주세요.');
@@ -280,7 +243,7 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
       setWhite(lin);
       setNotice('흰 종이를 기준으로 조명을 보정했어요.');
     } else {
-      setOne(pick, { hex: css(correct(lin, result?.m.light ?? null)), label: '사진에서 집은 색' });
+      setOne(pick, { hex: css(correct(lin, result?.m.light ?? null)), label: '사진에서 집은 색', shade: undefined });
       setNotice('집은 색을 넣었어요.');
     }
     setPick(null);
@@ -307,7 +270,7 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
                   const [id, code] = e.target.value.split('|');
                   const p = list.find((x) => x.id === id);
                   const s = p?.shades.find((x) => x.code === code);
-                  if (p && s) setOne(who, { hex: s.hex.toLowerCase(), label: `${p.name} ${s.code} ${s.name}` });
+                  if (p && s) setOne(who, { hex: s.hex.toLowerCase(), label: `${p.name} ${s.code} ${s.name}`, shade: `${s.code} ${s.name}` });
                 }}
               >
                 <option value="">확인한 색상에서 고르기</option>
@@ -317,7 +280,7 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
           )}
           <label>
             <span>색 ({ch.label})</span>
-            <input type="color" value={ch.hex} onChange={(e) => setOne(who, { hex: e.target.value, label: '직접 고른 색' })} />
+            <input type="color" value={ch.hex} onChange={(e) => setOne(who, { hex: e.target.value, label: '직접 고른 색', shade: undefined })} />
           </label>
           <label>
             <span>종류</span>
@@ -328,6 +291,7 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
           <button type="button" className="btn small" disabled={phase !== 'shot'} aria-pressed={pick === who} onClick={() => setPick(pick === who ? null : who)}>
             {pick === who ? '사진에서 색을 눌러 주세요' : '사진에서 집기'}
           </button>
+          <p className="tone-of">이 색의 톤: {productToneText(productTone({ name: ch.shade, hex: ch.hex }, mode), mode)}</p>
         </div>
       </fieldset>
     );

@@ -28,6 +28,7 @@
 .tone-fields select, .tone-fields input[type='color'] { min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-sub); }
 .tone-fields select { max-width: 100%; padding: 0 var(--s2); }
 .tone-fields input[type='color'] { width: 64px; padding: 2px; }
+.tone-of { flex-basis: 100%; margin: 0; font-size: var(--t-note); color: var(--muted); }
 .tone-note { margin: 0 0 var(--s4); font-size: var(--t-note); line-height: 1.6; color: var(--muted); }
 
 .tone-result { padding-top: var(--s4); border-top: 1px solid var(--ink); }
@@ -49,3 +50,15 @@
 .tone-list li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .tone-list p { margin: 0; font-weight: 600; }
 .tone-list small { display: block; margin-top: var(--s1); font-size: var(--t-note); line-height: 1.6; color: var(--muted); }
+
+/* /tone/backtest */
+.bt-drop { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s4); }
+.bt-drop label.btn { cursor: pointer; min-height: 44px; }
+.bt-scroll { overflow-x: auto; margin-bottom: var(--s5); }
+.bt-table { width: 100%; border-collapse: collapse; font-size: var(--t-sub); }
+.bt-table th, .bt-table td { padding: var(--s2) var(--s3) var(--s2) 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: nowrap; }
+.bt-table th { font-size: var(--t-note); font-weight: 600; color: var(--muted); border-bottom-color: var(--ink); }
+.bt-table td.wrap { white-space: normal; min-width: 12em; }
+.bt-thumb { display: block; width: 96px; height: auto; border-radius: var(--r-ctl); cursor: crosshair; background: var(--sunk); }
+.bt-sw { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 50%; border: 1px solid var(--line); vertical-align: -2px; }
+.bt-good { font-weight: 700; }
