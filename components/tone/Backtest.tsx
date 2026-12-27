@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { deltaE, type Lab } from '@/lib/shade';
 import {
-  ISSUE_TEXT, agreement, checkQuality, groupOf, isUsableWhite, linToLab, linToRgb, measure, pixelsIn, rgbToHex, robustMean, spread, toneOf,
+  HO_STEPS, ISSUE_TEXT, agreement, checkQuality, groupOf, isUsableWhite, linToLab, linToRgb, measure, pixelsIn, rgbToHex, robustMean, spread, toneOf,
   type Lin, type Measure,
 } from '@/lib/tone';
 import { findRegions, readPhoto, type Found, type Photo } from './photo';
@@ -19,7 +19,7 @@ type Method = 'none' | 'auto' | 'paper';
 const METHOD_LABEL: Record<Method, string> = { none: '보정 없음', auto: '자동 보정', paper: '흰 종이 보정' };
 const METHODS: Method[] = ['none', 'auto', 'paper'];
 
-type Result = Record<Method, { lab: Lab; lin: Lin; depth: string; undertone: string } | null> & { issues: string[] };
+type Result = Record<Method, { lab: Lab; lin: Lin; depth: string; undertone: string; ho: number; ita: number } | null> & { issues: string[] };
 
 function resultOf(row: Row): Result | null {
   const { data, w, h } = row.photo;
@@ -29,7 +29,7 @@ function resultOf(row: Row): Result | null {
   const pack = (lin: Lin) => {
     const lab = linToLab(lin);
     const t = toneOf(lab);
-    return { lab, lin, depth: t.depthLabel, undertone: t.undertoneLabel };
+    return { lab, lin, depth: t.depthLabel, undertone: t.undertoneLabel, ho: t.hoValue, ita: t.ita };
   };
   const q = (x: Measure) => checkQuality({ skin: x.rawSkin, corrected: x.skin, left: x.left, right: x.right, clipped: x.clipped, white: x.light?.kind ?? 'none', face: row.found.face });
   return { none: pack(m.rawSkin), auto: m.light ? pack(m.skin) : null, paper: mp?.light?.kind === 'paper' ? pack(mp.skin) : null, issues: q(mp ?? m).issues.map((i) => ISSUE_TEXT[i]) };
@@ -76,6 +76,8 @@ function Thumb({ row, onPaper }: { row: Row; onPaper: (white: Lin | null) => voi
 export default function Backtest() {
   const [rows, setRows] = useState<Row[]>([]);
   const [status, setStatus] = useState('');
+  /** 묶음(사람)마다 실제로 쓰는 호수. 넣으면 잰 호수와 견줘 눈금이 맞는지 봅니다. */
+  const [actual, setActual] = useState<Record<string, number>>({});
   const next = useRef(0);
 
   const add = async (files: FileList | null) => {
@@ -107,9 +109,10 @@ export default function Backtest() {
       const by = Object.fromEntries(
         METHODS.map((m) => {
           const got = mine.flatMap((x) => (x.r![m] ? [x.r![m]!] : []));
-          return [m, got.length ? { n: got.length, spread: spread(got.map((x) => x.lab)), depth: agreement(got.map((x) => x.depth))!, undertone: agreement(got.map((x) => x.undertone))! } : null];
+          const mean = (f: (x: (typeof got)[number]) => number) => Math.round((got.reduce((a, x) => a + f(x), 0) / got.length) * 10) / 10;
+          return [m, got.length ? { n: got.length, spread: spread(got.map((x) => x.lab)), depth: agreement(got.map((x) => x.depth))!, undertone: agreement(got.map((x) => x.undertone))!, ho: mean((x) => x.ho), ita: mean((x) => x.ita) } : null];
         }),
-      ) as Record<Method, { n: number; spread: number; depth: { top: string; ratio: number }; undertone: { top: string; ratio: number } } | null>;
+      ) as Record<Method, { n: number; spread: number; depth: { top: string; ratio: number }; undertone: { top: string; ratio: number }; ho: number; ita: number } | null>;
       const both = mine.filter((x) => x.r!.auto && x.r!.paper);
       const gap = both.length ? Math.round((both.reduce((s, x) => s + deltaE(x.r!.auto!.lab, x.r!.paper!.lab), 0) / both.length) * 10) / 10 : null;
       return { g, n: mine.length, by, gap };
@@ -117,10 +120,10 @@ export default function Backtest() {
   }, [rows, results]);
 
   const csv = () => {
-    const head = ['파일', '묶음', '얼굴 찾기', ...METHODS.flatMap((m) => [`${METHOD_LABEL[m]} L`, 'a', 'b', '밝기', '톤']), '알림'];
+    const head = ['파일', '묶음', '실제 호수', '얼굴 찾기', ...METHODS.flatMap((m) => [`${METHOD_LABEL[m]} L`, 'a', 'b', '밝기', '톤', '밝기 각도', '잰 호수']), '알림'];
     const lines = results.map(({ row, r }) => [
-      row.name, row.group, row.found.by === 'mesh' ? '얼굴 메시' : row.found.by === 'skin' ? '피부색으로 대략' : '안내선',
-      ...METHODS.flatMap((m) => (r?.[m] ? [...r[m]!.lab.map((v) => v.toFixed(1)), r[m]!.depth, r[m]!.undertone] : ['', '', '', '', ''])),
+      row.name, row.group, actual[row.group] ?? '', row.found.by === 'mesh' ? '얼굴 메시' : row.found.by === 'skin' ? '피부색으로 대략' : '안내선',
+      ...METHODS.flatMap((m) => (r?.[m] ? [...r[m]!.lab.map((v) => v.toFixed(1)), r[m]!.depth, r[m]!.undertone, r[m]!.ita, r[m]!.ho] : ['', '', '', '', '', '', ''])),
       r ? r.issues.join(' / ') : '잴 자리를 찾지 못함',
     ]);
     const text = [head, ...lines].map((l) => l.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(',')).join('\r\n');
@@ -150,24 +153,35 @@ export default function Backtest() {
           <div className="bt-scroll">
             <table className="bt-table">
               <thead>
-                <tr><th>묶음</th><th>사진</th><th>방법</th><th>잰 사진</th><th>피부색이 흔들린 정도</th><th>밝기가 같게 나온 비율</th><th>톤이 같게 나온 비율</th></tr>
+                <tr><th>묶음</th><th>사진</th><th>방법</th><th>잰 사진</th><th>피부색이 흔들린 정도</th><th>밝기가 같게 나온 비율</th><th>톤이 같게 나온 비율</th><th>잰 호수 (밝기 각도)</th><th>실제 호수와 차이</th></tr>
               </thead>
               <tbody>
                 {groups.flatMap(({ g, n, by, gap }) => [
                   ...METHODS.map((m, i) => (
                     <tr key={`${g}-${m}`}>
-                      <td>{i === 0 ? g : ''}</td>
+                      <td>
+                        {i === 0 && (
+                          <>
+                            {g}
+                            <br />
+                            <select aria-label={`${g}의 실제 호수`} value={actual[g] ?? ''} onChange={(e) => setActual({ ...actual, [g]: Number(e.target.value) })}>
+                              <option value="">실제 호수</option>
+                              {HO_STEPS.map((h) => <option key={h} value={h}>{h}호</option>)}
+                            </select>
+                          </>
+                        )}
+                      </td>
                       <td>{i === 0 ? `${n}장` : ''}</td>
                       <td>{METHOD_LABEL[m]}</td>
                       {by[m] ? (
-                        <><td>{by[m]!.n}장</td><td className={by[m]!.spread < 3 ? 'bt-good' : undefined}>{by[m]!.spread}</td><td>{pct(by[m]!.depth)}</td><td>{pct(by[m]!.undertone)}</td></>
+                        <><td>{by[m]!.n}장</td><td className={by[m]!.spread < 3 ? 'bt-good' : undefined}>{by[m]!.spread}</td><td>{pct(by[m]!.depth)}</td><td>{pct(by[m]!.undertone)}</td><td>{by[m]!.ho}호 ({by[m]!.ita}°)</td><td>{actual[g] ? `${by[m]!.ho - actual[g] > 0 ? '+' : ''}${Math.round((by[m]!.ho - actual[g]) * 10) / 10}` : ''}</td></>
                       ) : (
-                        <td colSpan={4}>{m === 'paper' ? '사진에서 흰 종이를 누르면 나와요' : '어림할 밝은 곳이 없었어요'}</td>
+                        <td colSpan={6}>{m === 'paper' ? '사진에서 흰 종이를 누르면 나와요' : '어림할 밝은 곳이 없었어요'}</td>
                       )}
                     </tr>
                   )),
                   <tr key={`${g}-gap`}>
-                    <td /><td /><td colSpan={5}>{gap === null ? '자동 보정과 흰 종이 보정을 견주려면 흰 종이를 눌러 주세요.' : `자동 보정이 흰 종이 보정에서 벗어난 정도: 평균 ${gap}`}</td>
+                    <td /><td /><td colSpan={7}>{gap === null ? '자동 보정과 흰 종이 보정을 견주려면 흰 종이를 눌러 주세요.' : `자동 보정이 흰 종이 보정에서 벗어난 정도: 평균 ${gap}`}</td>
                   </tr>,
                 ])}
               </tbody>

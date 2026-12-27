@@ -13,8 +13,8 @@ import { compareHex, shadeSentence, type Shade } from '@/lib/shade';
 import { findRegions, fit, readPhoto } from './photo';
 import {
   BASE_KINDS, CONFIDENCE_LABEL, ISSUE_TEXT, KIND_LABEL, LIP_KINDS, OPACITY, PAPER, checkQuality, compareApplied, guideOval,
-  correct, HO_STEPS, UNDERTONE_LABEL, fitShades, skinShade, hexToLin, hitSpot, isUsableWhite, moveSpot, scaleLips, spotAt, SPOT_LABEL, linToRgb, measure, pixelsIn, productTone, productToneText, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
-  type Anchor, type Kind, type Lin, type Regions, type Spot, type Undertone,
+  correct, FEEL_LABEL, HO_STEPS, UNDERTONE_LABEL, anchorFromShade, fitShades, skinShade, hexToLin, hitSpot, isUsableWhite, moveSpot, scaleLips, spotAt, SPOT_LABEL, linToRgb, measure, pixelsIn, productTone, productToneText, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
+  type Anchor, type Feel, type Kind, type Lin, type Regions, type Spot, type Undertone,
 } from '@/lib/tone';
 
 export type ShadeProduct = { id: string; name: string; category: 'lip' | 'base'; shades: Shade[]; source: string; url: string; auto: boolean };
@@ -24,6 +24,7 @@ type Choice = { hex: string; kind: Kind; label: string; /** 확인한 색상에�
 type Shot = { data: Uint8ClampedArray<ArrayBuffer>; w: number; h: number; regions: Regions; face: boolean; by: 'mesh' | 'skin' | 'guide' };
 
 const FRAMES = 5;
+const ANCHOR_KEY = 'hangyeop:tone-anchor:v1';
 
 const START: Record<Mode, { own: Choice; cand: Choice }> = {
   lip: { own: { hex: '#c4485c', kind: 'tint', label: '예시 색' }, cand: { hex: '#bc4a66', kind: 'tint', label: '예시 색' } },
@@ -53,7 +54,24 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
   const colored = useMemo(() => list.map((p) => ({ ...p, shades: p.shades.filter((s): s is Shade & { hex: string } => !!s.hex) })).filter((p) => p.shades.length), [list]);
   const [fitId, setFitId] = useState('');
   /** 평소 쓰는 호수와 톤 (선택). 알려 주면 사진보다 이것을 기준으로 삼습니다. */
-  const [anchor, setAnchor] = useState<Anchor>({});
+  const [anchor, setAnchorState] = useState<Anchor>({});
+  // 평소 쓰는 호수는 이 브라우저에만 남깁니다. 다음에 오면 다시 고르지 않아도 됩니다.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ANCHOR_KEY) ?? 'null') as Anchor | null;
+      if (saved && typeof saved === 'object' && (saved.ho === undefined || HO_STEPS.includes(saved.ho))) setAnchorState(saved);
+    } catch {
+      /* 저장값이 없거나 깨졌으면 처음부터 */
+    }
+  }, []);
+  const setAnchor = (a: Anchor) => {
+    setAnchorState(a);
+    try {
+      localStorage.setItem(ANCHOR_KEY, JSON.stringify(a));
+    } catch {
+      /* 저장하지 못해도 이번에는 그대로 씁니다 */
+    }
+  };
   const fitProduct = list.find((p) => p.id === fitId) ?? list[0];
 
   const stop = useCallback(() => {
@@ -452,10 +470,36 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
                   <div className="tone-fit">
                     <div className="tone-anchor">
                       <label>
-                        <span>평소 쓰는 호수 (선택)</span>
-                        <select value={anchor.ho ?? ''} onChange={(e) => setAnchor({ ...anchor, ho: e.target.value ? Number(e.target.value) : undefined })}>
+                        <span>지금 쓰는 호수 (선택)</span>
+                        <select
+                          value={anchor.productId ? `p:${anchor.productId}|${anchor.label}` : anchor.ho ? `ho:${anchor.ho}` : ''}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            if (!v) return setAnchor({ undertone: anchor.undertone });
+                            if (v.startsWith('ho:')) return setAnchor({ ho: Number(v.slice(3)), undertone: anchor.undertone, feel: anchor.feel });
+                            const [id, code] = v.slice(2).split('|');
+                            const read = anchorFromShade(code);
+                            if (read) setAnchor({ ...read, feel: anchor.feel, productId: id, label: code });
+                          }}
+                        >
                           <option value="">모르겠어요</option>
-                          {HO_STEPS.map((h) => <option key={h} value={h}>{h}호</option>)}
+                          <optgroup label="호수만 알아요">
+                            {HO_STEPS.map((h) => <option key={h} value={`ho:${h}`}>{h}호</option>)}
+                          </optgroup>
+                          {list.map((p) => {
+                            const codes = p.shades.filter((sh) => anchorFromShade(`${sh.code} ${sh.name}`));
+                            return codes.length ? (
+                              <optgroup key={p.id} label={p.name}>
+                                {codes.map((sh) => <option key={sh.code} value={`p:${p.id}|${sh.code}`}>{sh.code}{sh.name && ` ${sh.name}`}</option>)}
+                              </optgroup>
+                            ) : null;
+                          })}
+                        </select>
+                      </label>
+                      <label>
+                        <span>그 호수가 내 피부에</span>
+                        <select value={anchor.feel ?? 'fit'} disabled={!anchor.ho} onChange={(e) => setAnchor({ ...anchor, feel: e.target.value as Feel })}>
+                          {(['fit', 'bright', 'dark'] as const).map((f) => <option key={f} value={f}>{FEEL_LABEL[f]}</option>)}
                         </select>
                       </label>
                       <label>
@@ -470,6 +514,7 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
                       <b>{me.text} · {UNDERTONE_LABEL[me.undertone]}</b>
                       {me.basis === 'rough' && ' 평소 쓰는 호수를 고르거나 흰 종이로 재면 호수 하나로 좁혀져요.'}
                       {me.note && ` ${me.note}`}
+                      {anchor.productId && anchor.productId !== fitProduct.id && ' 브랜드가 다르면 같은 호수라도 색이 조금 다를 수 있어요.'}
                     </p>
                     <label>
                       <span>내 피부에 맞는 호수 찾기</span>
