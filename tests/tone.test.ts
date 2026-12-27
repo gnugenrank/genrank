@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { deltaE } from '../lib/shade';
 import {
-  OPACITY, PAPER, agreement, applyColor, balanceChroma, checkQuality, estimateWhite, groupOf, productTone, productToneText, spread, clippedRatio, compareApplied, guideRegions, hexToLin, isUsableWhite, landmarkRegions,
+  OPACITY, PAPER, findSkinOval, withFoundLips, hitSpot, moveSpot, ovalRegions, scaleLips, spotAt, agreement, applyColor, balanceChroma, checkQuality, estimateWhite, groupOf, productTone, productToneText, spread, clippedRatio, compareApplied, guideRegions, hexToLin, isUsableWhite, landmarkRegions,
   linToLab, linToRgb, luminance, measure, pixelsIn, rgbToHex, rgbToLin, robustMean, skinDistance, toLinear, toSrgb, toneOf, whiteBalance,
   type Lin, type Rgb,
 } from '../lib/tone';
@@ -138,6 +138,59 @@ assert.equal(lr.lipPath.length, 20);
 assert.equal(lr.lips.length, 2);
 pts[454] = { x: 0.2, y: 0.5 };
 assert.equal(landmarkRegions(pts, W, H), null); // 얼굴 폭을 알 수 없음
+
+// 얼굴 자리를 피부색으로 대략 잡기: 가운데가 아닌 얼굴도 찾음
+const off = new Uint8ClampedArray(300 * 400 * 4);
+const face = { cx: 190, cy: 150, rx: 60, ry: 81 };
+for (let y = 0; y < 400; y++)
+  for (let x = 0; x < 300; x++) {
+    const inFace = ((x - face.cx) / face.rx) ** 2 + ((y - face.cy) / face.ry) ** 2 <= 1;
+    const inNeck = Math.abs(x - face.cx) < 25 && y > face.cy + face.ry - 5 && y < 300; // 목
+    off.set(inFace || inNeck ? [214, 170, 140, 255] : [70, 80, 90, 255], (y * 300 + x) * 4);
+  }
+const oval = findSkinOval(off, 300, 400)!;
+assert.ok(Math.abs(oval.cx - face.cx) < 6 && Math.abs(oval.rx - face.rx) < 8, `폭: ${JSON.stringify(oval)}`);
+assert.ok(Math.abs(oval.cy - face.cy) < 12, `높이는 폭에서 어림하므로 목이 있어도 얼굴 가운데: ${JSON.stringify(oval)}`);
+const or = ovalRegions(oval);
+for (const c of [or.left, or.right, or.forehead]) assert.ok(((c.x - face.cx) / face.rx) ** 2 + ((c.y - face.cy) / face.ry) ** 2 < 1, '잴 자리가 얼굴 안');
+assert.equal(findSkinOval(plain, W, H), null); // 사진 전체가 피부색이면 알 수 없음
+assert.equal(findSkinOval(new Uint8ClampedArray(100 * 100 * 4), 100, 100), null); // 피부색이 없음
+
+// 입술 찾기: 타원의 기본 자리보다 아래·옆에 있어도 붉은 곳을 따라감
+const lipAt = { x: face.cx + 8, y: face.cy + 52, rx: 20, ry: 7 };
+const withLips = off.slice();
+for (let y = 0; y < 400; y++)
+  for (let x = 0; x < 300; x++)
+    if (((x - lipAt.x) / lipAt.rx) ** 2 + ((y - lipAt.y) / lipAt.ry) ** 2 <= 1) withLips.set([190, 95, 105, 255], (y * 300 + x) * 4);
+const oval2 = findSkinOval(withLips, 300, 400)!;
+const found = withFoundLips(withLips, 300, 400, oval2, ovalRegions(oval2));
+assert.ok(Math.abs(spotAt(found, 'lips').x - lipAt.x) < 3 && Math.abs(spotAt(found, 'lips').y - lipAt.y) < 3, `입술: ${JSON.stringify(spotAt(found, 'lips'))}`);
+assert.ok(Math.abs(found.midX - lipAt.x) < 3);
+const foundLip = robustMean(found.lips.flatMap((c) => pixelsIn(withLips, 300, 400, c)))!;
+near(foundLip[0], toLinear(190), 1e-9); // 잰 색이 입술 색
+assert.deepEqual(withFoundLips(off, 300, 400, oval, or), or); // 붉은 곳이 없으면 그대로
+
+// 잴 자리를 사용자가 고치기
+assert.equal(hitSpot(or, or.left.x + 3, or.left.y - 2, 20), 'left');
+assert.equal(hitSpot(or, spotAt(or, 'lips').x, spotAt(or, 'lips').y + 4, 20), 'lips');
+assert.equal(hitSpot(or, 5, 5, 20), null);
+const moved = moveSpot(or, 'forehead', 100, 60, 300, 400);
+assert.deepEqual([moved.forehead.x, moved.forehead.y, moved.forehead.r, moved.left], [100, 60, or.forehead.r, or.left]);
+const lipMoved = moveSpot(or, 'lips', 120, 260, 300, 400);
+near(spotAt(lipMoved, 'lips').x, 120, 1e-6); near(spotAt(lipMoved, 'lips').y, 260, 1e-6);
+assert.equal(lipMoved.midX, 120);
+near(lipMoved.lips[0].x - or.lips[0].x, 120 - spotAt(or, 'lips').x, 1e-6); // 잴 자리도 함께 옮겨짐
+assert.deepEqual(moveSpot(or, 'left', -50, 9999, 300, 400).left, { ...or.left, x: 0, y: 399 }); // 사진 밖으로는 못 나감
+const big = scaleLips(or, 1.5);
+near(spotAt(big, 'lips').y, spotAt(or, 'lips').y, 1e-6);
+near(big.lips[0].r, or.lips[0].r * 1.5, 1e-9);
+const wid = (r: typeof or) => Math.max(...r.lipPath.map((p) => p[0])) - Math.min(...r.lipPath.map((p) => p[0]));
+near(wid(big), wid(or) * 1.5, 1e-6);
+// 옮긴 자리로 다시 재면 그 자리의 색이 나옴
+const patch = data.slice();
+for (let y = 0; y < 30; y++) for (let x = W - 30; x < W; x++) patch.set([40, 200, 40, 255], (y * W + x) * 4);
+const g = measure(patch, W, H, moveSpot(moveSpot(moveSpot(regions, 'left', W - 15, 15, W, H), 'right', W - 15, 15, W, H), 'forehead', W - 15, 15, W, H), white)!;
+assert.ok(g.skin[1] > g.skin[0] * 2, '세 표시를 초록 칸으로 옮기면 초록이 재짐');
 
 // 제품 색의 톤: 이름에 적힌 것이 먼저, 없으면 색으로 어림
 assert.deepEqual(productTone({ name: '21N 바닐라', hex: '#e3bfa3' }, 'base'), { ho: 21, depth: 'medium', undertone: 'neutral', basis: 'name' });

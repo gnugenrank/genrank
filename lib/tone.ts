@@ -108,7 +108,7 @@ export const ISSUE_TEXT: Record<Issue, string> = {
   uneven: '얼굴 한쪽만 밝아요. 빛을 정면에서 받도록 돌아서 주세요.',
   cast: '조명 색이 한쪽으로 치우쳐 보여요. 흰 종이로 보정하거나 창가에서 찍어 주세요.',
   'no-white': '조명 색을 어림할 만한 밝은 곳이 사진에 없어 보정하지 못했어요. 흰 벽 앞에서 찍거나, 흰 종이가 있으면 눌러 주세요.',
-  'no-face': '얼굴 위치를 자동으로 찾지 못해 안내선 기준으로 쟀어요. 얼굴을 안내선에 맞춰 주세요.',
+  'no-face': '얼굴 위치를 대략 잡았어요. 동그라미가 볼과 이마에, 색이 입술에 놓이지 않았으면 ‘위치 맞추기’로 끌어서 옮겨 주세요.',
 };
 export const CONFIDENCE_LABEL: Record<Confidence, string> = { high: '높음', mid: '보통', low: '낮음' };
 
@@ -229,21 +229,127 @@ export function guideOval(w: number, h: number) {
   const rx = Math.min(w, h) * 0.27;
   return { cx: w / 2, cy: h * 0.47, rx, ry: Math.min(rx * 1.35, h * 0.42) };
 }
-export function guideRegions(w: number, h: number): Regions {
-  const { cx, cy, rx, ry } = guideOval(w, h);
+export type Oval = { cx: number; cy: number; rx: number; ry: number };
+/** 얼굴 타원 안에서 잴 자리를 정합니다 */
+export function ovalRegions({ cx, cy, rx, ry }: Oval): Regions {
   const [lx, ly, lrx, lry] = [cx, cy + ry * 0.5, rx * 0.36, ry * 0.1];
-  const lipPath = Array.from({ length: 24 }, (_, i): [number, number] => {
-    const t = (i / 24) * Math.PI * 2;
-    return [lx + Math.cos(t) * lrx, ly + Math.sin(t) * lry];
-  });
   return {
     left: { x: cx - rx * 0.5, y: cy + ry * 0.12, r: rx * 0.12 },
     right: { x: cx + rx * 0.5, y: cy + ry * 0.12, r: rx * 0.12 },
     forehead: { x: cx, y: cy - ry * 0.6, r: rx * 0.12 },
-    lips: [{ x: lx, y: ly + lry * 0.4, r: lry * 0.45 }],
-    lipPath,
-    midX: cx,
+    ...lipsAt(lx, ly, lrx, lry),
   };
+}
+/** 타원 모양 입술. 얼굴 메시가 없을 때 씁니다. */
+function lipsAt(x: number, y: number, rx: number, ry: number): Pick<Regions, 'lips' | 'lipPath' | 'midX'> {
+  const lipPath = Array.from({ length: 24 }, (_, i): [number, number] => {
+    const t = (i / 24) * Math.PI * 2;
+    return [x + Math.cos(t) * rx, y + Math.sin(t) * ry];
+  });
+  return { lips: [{ x, y: y + ry * 0.4, r: ry * 0.45 }], lipPath, midX: x };
+}
+export const guideRegions = (w: number, h: number): Regions => ovalRegions(guideOval(w, h));
+
+/** 피부색으로 보이는 화소인지. 밝은 곳에서 찍은 사진 기준의 널리 쓰이는 규칙입니다. */
+const skinLike = (r: number, g: number, b: number) => r > 95 && g > 40 && b > 20 && r > g && r > b && r - g > 12 && Math.max(r, g, b) - Math.min(r, g, b) > 15;
+
+/**
+ * 얼굴 메시 없이 얼굴 자리를 대략 잡습니다. 피부색으로 보이는 화소가 가장 많이 모인 세로줄 구간을 얼굴 폭으로 보고,
+ * 높이는 폭에서 어림합니다(목까지 이어진 피부는 빼려고). 피부색이 너무 적거나 사진 대부분이면 null입니다.
+ * 어림이므로 화면에서 사용자가 표시를 끌어 고칠 수 있게 합니다.
+ */
+export function findSkinOval(data: ArrayLike<number>, w: number, h: number): Oval | null {
+  const step = Math.max(1, Math.floor(Math.sqrt((w * h) / 30000)));
+  const [cols, rows] = [new Array<number>(Math.ceil(w / step)).fill(0), new Array<number>(Math.ceil(h / step)).fill(0)];
+  let total = 0;
+  for (let y = 0; y < h; y += step)
+    for (let x = 0; x < w; x += step) {
+      const i = (y * w + x) * 4;
+      if (!skinLike(data[i], data[i + 1], data[i + 2])) continue;
+      cols[x / step | 0]++;
+      rows[y / step | 0]++;
+      total++;
+    }
+  const share = total / (cols.length * rows.length);
+  if (share < 0.03 || share > 0.7) return null;
+  // 가장 많은 줄의 30% 이상인 줄이 이어진 구간 가운데, 가장 많은 줄을 품은 것
+  const span = (v: number[]) => {
+    const peak = v.indexOf(Math.max(...v));
+    const cut = v[peak] * 0.3;
+    let [a, b] = [peak, peak];
+    while (a > 0 && v[a - 1] >= cut) a--;
+    while (b < v.length - 1 && v[b + 1] >= cut) b++;
+    return [a * step, (b + 1) * step] as const;
+  };
+  const [x0, x1] = span(cols);
+  const [y0] = span(rows);
+  const rx = (x1 - x0) / 2;
+  if (rx < Math.min(w, h) * 0.08) return null;
+  const ry = Math.min(rx * 1.35, (h - y0) / 2);
+  return { cx: (x0 + x1) / 2, cy: y0 + ry, rx, ry };
+}
+
+/**
+ * 얼굴 타원 아래쪽에서 입술을 찾습니다. 볼보다 붉은 기가 뚜렷한 화소가 모인 곳입니다.
+ * 찾으면 그 자리에 맞춘 Regions를, 못 찾으면 받은 것을 그대로 돌려줍니다.
+ */
+export function withFoundLips(data: ArrayLike<number>, w: number, h: number, oval: Oval, regions: Regions): Regions {
+  const red = (i: number) => (data[i] - data[i + 1]) / Math.max(1, data[i] + data[i + 1] + data[i + 2]);
+  const cheek = [...pixelsIn(data, w, h, regions.left), ...pixelsIn(data, w, h, regions.right)].map(([r, g, b]) => (r - g) / Math.max(1, r + g + b)).sort((a, b) => a - b);
+  if (!cheek.length) return regions;
+  const floor = cheek[cheek.length >> 1] + 0.035;
+  const [x0, x1, y0, y1] = [oval.cx - oval.rx * 0.55, oval.cx + oval.rx * 0.55, oval.cy + oval.ry * 0.25, oval.cy + oval.ry * 0.85].map(Math.round);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let y = Math.max(0, y0); y <= Math.min(h - 1, y1); y++)
+    for (let x = Math.max(0, x0); x <= Math.min(w - 1, x1); x++) {
+      const i = (y * w + x) * 4;
+      if (data[i] > 50 && red(i) > floor) {
+        xs.push(x);
+        ys.push(y);
+      }
+    }
+  const area = Math.max(1, (x1 - x0) * (y1 - y0));
+  if (xs.length < area * 0.02 || xs.length > area * 0.6) return regions;
+  xs.sort((a, b) => a - b);
+  ys.sort((a, b) => a - b);
+  const q = (v: number[], t: number) => v[Math.min(v.length - 1, Math.floor(v.length * t))];
+  const [lx0, lx1, ly0, ly1] = [q(xs, 0.04), q(xs, 0.96), q(ys, 0.06), q(ys, 0.94)];
+  const [rx, ry] = [(lx1 - lx0) / 2, (ly1 - ly0) / 2];
+  if (rx < oval.rx * 0.12 || ry < 2 || ry > rx) return regions;
+  return { ...regions, ...lipsAt((lx0 + lx1) / 2, (ly0 + ly1) / 2, rx, ry) };
+}
+
+/* ---------- 잴 자리를 사용자가 고치기 ---------- */
+
+export type Spot = 'left' | 'right' | 'forehead' | 'lips';
+export const SPOT_LABEL: Record<Spot, string> = { left: '왼쪽 볼', right: '오른쪽 볼', forehead: '이마', lips: '입술' };
+const lipCenter = (r: Regions) => {
+  const ys = r.lipPath.map((p) => p[1]);
+  return { x: r.midX, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+};
+export const spotAt = (r: Regions, s: Spot) => (s === 'lips' ? lipCenter(r) : { x: r[s].x, y: r[s].y });
+
+/** 누른 자리에서 가장 가까운 표시. slack(화소) 안에 없으면 null */
+export function hitSpot(r: Regions, x: number, y: number, slack: number): Spot | null {
+  const best = (['left', 'right', 'forehead', 'lips'] as const)
+    .map((s) => ({ s, d: Math.hypot(spotAt(r, s).x - x, spotAt(r, s).y - y) }))
+    .sort((a, b) => a.d - b.d)[0];
+  return best.d <= slack ? best.s : null;
+}
+/** 표시 하나를 (x, y)로 옮깁니다. 사진 밖으로는 나가지 않습니다. */
+export function moveSpot(r: Regions, s: Spot, x: number, y: number, w: number, h: number): Regions {
+  const [nx, ny] = [Math.min(w - 1, Math.max(0, x)), Math.min(h - 1, Math.max(0, y))];
+  if (s !== 'lips') return { ...r, [s]: { ...r[s], x: nx, y: ny } };
+  const c = lipCenter(r);
+  const [dx, dy] = [nx - c.x, ny - c.y];
+  return { ...r, midX: r.midX + dx, lipPath: r.lipPath.map(([px, py]) => [px + dx, py + dy]), lips: r.lips.map((l) => ({ ...l, x: l.x + dx, y: l.y + dy })) };
+}
+/** 입술 크기를 k배로. 가운데는 그대로입니다. */
+export function scaleLips(r: Regions, k: number): Regions {
+  const c = lipCenter(r);
+  const f = (v: number, o: number) => o + (v - o) * k;
+  return { ...r, lipPath: r.lipPath.map(([px, py]) => [f(px, c.x), f(py, c.y)]), lips: r.lips.map((l) => ({ x: f(l.x, c.x), y: f(l.y, c.y), r: l.r * k })) };
 }
 
 /** RGBA 화소 배열에서 원 안의 화소를 모읍니다. 사진 밖은 건너뜁니다. */
