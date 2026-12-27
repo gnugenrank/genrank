@@ -1,0 +1,261 @@
+{
+  "헤라 리플렉션 스킨 글로우 쿠션": {
+    "state": "ok",
+    "url": "https://int.hera.com/products/reflection-skin-glow-cushion-foundation",
+    "shades": [
+      {
+        "label": "13N1 PORCELAIN",
+        "color": "#f3d0b5",
+        "method": "option"
+      },
+      {
+        "label": "17N1 IVORY",
+        "color": "#e6c3ad",
+        "method": "option"
+      },
+      {
+        "label": "21C1 ROSE VANILLA",
+        "color": "#dab1a2",
+        "method": "option"
+      },
+      {
+        "label": "21N1 VANILLA",
+        "color": "#e9c0a2",
+        "method": "option"
+      },
+      {
+        "label": "23N1 BEIGE",
+        "color": "#e9b99a",
+        "method": "option"
+      },
+      {
+        "label": "25N1 AMBER",
+        "color": "#e8b996",
+        "method": "option"
+      }
+    ],
+    "checked": 1798381150225
+  },
+  "헤라 블랙 쿠션": {
+    "state": "ok",
+    "url": "https://int.hera.com/products/black-cushion-foundation",
+    "shades": [
+      {
+        "label": "13N1 PORCELAIN",
+        "color": "#f8e3d3",
+        "method": "option"
+      },
+      {
+        "label": "17C1 PETAL IVORY",
+        "color": "#f6d9cb",
+        "method": "option"
+      },
+      {
+        "label": "17N1 IVORY",
+        "color": "#fadbc6",
+        "method": "option"
+      },
+      {
+        "label": "21C1 ROSE VANILLA",
+        "color": "#f3cebb",
+        "method": "option"
+      },
+      {
+        "label": "21N1 VANILLA",
+        "color": "#f2cfb5",
+        "method": "option"
+      },
+      {
+        "label": "23C1 PINK BEIGE",
+        "color": "#ecbda8",
+        "method": "option"
+      },
+      {
+        "label": "23N1 BEIGE",
+        "color": "#f0c8aa",
+        "method": "option"
+      },
+      {
+        "label": "25N1 AMBER",
+        "color": "#f0c2a2",
+        "method": "option"
+      },
+      {
+        "label": "27N1 HONEY",
+        "color": "#f0bf9b",
+        "method": "option"
+      }
+    ],
+    "checked": 1798381150258
+  },
+  "헤라 블러쉬": {
+    "state": "ok",
+    "url": "https://int.hera.com/products/hera-blush",
+    "shades": [
+      {
+        "label": "No.77 ICY PINK",
+        "color": "#f2b0d6",
+        "method": "option"
+      },
+      {
+        "label": "No.204 FLAT PEACH",
+        "color": "#faa4ac",
+        "method": "option"
+      },
+      {
+        "label": "No.456 NUTSHELL",
+        "color": "#d59487",
+        "method": "option"
+      },
+      {
+        "label": "No.99 BALLETIC",
+        "color": "#e8aeb8",
+        "method": "option"
+      },
+      {
+        "label": "No.380 CHERISH",
+        "color": "#b35565",
+        "method": "option"
+      },
+      {
+        "label": "No.441 ROSY VEIL",
+        "color": "#c88e8e",
+        "method": "option"
+      }
+    ],
+    "checked": 1798381150331
+  },
+  "에뛰드 컬픽스 마스카라": {
+    "state": "ok",
+    "url": "https://int.etude.com/shop/category/eye/curl-fix-mascara-new-8g/",
+    "shades": [
+      {
+        "label": "#02 Brown",
+        "image": "https://int.etude.com/wp-content/uploads/2022/07/0175-Curl_Fix_Mascara-02brown-c.jpg",
+        "color": "#6d4730",
+        "method": "image"
+      },
+      {
+        "label": "#03 Grey Brown",
+        "image": "https://int.etude.com/wp-content/uploads/2023/03/curlfix2023_graybrown_c.jpg",
+        "color": "#776356",
+        "method": "image"
+      }
+    ],
+    "checked": 1798381151510
+  },
+  "에뛰드 러블리 쿠키 블러셔": {
+    "state": "ok",
+    "url": "https://www.etude.com/shop/category/face/러블리-쿠키-블러셔-4g/",
+    "shades": [
+      {
+        "label": "BE101 진저 허니 쿠키",
+        "color": "#e9a78f",
+        "method": "option"
+      },
+      {
+        "label": "OR201 살구피치 무스",
+        "color": "#febeb5",
+        "method": "option"
+      },
+      {
+        "label": "OR202 스윗 코랄 캔디",
+        "color": "#fd9093",
+        "method": "option"
+      },
+      {
+        "label": "OR204 피치바닐라 크림",
+        "color": "#fcbfad",
+        "method": "option"
+      },
+      {
+        "label": "PK002 그레이프 후르츠 젤리",
+        "color": "#fe9da6",
+        "method": "option"
+      },
+      {
+        "label": "PK004 피치 슈 웨하스",
+        "color": "#f7b0aa",
+        "method": "option"
+      },
+      {
+        "label": "PP502 라벤더레몬 마카롱",
+        "color": "#f0c1bf",
+        "method": "option"
+      },
+      {
+        "label": "RD301 레드자몽 푸딩",
+        "color": "#ff6f5c",
+        "method": "option"
+      }
+    ],
+    "checked": 1798381151672
+  },
+  "에스티 로더 – 더블웨어 스테이 인 플레이스 메이크업": {
+    "state": "ok",
+    "url": "https://www.esteelauder.com/product/643/141225/product-catalog/makeup/face/foundation/double-wear/stay-in-place-longwear-matte-foundation",
+    "shades": [
+      {
+        "label": "0N1 Alabaster",
+        "image": "https://www.esteelauder.com/media/export/cms/spp-model-grids/goat/textures/el_sku_PH7GCT_PH7FCT_0N1_640x640.jpg",
+        "color": "#e8c7b5",
+        "method": "image"
+      },
+      {
+        "label": "2C2 Pale Almond",
+        "image": "https://www.esteelauder.com/media/export/cms/spp-model-grids/goat/textures/el_sku_PH7G02_PH7F02_2C2_640x640.jpg",
+        "color": "#e0b196",
+        "method": "image"
+      },
+      {
+        "label": "3C1 Dusk",
+        "image": "https://www.esteelauder.com/media/export/cms/spp-model-grids/goat/textures/el_sku_PH7G19_PH7F19_3C1_640x640.jpg",
+        "color": "#e6b38f",
+        "method": "image"
+      },
+      {
+        "label": "5N1 Rich Ginger",
+        "image": "https://www.esteelauder.com/media/export/cms/spp-model-grids/goat/textures/el_sku_PH7G13_PH7F13_5N1_640x640.jpg",
+        "color": "#c48461",
+        "method": "image"
+      },
+      {
+        "label": "6W1 Sandalwood",
+        "image": "https://www.esteelauder.com/media/export/cms/spp-model-grids/goat/textures/el_sku_PH7GC0_PH7FC0_6W1_640x640.jpg",
+        "color": "#aa6d4e",
+        "method": "image"
+      },
+      {
+        "label": "5W1.5 Cinnamon",
+        "image": "https://www.esteelauder.com/media/export/cms/spp-model-grids/goat/textures/el_sku_PH7GCG_PH7FCG_5W1-5_640x640.jpg",
+        "color": "#cc8c60",
+        "method": "image"
+      },
+      {
+        "label": "4N2 Spiced Sand",
+        "image": "https://www.esteelauder.com/media/export/cms/spp-model-grids/goat/textures/el_sku_PH7G98_PH7F98_4N2_640x640.jpg",
+        "color": "#d09771",
+        "method": "image"
+      },
+      {
+        "label": "5C2 Sepia",
+        "image": "https://www.esteelauder.com/media/export/cms/spp-model-grids/goat/textures/el_sku_PH7GCW_PH7FCW_5C2_640x640.jpg",
+        "color": "#bf7652",
+        "method": "image"
+      },
+      {
+        "label": "2C1 Pure Beige",
+        "image": "https://www.esteelauder.com/media/export/cms/spp-model-grids/goat/textures/el_sku_PH7F77_PH7G77_2C1_640x640.jpg",
+        "color": "#e2b799",
+        "method": "image"
+      },
+      {
+        "label": "2N2 Buff",
+        "image": "https://www.esteelauder.com/media/export/cms/spp-model-grids/goat/textures/el_sku_PH7GCC_PH7FCC_2N2_640x640.jpg",
+        "color": "#ddae88",
+        "method": "image"
+      }
+    ],
+    "checked": 1798381154114
+  }
+}
