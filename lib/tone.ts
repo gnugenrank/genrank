@@ -109,7 +109,24 @@ export function hoOfIta(i: number): number {
 export const HO_STEPS = [13, 15, 17, 19, 21, 23, 25, 27];
 export const nearestHo = (v: number) => HO_STEPS.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
 
-export type Anchor = { ho?: number; undertone?: Undertone };
+/** 평소 쓰는 호수가 내 피부에 어떤지. bright면 그 호수가 내 피부보다 밝다는 뜻입니다. */
+export type Feel = 'fit' | 'bright' | 'dark';
+export const FEEL_LABEL: Record<Feel, string> = { fit: '잘 맞아요', bright: '조금 밝아요', dark: '조금 어두워요' };
+export type Anchor = {
+  ho?: number;
+  undertone?: Undertone;
+  feel?: Feel;
+  /** 지금 쓰는 제품에서 골랐으면 그 제품 id와 보여 줄 이름 */
+  productId?: string;
+  label?: string;
+};
+const clampHo = (v: number) => Math.min(HO_STEPS[HO_STEPS.length - 1], Math.max(HO_STEPS[0], v));
+
+/** 지금 쓰는 제품의 호수 이름에서 기준을 읽습니다. 예: '21N1' → 21호, 뉴트럴. 호수를 읽을 수 없으면 null */
+export function anchorFromShade(shadeName: string): Pick<Anchor, 'ho' | 'undertone'> | null {
+  const t = parseShadeName(shadeName, 'base');
+  return t?.ho ? { ho: t.ho, undertone: t.undertone } : null;
+}
 export type SkinShade = {
   /** 호수 눈금 위의 내 자리 */
   ho: number;
@@ -132,10 +149,14 @@ export function skinShade(tone: Tone, paper: boolean, anchor: Anchor = {}): Skin
   const measured = nearestHo(tone.hoValue);
   const undertone = anchor.undertone ?? tone.undertone;
   if (anchor.ho) {
-    const far = paper && Math.abs(measured - anchor.ho) >= 4;
+    // 평소 호수가 밝게 느껴지면 한 호수 어두운 쪽을, 어둡게 느껴지면 한 호수 밝은 쪽을 내 자리로 봅니다
+    const feel = anchor.feel ?? 'fit';
+    const ho = clampHo(anchor.ho + (feel === 'bright' ? 2 : feel === 'dark' ? -2 : 0));
+    const far = paper && Math.abs(measured - ho) >= 4;
     return {
-      ho: anchor.ho, undertone, basis: 'anchor', text: `평소 쓰는 ${anchor.ho}호 기준`,
-      note: far ? `사진으로는 ${measured}호 안팎으로 나왔어요. 평소 호수가 ${measured < anchor.ho ? '어둡게' : '밝게'} 느껴졌다면 한 호수 옮겨 보세요.` : undefined,
+      ho, undertone, basis: 'anchor',
+      text: feel === 'fit' ? `평소 쓰는 ${anchor.ho}호 기준` : `평소 쓰는 ${anchor.ho}호가 ${feel === 'bright' ? '밝아서' : '어두워서'} ${ho}호 쪽`,
+      note: far ? `사진으로는 ${measured}호 안팎으로 나왔어요. 고른 호수가 ${measured < ho ? '어둡게' : '밝게'} 느껴진다면 한 호수 옮겨 보세요.` : undefined,
     };
   }
   if (paper) return { ho: tone.hoValue, undertone, basis: 'paper', text: `${measured}호 안팎` };
@@ -311,13 +332,38 @@ const skinLike = (r: number, g: number, b: number) => r > 95 && g > 40 && b > 20
  * 어림이므로 화면에서 사용자가 표시를 끌어 고칠 수 있게 합니다.
  */
 export function findSkinOval(data: ArrayLike<number>, w: number, h: number): Oval | null {
+  // 전구색 조명 아래에서는 흰 벽과 흰 옷도 피부색처럼 보입니다. 사진에서 가장 밝은 곳을 흰색으로 보고 색을 맞춘 뒤 먼저 찾고,
+  // 그렇게 해서 못 찾으면(밝은 곳이 피부뿐인 사진) 색을 맞추지 않고 다시 찾습니다.
+  return skinOval(data, w, h, brightGains(data, w, h)) ?? skinOval(data, w, h, [1, 1, 1]);
+}
+
+/** 가장 밝은 5%(하얗게 날아간 곳은 빼고)가 무채색이 되게 하는 채널별 배율. 색이 너무 치우쳐 있으면 쓰지 않습니다. */
+function brightGains(data: ArrayLike<number>, w: number, h: number): [number, number, number] {
+  const step = Math.max(1, Math.floor(Math.sqrt((w * h) / 8000)));
+  const px: [number, number, number][] = [];
+  for (let y = 0; y < h; y += step)
+    for (let x = 0; x < w; x += step) {
+      const i = (y * w + x) * 4;
+      if (Math.max(data[i], data[i + 1], data[i + 2]) < 250) px.push([data[i], data[i + 1], data[i + 2]]);
+    }
+  if (px.length < 50) return [1, 1, 1];
+  px.sort((a, b) => b[0] + b[1] + b[2] - (a[0] + a[1] + a[2]));
+  const top = px.slice(0, Math.max(10, Math.floor(px.length * 0.05)));
+  const m = [0, 1, 2].map((c) => top.reduce((s, p) => s + p[c], 0) / top.length);
+  const [lo, hi] = [Math.min(...m), Math.max(...m)];
+  if (lo < 30 || hi / lo > 2.2) return [1, 1, 1];
+  const avg = (m[0] + m[1] + m[2]) / 3;
+  return [avg / m[0], avg / m[1], avg / m[2]];
+}
+
+function skinOval(data: ArrayLike<number>, w: number, h: number, gain: [number, number, number]): Oval | null {
   const step = Math.max(1, Math.floor(Math.sqrt((w * h) / 30000)));
   const [cols, rows] = [new Array<number>(Math.ceil(w / step)).fill(0), new Array<number>(Math.ceil(h / step)).fill(0)];
   let total = 0;
   for (let y = 0; y < h; y += step)
     for (let x = 0; x < w; x += step) {
       const i = (y * w + x) * 4;
-      if (!skinLike(data[i], data[i + 1], data[i + 2])) continue;
+      if (!skinLike(data[i] * gain[0], data[i + 1] * gain[1], data[i + 2] * gain[2])) continue;
       cols[x / step | 0]++;
       rows[y / step | 0]++;
       total++;

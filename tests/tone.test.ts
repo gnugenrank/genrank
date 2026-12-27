@@ -154,6 +154,15 @@ assert.ok(Math.abs(oval.cy - face.cy) < 12, `높이는 폭에서 어림하므로
 const or = ovalRegions(oval);
 for (const c of [or.left, or.right, or.forehead]) assert.ok(((c.x - face.cx) / face.rx) ** 2 + ((c.y - face.cy) / face.ry) ** 2 < 1, '잴 자리가 얼굴 안');
 assert.equal(findSkinOval(plain, W, H), null); // 사진 전체가 피부색이면 알 수 없음
+// 전구색 조명 아래의 흰 벽은 피부색처럼 보이지만 얼굴로 잡지 않음
+const warm = off.slice();
+for (let i = 0; i < 300 * 400; i++) {
+  const [r, g, b] = [warm[i * 4], warm[i * 4 + 1], warm[i * 4 + 2]];
+  const wall = r === 70; // 배경을 흰 벽으로
+  warm.set([Math.round((wall ? 235 : r) * 1), Math.round((wall ? 235 : g) * 0.9), Math.round((wall ? 235 : b) * 0.76)], i * 4);
+}
+const warmOval = findSkinOval(warm, 300, 400)!;
+assert.ok(Math.abs(warmOval.cx - face.cx) < 8 && Math.abs(warmOval.rx - face.rx) < 10, `전구색 조명: ${JSON.stringify(warmOval)}`);
 assert.equal(findSkinOval(new Uint8ClampedArray(100 * 100 * 4), 100, 100), null); // 피부색이 없음
 
 // 입술 찾기: 타원의 기본 자리보다 아래·옆에 있어도 붉은 곳을 따라감

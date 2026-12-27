@@ -5,7 +5,7 @@ import shades from '../data/shades.json' with { type: 'json' };
 import picks from '../data/tone-picks.json' with { type: 'json' };
 import { colorShadesOf, shadesOf, type ShadeFile } from '../lib/shade';
 import { cleanTitle, coreWords, extractShades, isListingOf } from '../lib/shade-extract';
-import { fitShades, hexToLin, hoOfIta, linToLab, nearestHo, skinShade, toneOf } from '../lib/tone';
+import { anchorFromShade, fitShades, hexToLin, hoOfIta, linToLab, nearestHo, skinShade, toneOf } from '../lib/tone';
 import { TONE_QUESTIONS, toPicks, type TonePicks } from '../lib/tone-picks';
 import { targets } from '../scripts/shades';
 import type { Catalog } from '../lib/types';
@@ -77,6 +77,16 @@ assert.deepEqual([anchored.ho, anchored.basis, anchored.text, anchored.note], [2
 assert.match(skinShade(light, true, { ho: 25 }).note!, /19호 안팎.*어둡게/); // 사진과 두 호수 넘게 다르면 알림
 assert.equal(skinShade(light, false, { ho: 25 }).note, undefined); // 흰 종이 없이 잰 값으로는 따지지 않음
 assert.equal(skinShade(light, false, { undertone: 'cool' }).undertone, 'cool'); // 톤도 직접 알려 주면 그것을 씀
+// 평소 호수가 밝거나 어둡게 느껴지면 한 호수 옮김
+assert.deepEqual([skinShade(light, false, { ho: 21, feel: 'bright' }).ho, skinShade(light, false, { ho: 21, feel: 'bright' }).text], [23, '평소 쓰는 21호가 밝아서 23호 쪽']);
+assert.deepEqual([skinShade(light, false, { ho: 21, feel: 'dark' }).ho, skinShade(light, false, { ho: 21, feel: 'dark' }).text], [19, '평소 쓰는 21호가 어두워서 19호 쪽']);
+assert.equal(skinShade(light, false, { ho: 27, feel: 'bright' }).ho, 27); // 눈금 끝을 넘지 않음
+assert.equal(fitShades(skinShade(light, false, { ho: 21, feel: 'bright' }), hs)[0].code, '23N1');
+// 지금 쓰는 제품의 호수 이름에서 기준 읽기
+assert.deepEqual(anchorFromShade('21N1'), { ho: 21, undertone: 'neutral' });
+assert.deepEqual(anchorFromShade('17C1'), { ho: 17, undertone: 'cool' });
+assert.deepEqual(anchorFromShade('23호'), { ho: 23, undertone: undefined });
+assert.equal(anchorFromShade('글로우'), null);
 assert.equal(fitShades(skinShade(light, true), hs)[0].code, '21N1'); // 19.3호: 17호와 21호 사이에서 더 가까운 쪽
 assert.equal(skin('#F6E0D0').hoValue, 13);
 
