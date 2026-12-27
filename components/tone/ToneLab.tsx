@@ -47,6 +47,8 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
   /** 잴 자리를 끌어서 고치는 중인지. 얼굴 메시로 찾지 못했으면 처음부터 켭니다. */
   const [adjust, setAdjust] = useState(false);
   const drag = useRef<Spot | null>(null);
+  /** 키보드로 옮길 표시 */
+  const [active, setActive] = useState<Spot>('left');
   const { own, cand } = choice[mode];
   const kinds = mode === 'lip' ? LIP_KINDS : BASE_KINDS;
   const list = useMemo(() => products.filter((p) => p.category === mode), [products, mode]);
@@ -204,14 +206,10 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
     };
   }, [shot, white, own, cand, mode]);
 
-  // 찍은 뒤: 사진 위에 두 색을 반반 올리고 잰 자리를 표시합니다
-  useEffect(() => {
-    if (phase !== 'shot' || !shot) return;
-    const c = canvas.current!;
-    const ctx = c.getContext('2d')!;
+  /** 사진 위에 두 색을 반반 올립니다. 화면과 저장용 그림이 함께 씁니다. */
+  const paintColors = useCallback((ctx: CanvasRenderingContext2D, shot: Shot, midline: boolean) => {
     const { w, h, regions } = shot;
     ctx.putImageData(new ImageData(shot.data, w, h), 0, 0);
-    const accent = getComputedStyle(c).getPropertyValue('--accent').trim() || '#b3324f';
     // 제품 색도 사진과 같은 조명 아래에 있는 것처럼 보이게 합니다
     const light = result?.m.light;
     const relit = (hex: string) => {
@@ -242,15 +240,27 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
-      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      ctx.moveTo(regions.midX, top - (bottom - top) * 0.5);
-      ctx.lineTo(regions.midX, bottom + (bottom - top) * 0.5);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      if (midline) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(regions.midX, top - (bottom - top) * 0.5);
+        ctx.lineTo(regions.midX, bottom + (bottom - top) * 0.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     }
+  }, [mode, own, cand, result]);
+
+  // 찍은 뒤: 사진 위에 두 색을 반반 올리고 잰 자리를 표시합니다
+  useEffect(() => {
+    if (phase !== 'shot' || !shot) return;
+    const c = canvas.current!;
+    const ctx = c.getContext('2d')!;
+    const { w, regions } = shot;
+    paintColors(ctx, shot, true);
+    const accent = getComputedStyle(c).getPropertyValue('--accent').trim() || '#b3324f';
     // 잰 자리. 맞추는 중에는 잡기 쉽게 흰 테두리를 두르고 입술 가운데에도 손잡이를 그립니다.
     const ring = (x: number, y: number, r: number) => {
       if (adjust) {
@@ -268,7 +278,79 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
     };
     for (const r of [regions.left, regions.right, regions.forehead]) ring(r.x, r.y, adjust ? Math.max(r.r, w * 0.03) : r.r);
     if (adjust) ring(spotAt(regions, 'lips').x, spotAt(regions, 'lips').y, w * 0.022);
-  }, [phase, shot, mode, own, cand, result, adjust]);
+    // 키보드로 고른 표시
+    if (adjust) {
+      const a = spotAt(regions, active);
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, w * 0.045, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }, [phase, shot, paintColors, adjust, active]);
+
+  /** 화살표 키로 고른 표시를 옮깁니다. Shift를 함께 누르면 크게 옮깁니다. */
+  const nudge = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
+    if (!d || !shot || !adjust) return;
+    e.preventDefault();
+    const step = shot.w * (e.shiftKey ? 0.03 : 0.008);
+    const at = spotAt(shot.regions, active);
+    setShot({ ...shot, regions: moveSpot(shot.regions, active, at.x + d[0] * step, at.y + d[1] * step, shot.w, shot.h) });
+    setNotice(`${SPOT_LABEL[active]} 표시를 옮겼어요.`);
+  };
+
+  /** 입술 둘레만 잘라 결과 그림으로 저장합니다. 얼굴 전체는 담지 않습니다. */
+  const saveLips = () => {
+    if (!shot || !result?.applied) return;
+    const full = document.createElement('canvas');
+    [full.width, full.height] = [shot.w, shot.h];
+    paintColors(full.getContext('2d')!, shot, true);
+    const xs = shot.regions.lipPath.map((p) => p[0]);
+    const ys = shot.regions.lipPath.map((p) => p[1]);
+    const [lw, lh] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+    const side = Math.min(shot.w, shot.h, Math.max(lw * 1.9, lh * 3.2));
+    const sx = Math.min(shot.w - side, Math.max(0, shot.regions.midX - side / 2));
+    const sy = Math.min(shot.h - side, Math.max(0, (Math.min(...ys) + Math.max(...ys)) / 2 - side / 2));
+    const out = document.createElement('canvas');
+    const [W, H, band] = [1080, 1350, 270];
+    [out.width, out.height] = [W, H];
+    const ctx = out.getContext('2d')!;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(full, sx, sy, side, side, 0, 0, W, W);
+    const font = (px: number, weight = 400) => `${weight} ${px}px 'Pretendard Variable', Pretendard, system-ui, sans-serif`;
+    ctx.fillStyle = 'rgba(22,22,22,0.72)';
+    ctx.fillRect(0, W - 84, W, 84);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = font(38, 600);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('가진 색', 40, W - 42);
+    ctx.textAlign = 'right';
+    ctx.fillText('살 색', W - 40, W - 42);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = result.applied.level === 'same' ? '#b3324f' : '#161616';
+    ctx.font = font(76, 700);
+    ctx.fillText(result.applied.level === 'same' ? '있는 것부터 쓰기' : result.applied.level === 'close' ? '비슷한 색이에요' : '다른 색이에요', 40, W + band * 0.36);
+    ctx.fillStyle = '#6a6a68';
+    ctx.font = font(36);
+    ctx.fillText(`내 입술 위 색 차이 ${result.applied.deltaE} · 3보다 작으면 거의 같은 색`, 40, W + band * 0.72);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#161616';
+    ctx.font = font(36, 700);
+    ctx.fillText('한 겹', W - 40, W + band * 0.36);
+    out.toBlob((blob) => {
+      if (!blob) return setNotice('그림을 만들지 못했어요.');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'hangyeop-color.png';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setNotice('입술 둘레만 잘라 그림으로 저장했어요. 얼굴 전체는 담지 않았어요.');
+    }, 'image/png');
+  };
 
   const at = (e: React.PointerEvent<HTMLCanvasElement>, s: Shot) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -281,6 +363,7 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
     const spot = hitSpot(shot.regions, x, y, 36 * k);
     if (!spot) return;
     drag.current = spot;
+    setActive(spot);
     e.currentTarget.setPointerCapture(e.pointerId);
     setNotice(`${SPOT_LABEL[spot]} 표시를 옮기는 중이에요.`);
   };
@@ -383,6 +466,8 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
             onPointerMove={dragMove}
             onPointerUp={dragEnd}
             onPointerCancel={dragEnd}
+            onKeyDown={nudge}
+            tabIndex={adjust && phase === 'shot' ? 0 : undefined}
             role="img"
             aria-label={phase === 'shot' ? (mode === 'lip' ? '찍은 사진. 입술 왼쪽에 가진 색, 오른쪽에 살 색을 올렸어요.' : '찍은 사진. 동그라미가 피부색을 잰 자리예요.') : '카메라 화면. 점선 안에 얼굴을 맞춰 주세요.'}
           />
@@ -419,11 +504,16 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
               </button>
               {adjust && (
                 <>
+                  <span className="tone-spots" role="group" aria-label="키보드로 옮길 표시">
+                    {(['left', 'right', 'forehead', 'lips'] as const).map((sp) => (
+                      <button key={sp} type="button" className="btn small" aria-pressed={active === sp} onClick={() => { setActive(sp); canvas.current?.focus(); }}>{SPOT_LABEL[sp]}</button>
+                    ))}
+                  </span>
                   <button type="button" className="btn small" aria-label="입술 표시 작게" onClick={() => setShot({ ...shot, regions: scaleLips(shot.regions, 0.9) })}>입술 작게</button>
                   <button type="button" className="btn small" aria-label="입술 표시 크게" onClick={() => setShot({ ...shot, regions: scaleLips(shot.regions, 1.1) })}>입술 크게</button>
                   <p>
-                    {shot.by === 'mesh' ? '얼굴 위치를 자동으로 찾았어요.' : '얼굴 위치를 대략 잡았어요.'} 동그라미 세 개를 양 볼과 이마로, 가운데 작은 동그라미를 입술로 끌어서 옮길 수 있어요. 옮기면 바로 다시
-                    재요.
+                    {shot.by === 'mesh' ? '얼굴 위치를 자동으로 찾았어요.' : '얼굴 위치를 대략 잡았어요.'} 동그라미 세 개를 양 볼과 이마로, 가운데 작은 동그라미를 입술로 끌어서 옮길 수 있어요. 키보드로는 표시를 고른 뒤 화살표 키로 옮겨요. 옮기면
+                    바로 다시 재요.
                   </p>
                 </>
               )}
@@ -456,6 +546,11 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
                     <p>
                       {result.near.own === result.near.cand ? '두 색 모두 내 피부색과 같은 만큼 떨어져 있어요.' : `${result.near.cand < result.near.own ? '살 색' : '가진 색'}이 내 피부색에 더 가까워요.`}
                       {` (가진 색 ${result.near.own}, 살 색 ${result.near.cand})`}
+                    </p>
+                  )}
+                  {mode === 'lip' && (
+                    <p className="tone-save">
+                      <button type="button" className="btn small" onClick={saveLips}>입술만 잘라 결과 그림 저장</button>
                     </p>
                   )}
                   {level !== 'same' && <p>색이 달라도 쓰임은 겹칠 수 있어요. <a href="/vanity">쓰임이 겹치는지 확인하기</a></p>}
