@@ -13,6 +13,10 @@
 
 .tone-stage canvas { display: block; width: 100%; height: auto; border-radius: var(--r-card); background: var(--sunk); touch-action: manipulation; }
 .tone-stage canvas.picking { cursor: crosshair; outline: 2px solid var(--accent); outline-offset: -2px; }
+.tone-stage canvas.adjusting { touch-action: none; cursor: grab; }
+.tone-adjust { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s2); }
+.tone-adjust .btn { min-height: 44px; }
+.tone-adjust p { flex-basis: 100%; margin: 0; font-size: var(--t-note); line-height: 1.6; color: var(--muted); }
 .tone-empty { display: grid; place-items: center; min-height: 240px; padding: var(--s4); border: 1px dashed var(--line); border-radius: var(--r-card); text-align: center; color: var(--muted); line-height: 1.6; }
 .tone-empty p { margin: 0; max-width: 24em; }
 .tone-sides { display: flex; justify-content: space-between; margin: var(--s2) 0 0; font-size: var(--t-note); color: var(--muted); }

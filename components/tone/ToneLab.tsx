@@ -13,15 +13,15 @@ import { compareHex, shadeSentence, type Shade } from '@/lib/shade';
 import { findRegions, fit, readPhoto } from './photo';
 import {
   BASE_KINDS, CONFIDENCE_LABEL, ISSUE_TEXT, KIND_LABEL, LIP_KINDS, OPACITY, PAPER, checkQuality, compareApplied, guideOval,
-  correct, fitShades, hexToLin, isUsableWhite, linToRgb, measure, pixelsIn, productTone, productToneText, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
-  type Kind, type Lin, type Regions,
+  correct, fitShades, hexToLin, hitSpot, isUsableWhite, moveSpot, scaleLips, spotAt, SPOT_LABEL, linToRgb, measure, pixelsIn, productTone, productToneText, rgbToHex, robustMean, skinDistance, toneOf, linToLab,
+  type Kind, type Lin, type Regions, type Spot,
 } from '@/lib/tone';
 
 export type ShadeProduct = { id: string; name: string; category: 'lip' | 'base'; shades: Shade[]; source: string; url: string; auto: boolean };
 type Mode = 'lip' | 'base';
 type Pick = 'white' | 'own' | 'cand';
 type Choice = { hex: string; kind: Kind; label: string; /** 확인한 색상에서 골랐을 때의 호수와 색 이름 */ shade?: string };
-type Shot = { data: Uint8ClampedArray<ArrayBuffer>; w: number; h: number; regions: Regions; face: boolean };
+type Shot = { data: Uint8ClampedArray<ArrayBuffer>; w: number; h: number; regions: Regions; face: boolean; by: 'mesh' | 'skin' | 'guide' };
 
 const FRAMES = 5;
 
@@ -43,6 +43,9 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
   const [white, setWhite] = useState<Lin | null>(null);
   const [pick, setPick] = useState<Pick | null>(null);
   const [notice, setNotice] = useState('');
+  /** 잴 자리를 끌어서 고치는 중인지. 얼굴 메시로 찾지 못했으면 처음부터 켭니다. */
+  const [adjust, setAdjust] = useState(false);
+  const drag = useRef<Spot | null>(null);
   const { own, cand } = choice[mode];
   const kinds = mode === 'lip' ? LIP_KINDS : BASE_KINDS;
   const list = useMemo(() => products.filter((p) => p.category === mode), [products, mode]);
@@ -64,7 +67,9 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
     c.width = w;
     c.height = h;
     c.getContext('2d')!.putImageData(new ImageData(data, w, h), 0, 0);
-    setShot({ data, w, h, ...(await findRegions({ data, w, h })) });
+    const found = await findRegions({ data, w, h });
+    setShot({ data, w, h, ...found });
+    setAdjust(!found.face);
     setWhite(null);
     setPick(null);
     setNotice('');
@@ -226,20 +231,55 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 2;
-    for (const r of [regions.left, regions.right, regions.forehead]) {
+    // 잰 자리. 맞추는 중에는 잡기 쉽게 흰 테두리를 두르고 입술 가운데에도 손잡이를 그립니다.
+    const ring = (x: number, y: number, r: number) => {
+      if (adjust) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.stroke();
-    }
-  }, [phase, shot, mode, own, cand, result]);
+    };
+    for (const r of [regions.left, regions.right, regions.forehead]) ring(r.x, r.y, adjust ? Math.max(r.r, w * 0.03) : r.r);
+    if (adjust) ring(spotAt(regions, 'lips').x, spotAt(regions, 'lips').y, w * 0.022);
+  }, [phase, shot, mode, own, cand, result, adjust]);
+
+  const at = (e: React.PointerEvent<HTMLCanvasElement>, s: Shot) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return [((e.clientX - box.left) / box.width) * s.w, ((e.clientY - box.top) / box.height) * s.h, s.w / box.width] as const;
+  };
+  /** 표시를 끌어서 잴 자리를 고칩니다 */
+  const dragStart = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!shot || !adjust) return;
+    const [x, y, k] = at(e, shot);
+    const spot = hitSpot(shot.regions, x, y, 36 * k);
+    if (!spot) return;
+    drag.current = spot;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setNotice(`${SPOT_LABEL[spot]} 표시를 옮기는 중이에요.`);
+  };
+  const dragMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const spot = drag.current;
+    if (!spot || !shot) return;
+    const [x, y] = at(e, shot);
+    setShot({ ...shot, regions: moveSpot(shot.regions, spot, x, y, shot.w, shot.h) });
+  };
+  const dragEnd = () => {
+    if (drag.current) setNotice('옮긴 자리로 다시 쟀어요.');
+    drag.current = null;
+  };
 
   /** 사진을 눌러 흰 종이나 제품 색을 집습니다 */
   const tap = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!pick || !shot) return;
-    const box = e.currentTarget.getBoundingClientRect();
-    const [x, y] = [((e.clientX - box.left) / box.width) * shot.w, ((e.clientY - box.top) / box.height) * shot.h];
+    if (!shot) return;
+    if (!pick) return dragStart(e);
+    const [x, y] = at(e, shot);
     const lin = robustMean(pixelsIn(shot.data, shot.w, shot.h, { x, y, r: Math.max(4, shot.w * 0.012) }), 0.2);
     if (!lin) return;
     if (pick === 'white') {
@@ -317,9 +357,12 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
         <div className="tone-stage">
           <canvas
             ref={canvas}
-            className={pick ? 'picking' : undefined}
+            className={pick ? 'picking' : adjust && phase === 'shot' ? 'adjusting' : undefined}
             hidden={phase === 'start'}
             onPointerDown={tap}
+            onPointerMove={dragMove}
+            onPointerUp={dragEnd}
+            onPointerCancel={dragEnd}
             role="img"
             aria-label={phase === 'shot' ? (mode === 'lip' ? '찍은 사진. 입술 왼쪽에 가진 색, 오른쪽에 살 색을 올렸어요.' : '찍은 사진. 동그라미가 피부색을 잰 자리예요.') : '카메라 화면. 점선 안에 얼굴을 맞춰 주세요.'}
           />
@@ -349,6 +392,23 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
               </button>
             )}
           </div>
+          {phase === 'shot' && shot && (
+            <div className="tone-adjust">
+              <button type="button" className="btn small" aria-pressed={adjust} onClick={() => { setAdjust(!adjust); setPick(null); }}>
+                {adjust ? '위치 맞추기 끝' : '위치 맞추기'}
+              </button>
+              {adjust && (
+                <>
+                  <button type="button" className="btn small" aria-label="입술 표시 작게" onClick={() => setShot({ ...shot, regions: scaleLips(shot.regions, 0.9) })}>입술 작게</button>
+                  <button type="button" className="btn small" aria-label="입술 표시 크게" onClick={() => setShot({ ...shot, regions: scaleLips(shot.regions, 1.1) })}>입술 크게</button>
+                  <p>
+                    {shot.by === 'mesh' ? '얼굴 위치를 자동으로 찾았어요.' : '얼굴 위치를 대략 잡았어요.'} 동그라미 세 개를 양 볼과 이마로, 가운데 작은 동그라미를 입술로 끌어서 옮길 수 있어요. 옮기면 바로 다시
+                    재요.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
           <p className="tone-status" role="status">{notice}</p>
         </div>
 

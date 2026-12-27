@@ -2,10 +2,16 @@
  * 사진을 화소로 읽고 얼굴에서 잴 자리를 찾습니다. /tone과 /tone/backtest가 함께 씁니다.
  * 사진은 이 기기 안에서만 다룹니다. 내려받는 것은 얼굴 메시 모델 파일뿐입니다.
  */
-import { guideRegions, landmarkRegions, type Regions } from '@/lib/tone';
+import { findSkinOval, guideOval, guideRegions, landmarkRegions, ovalRegions, withFoundLips, type Regions } from '@/lib/tone';
 
 export type Photo = { data: Uint8ClampedArray<ArrayBuffer>; w: number; h: number };
-export type Found = { regions: Regions; /** 얼굴 메시로 찾았는지. false면 안내선 기준 */ face: boolean };
+export type Found = {
+  regions: Regions;
+  /** 얼굴 메시로 찾았는지. false면 대략 잡은 자리라 사용자가 고칠 수 있게 합니다 */
+  face: boolean;
+  /** mesh: 얼굴 메시. skin: 피부색으로 대략 잡음. guide: 가운데 안내선 */
+  by: 'mesh' | 'skin' | 'guide';
+};
 
 export const MAX_SIDE = 720;
 const MODEL_TIMEOUT_MS = 8_000;
@@ -48,7 +54,10 @@ export async function readPhoto(file: Blob): Promise<Photo> {
   return { data: ctx.getImageData(0, 0, w, h).data, w, h };
 }
 
-/** 얼굴에서 잴 자리. 모델을 받지 못하거나 얼굴을 찾지 못하면 안내선(가운데 타원) 기준으로 잽니다. */
+/**
+ * 얼굴에서 잴 자리. 얼굴 메시를 먼저 쓰고, 모델을 받지 못하거나 얼굴을 찾지 못하면 피부색으로 얼굴 자리를 대략 잡습니다.
+ * 그것도 안 되면 안내선(가운데 타원) 기준입니다.
+ */
 export async function findRegions({ data, w, h }: Photo): Promise<Found> {
   try {
     const off = document.createElement('canvas');
@@ -56,9 +65,11 @@ export async function findRegions({ data, w, h }: Photo): Promise<Found> {
     off.getContext('2d')!.putImageData(new ImageData(data, w, h), 0, 0);
     const found = (await timeout(loadLandmarker(), MODEL_TIMEOUT_MS)).detect(off).faceLandmarks[0];
     const regions = found ? landmarkRegions(found, w, h) : null;
-    if (regions) return { regions, face: true };
+    if (regions) return { regions, face: true, by: 'mesh' };
   } catch {
     /* 아래에서 안내선 기준으로 */
   }
-  return { regions: guideRegions(w, h), face: false };
+  const oval = findSkinOval(data, w, h);
+  if (oval) return { regions: withFoundLips(data, w, h, oval, ovalRegions(oval)), face: false, by: 'skin' };
+  return { regions: withFoundLips(data, w, h, guideOval(w, h), guideRegions(w, h)), face: false, by: 'guide' };
 }

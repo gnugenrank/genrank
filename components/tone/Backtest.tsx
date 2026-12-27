@@ -119,7 +119,7 @@ export default function Backtest() {
   const csv = () => {
     const head = ['파일', '묶음', '얼굴 찾기', ...METHODS.flatMap((m) => [`${METHOD_LABEL[m]} L`, 'a', 'b', '밝기', '톤']), '알림'];
     const lines = results.map(({ row, r }) => [
-      row.name, row.group, row.found.face ? '얼굴 메시' : '안내선',
+      row.name, row.group, row.found.by === 'mesh' ? '얼굴 메시' : row.found.by === 'skin' ? '피부색으로 대략' : '안내선',
       ...METHODS.flatMap((m) => (r?.[m] ? [...r[m]!.lab.map((v) => v.toFixed(1)), r[m]!.depth, r[m]!.undertone] : ['', '', '', '', ''])),
       r ? r.issues.join(' / ') : '잴 자리를 찾지 못함',
     ]);
@@ -185,7 +185,7 @@ export default function Backtest() {
                   <tr key={row.id}>
                     <td><Thumb row={row} onPaper={(paper) => { setRows((rs) => rs.map((x) => (x.id === row.id ? { ...x, paper } : x))); setStatus(paper ? `${row.name}: 흰 종이를 기준으로 쟀어요.` : `${row.name}: 누른 곳이 너무 어둡거나 하얗게 날아갔어요.`); }} /></td>
                     <td>{row.name}<br />{row.group}</td>
-                    <td>{row.found.face ? '얼굴 메시' : '안내선'}</td>
+                    <td>{row.found.by === 'mesh' ? '얼굴 메시' : row.found.by === 'skin' ? '피부색으로 대략' : '안내선'}</td>
                     {METHODS.map((m) => (
                       <td key={m}>
                         {r?.[m] ? (<><span className="bt-sw" style={{ background: rgbToHex(linToRgb(r[m]!.lin)) }} aria-hidden="true" />{r[m]!.depth}<br />{r[m]!.undertone}</>) : m === 'paper' ? '누르지 않음' : r ? '어림 못함' : '잴 수 없음'}
