@@ -73,6 +73,9 @@ if (broken.some((r) => r.name === '빌드')) {
 
 /* ---------- 2. 숫자: 원본 답변에서 따로 다시 셈 ---------- */
 const stay = json('data/stay.json');
+const weekly = json('data/weekly.json');
+const mean = (f) => { const q = Object.values(weekly.questions); return Math.round(q.reduce((n, x) => n + f(x), 0) / q.length); };
+const [many, few] = [mean((q) => q.total), mean((q) => q.every.length)];
 const catalog = json('data/catalog.json');
 const pct = (r) => Math.round((100 * r.stayed) / r.from);
 {
@@ -105,6 +108,14 @@ const pct = (r) => Math.round((100 * r.stayed) / r.from);
       }
     const raw = n.map(([f, s]) => Math.round((100 * s) / f));
     check('숫자', '원본에서 따로 세어도 같은 결론', raw[0] < 50 && raw[0] < raw[1] && raw[1] < raw[2] && raw.every((p, i) => Math.abs(p - pct(stay.next[i])) <= 5), `화면 ${stay.next.map(pct).join('/')}%, 따로 센 값 ${raw.join('/')}%`);
+    // 8주 동안 나온 제품: 이름을 합치지 않은 id로 세면 전체는 더 많고 매주 나온 것은 더 적어야, 화면의 수가 부풀린 것이 아닙니다
+    const ids = Object.keys(stay.products).map((slug) => {
+      const per = weeks.map((w) => new Set([...(w[slug]?.values() ?? [])].flatMap((x) => [...x])));
+      const all = new Set(per.flatMap((x) => [...x]));
+      return [all.size, [...all].filter((i) => per.every((x) => x.has(i))).length];
+    });
+    const [idMany, idFew] = [0, 1].map((k) => ids.reduce((n, x) => n + x[k], 0) / ids.length);
+    check('숫자', '8주 동안 나온 제품 수를 부풀리지 않음', idMany >= many && idFew <= few + 0.5 && many > few * 10, `화면 ${many}개 중 ${few}개, 이름을 합치지 않으면 ${idMany.toFixed(1)}개 중 ${idFew.toFixed(1)}개`);
   } else check('숫자', '원본에서 따로 세기', true, '원본 캐시가 없어 건너뜀 (npm run sync 필요)');
 }
 
@@ -135,7 +146,7 @@ const followed = json('data/followed.json');
 /* ---------- 3. README: 심사 AI가 앞부분만 읽어도 보이는지 ---------- */
 {
   const head = read('README.md').slice(0, 5000);
-  for (const [name, re] of [['질문 API 경로', /questions\/results/], ['순위 API 경로', /categories\/[^\s]*rankings/], ['측정 주 API 경로', /api\/v2\/runs/], ['실행 방법', /npm run dev/], ['새 주 갱신', /sync\.yml|npm run sync/], ['오류와 빈 결과', /다시 불러오기/]])
+  for (const [name, re] of [['질문 API 경로', /questions\/results/], ['순위 API 경로', /categories\/[^\s]*rankings/], ['측정 주 API 경로', /api\/v2\/runs/], ['실행 방법', /npm run dev/], ['새 주 갱신', /sync\.yml|npm run sync/], ['오류와 빈 결과', /다시 불러오기/], ['오류 화면 그림', /states\.png/], ['다시 올 이유', /지난주와 답이 달라/], ['새 사실', /매주 나온/]])
     check('README', `앞 5,000자에 ${name}`, re.test(head));
   const files = [...read('README.md').matchAll(/`((?:lib|components|app|scripts|data|docs|\.github)\/[\w./-]+\.\w+)`/g)].map((m) => m[1]);
   const gone = [...new Set(files)].filter((f) => !existsSync(join(ROOT, f)));
@@ -163,6 +174,8 @@ for (const path of ['/', '/vanity', '/c/sun', '/q/sunscreens-sensitive-skin-ko',
   if (path === '/') {
     check('첫 HTML', '/ 판정과 다음 할 일', text.includes('있는 것부터 쓰기') && text.includes('다시 볼 날'));
     check('첫 HTML', '/ 샀더라면 결과와 한계', /8주 동안 매번 샀다면/.test(text) && text.includes('실제 구매 기록이 아니라') && /평균 \d\.\d개/.test(text));
+    check('첫 HTML', '/ 8주 동안 나온 제품 수', text.includes(`평균 ${many}개, 매주 나온 건 ${few}개`));
+    check('첫 HTML', '/ 지난주와 달라진 답', !weekly.changes.length || (text.includes('지난주와 답이 달라졌어요') && weekly.changes.every((c) => text.includes(catalog.products[c.itemId].name) && html.includes(`/q/${c.slug}"`))));
     check('첫 HTML', '/ 발견의 숫자가 자료와 같음', stay.next.every((r) => text.includes(`${pct(r)}%`) && text.includes(`${r.from.toLocaleString()}번 중 ${r.stayed.toLocaleString()}번`)));
   }
 }
@@ -234,7 +247,7 @@ const own = (openedAt) => ({ productId: A.id, name: A.name, category: A.category
 await Promise.all([
   flow('처음 온 사람: 고르기 → 판정 → 날 정하기 → 저장', async () => {
     const p = await page('/');
-    await p.tap('이 제품으로 직접 해 보기');
+    await p.tap('확인하기', '.chk-picks');
     await p.ev("document.querySelector('.chk-chips button')?.click()");
     check('눌러 보기', '판정이 나옴', await p.until("!!document.querySelector('.chk-verdict .chk-title')"));
     const primary = await p.ev("document.querySelectorAll('.chk-verdict .btn.primary').length");
@@ -260,14 +273,34 @@ await Promise.all([
   }),
   flow('샀더라면: 가진 것 누르기 → 판정 → 확인으로 이어짐', async () => {
     const p = await page('/');
-    const fold = await p.ev(`(()=>{const b=q=>Math.round(document.querySelector(q).getBoundingClientRect().bottom);return {shelf:b('.fol-shelf'),hint:b('.fol-hint'),input:b('.l-check .chk-input')}})()`);
+    const fold = await p.ev(`(()=>{const b=q=>Math.round(document.querySelector(q).getBoundingClientRect().bottom);return {num:b('.fol-n'),shelf:b('.fol-shelf'),hint:b('.fol-hint'),input:b('.l-check .chk-input')}})()`);
     metrics['첫 화면 선반 아래쪽'] = fold.shelf;
     metrics['첫 화면 입력칸 아래쪽'] = fold.input;
-    check('첫 화면', '390px에서 쌓인 결과와 누를 안내가 660px 안', fold.hint <= 660, `${fold.hint}px`);
-    check('첫 화면', '390px에서 입력칸이 844px 안', fold.input <= 844, `${fold.input}px`);
+    // 심사평("8주 기록을 거쳐야 제품 선택에 이른다")에 따라 입력칸을 선반 위로 옮겨, 기준도 입력칸 먼저로 바꿨습니다
+    check('첫 화면', '390px에서 입력칸이 제목 바로 아래 (320px 안)', fold.input <= 320 && fold.input < fold.num, `${fold.input}px`);
+    check('첫 화면', '390px에서 쌓인 수와 선반이 844px 안', fold.shelf <= 844, `${fold.shelf}px`);
+    const picked = await p.ev("[...document.querySelectorAll('.fol select')].filter(e=>{const c=document.createElement('canvas').getContext('2d');const s=getComputedStyle(e);c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;return Math.max(...[...e.options].map(o=>c.measureText(o.text).width))>e.clientWidth-36}).length");
+    check('첫 화면', '390px에서 어떤 질문을 골라도 글자가 잘리지 않음', !picked, `${picked}칸`);
     const cut = await p.ev("[...document.querySelectorAll('.fol-tag b')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent).join()");
     check('첫 화면', '이름표가 잘리지 않음', !cut, cut);
     await p.shot('m-first');
+    const said = () => p.ev("document.querySelector('#finding .evr-say p').textContent");
+    const first = await said();
+    await p.ev("(()=>{const e=document.querySelectorAll('.fol select')[1];Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'sunscreens-ko');e.dispatchEvent(new Event('change',{bubbles:true}))})()");
+    await z(150);
+    const next = await said();
+    const sun = weekly.questions['sunscreens-ko'];
+    check('눌러 보기', '질문을 바꾸면 발견도 그 질문의 수로 바뀜', next !== first && next.includes(`${sun.total}개`) && next.includes(`${sun.every.length}개`) && (await p.ev("document.querySelectorAll('.evr-wall i').length")) === sun.total, next);
+    await p.c('Page.reload');
+    await p.until("!!document.querySelector('.fol-shelf button')");
+    await z(500);
+    if (weekly.changes.length) {
+      await p.tap('이 제품 확인하기', '#changed');
+      check('눌러 보기', '달라진 답에서 확인으로 이어짐', await p.until(`document.querySelector('.l-check .chk-item')?.textContent.includes(${JSON.stringify(catalog.products[weekly.changes[0].itemId].name)})`));
+      await p.c('Page.reload');
+      await p.until("!!document.querySelector('.fol-shelf button')");
+      await z(500);
+    }
     await p.ev("document.querySelectorAll('.fol-shelf button')[1].click()");
     check('눌러 보기', '누른 자리에서 판정이 열림', await p.until("!!document.querySelector('.fol-answer .fol-verdict')"));
     const bar = await p.ev(`(()=>{const a=document.querySelector('.fol-answer .coats');if(!a)return null;const w=a.querySelector('.coats-area').clientWidth,o=a.querySelector('.own').getBoundingClientRect(),n=a.querySelector('.new').getBoundingClientRect();return {over:(o.right-n.left)/w,both:+getComputedStyle(a).getPropertyValue('--both')/+getComputedStyle(a).getPropertyValue('--total')}})()`);
@@ -338,10 +371,61 @@ await Promise.all([
       });
       await p.ev(`location.hash='check=${encodeURIComponent(B.id)}'`);
       check('오류 안내', `원문 ${name}을 알려 줌`, await p.until(`!!(${expr})&&!!document.querySelector('.quote-status')`), '');
+      check('오류 안내', `원문 ${name}에도 판정은 그대로`, await p.ev("!!document.querySelector('.chk-verdict .chk-title')?.textContent"));
+      await p.ev("document.querySelector('.quote-status').scrollIntoView({block:'center'})");
+      await p.shot(fail ? 's-error' : 's-slow');
+      if (fail) {
+        await p.c('Fetch.disable');
+        await p.tap('다시 불러오기', '.chk-verdict');
+        check('오류 안내', '다시 불러오면 원문이 나옴', await p.until("!!document.querySelector('.chk-verdict .quotes')&&!document.querySelector('.quote-status')"));
+      }
       await p.close();
     }),
   ),
-  ...[['/', 390], ['/vanity', 390], ['/c/sun', 390], ['/', 360], ['/', 1440], ['/vanity', 1440], ['/if/beauty-moisturizer-best-general-3', 390]].map(([path, width]) =>
+  flow('제출 설명의 써 보는 순서', async () => {
+    const p = await page('/');
+    await p.ev("document.querySelector('.l-check input').focus()");
+    await p.c('Input.insertText', { text: '자작나무' });
+    await p.tap('라운드랩 자작나무 수분 선크림', '.chk-results');
+    await p.tap('닥터지 그린 마일드 업 선 플러스', '.chk-step');
+    const title = (t) => p.until(`document.querySelector('.chk-title')?.textContent.includes('${t}')`);
+    check('제출 설명', '2. 있는 것부터 쓰기가 나옴', await title('있는 것부터 쓰기'));
+    await p.tap('다시 볼 날 정하기', '.l-check');
+    await p.tap('한두 달 전', '.later');
+    await p.tap('절반쯤', '.later');
+    await p.tap('로 저장', '.later');
+    await p.until("!!document.querySelector('.later.saved')");
+    await p.c('Page.reload');
+    await z(800);
+    check('제출 설명', '4. 미뤄 둔 제품이 맨 위에 있음', await p.until("document.querySelector('.chk-waiting')?.textContent.includes('라운드랩 자작나무')"));
+    await p.tap('라운드랩 자작나무', '.chk-waiting');
+    await p.tap('다 썼어요', '.chk-owned');
+    check('제출 설명', '5. 다 쓰면 사도 돼요로 바뀜', await title('사도 돼요'));
+    await p.close();
+  }),
+  flow('화면을 그리다 난 오류', async () => {
+    // 주소 뒤의 값을 읽는 순간 한 번 오류를 내서, 진짜로 app/error.tsx가 나오는지 봅니다
+    const p = await page('/#harness-error', {
+      before: (c) => c('Page.addScriptToEvaluateOnNewDocument', { source: "window.__fail=true;const U=URLSearchParams;window.URLSearchParams=class extends U{constructor(x){if(window.__fail&&x==='harness-error')throw new Error('하네스가 낸 오류');super(x)}}" }),
+    });
+    check('오류 안내', '화면 오류를 알리고 다시 시도하게 함', await p.until("document.querySelector('[role=alert]')?.textContent.includes('다시 시도해 주세요')"));
+    await p.shot('s-crash');
+    await p.ev('window.__fail=false');
+    await p.tap('다시 시도하기');
+    check('오류 안내', '다시 시도하면 첫 화면이 돌아옴', await p.until("!!document.querySelector('.l-check input')"));
+    await p.close();
+  }),
+  flow('검색 결과 없음', async () => {
+    const p = await page('/');
+    await p.ev("document.querySelector('.l-check input').focus()");
+    await p.c('Input.insertText', { text: '없는제품이름' });
+    check('오류 안내', '검색 결과가 없으면 알리고 종류를 고르게 함', await p.until("document.querySelector('.chk-missing')?.textContent.includes('검색 결과가 없어요')&&document.querySelectorAll('.chk-missing button').length===8"));
+    await p.shot('s-empty');
+    await p.tap('선크림', '.chk-missing');
+    check('오류 안내', '종류를 고르면 다음 단계로 이어짐', await p.until("document.querySelector('.chk-item')?.textContent.includes('목록에 없는 선크림')"));
+    await p.close();
+  }),
+  ...[['/', 390], ['/vanity', 390], ['/c/sun', 390], ['/', 360], ['/', 1440], ['/', 1024], ['/vanity', 1440], ['/if/beauty-moisturizer-best-general-3', 390]].map(([path, width]) =>
     flow(`${path} ${width}px`, async () => {
       const p = await page(path, { width, height: width < 768 ? 844 : 900 });
       const m = await p.ev(`(()=>{

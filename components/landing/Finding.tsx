@@ -1,73 +1,84 @@
-/** 이번 주 발견: AI 몇 곳이 꼽았는지에 따라, 다음 주에도 추천에 남는 비율이 얼마나 다른지. 수는 data/stay.json에서 읽습니다. */
+'use client';
+/**
+ * 이번 주 발견: 한 질문에 8주 동안 나온 제품 가운데 매주 나온 것은 몇 개인지. 질문을 고르면 수와 제품이 바뀝니다.
+ * 위의 'AI 말대로 샀더라면'에서 질문을 바꾸면 여기도 따라 바뀝니다. 첫 모습은 서버에서도 그려 첫 HTML에 들어갑니다.
+ */
+import { useEffect, useState } from 'react';
 import rawCatalog from '@/data/catalog.json';
-import { MIN_AI } from '@/lib/config';
+import { MIN_AI, questionCategory } from '@/lib/config';
 import { genrankQuestionUrl, GENRANK_SITE } from '@/lib/genrank-links';
 import { shortDate } from '@/lib/later';
 import { shortQ } from '@/lib/recommend';
-import { percent, seen, stay, weekly } from '@/lib/stay';
+import { percent, stay } from '@/lib/stay';
 import type { Catalog } from '@/lib/types';
-import { WeekCells } from '../Weeks';
+import { asked, average, QUESTION_EVENT, weekly } from '@/lib/weekly';
+import { cutoutBackground } from './Cutout';
 
 const catalog = rawCatalog as Catalog;
 
-/** 이번 주에 꼽힌 제품 가운데 가장 꾸준한 것과 가장 자주 들고 난 것 */
-function twoRecords() {
-  const rows = Object.values(catalog.questions).flatMap((q) =>
-    q.items.flatMap(({ productId }) => {
-      const weeks = weekly(q.slug, productId);
-      if (!weeks || weeks.includes(null) || !weeks.at(-1)) return [];
-      const n = weeks as number[];
-      return [{ q, product: catalog.products[productId], weeks: n, sum: n.reduce((a, b) => a + b, 0), turns: n.filter((x, i) => i && !x !== !n[i - 1]).length }];
-    }),
-  );
-  const steady = rows.filter((r) => Math.min(...r.weeks) >= MIN_AI).sort((a, b) => Math.min(...b.weeks) - Math.min(...a.weeks) || b.sum - a.sum)[0];
-  const flicker = rows.filter((r) => Math.max(...r.weeks) === 1).sort((a, b) => b.turns - a.turns || a.product.name.localeCompare(b.product.name, 'ko'))[0];
-  return steady && flicker ? [steady, flicker] : [];
-}
-
-export function Finding() {
-  const [one, , three] = stay.next;
-  const p = percent(one);
+export function Finding({ start }: { start: string }) {
+  const [slug, setSlug] = useState(start);
+  useEffect(() => {
+    const follow = (e: Event) => setSlug((e as CustomEvent<string>).detail);
+    window.addEventListener(QUESTION_EVENT, follow);
+    return () => window.removeEventListener(QUESTION_EVENT, follow);
+  }, []);
+  const { total, every } = asked(slug);
+  const names = every.flatMap((e) => e.name ?? []);
+  const look = cutoutBackground(questionCategory(slug));
   return (
     <section id="finding" className="l-section" aria-labelledby="finding-title">
       <h2 id="finding-title" className="l-h2">
-        AI 1곳만 추천한 화장품은, 다음 주에 {p < 50 ? '절반도 안 남아요' : `${p}%만 남아요`}
+        한 질문에 8주 동안 나온 화장품은 평균 {average.total}개, 매주 나온 건 {average.every}개예요
       </h2>
-      <p className="l-lead">
-        같은 질문을 같은 AI에게 8주 동안 다시 물은 기록을 이어 봤어요. 3곳 이상이 꼽은 제품은 {percent(three)}%가 다음 주에도 꼽혔어요. 그래서 {MIN_AI}곳 이상이 꼽은 제품끼리만 ‘겹친다’고 분명히 말해요.
-      </p>
+      <div className="evr">
+        <div className="evr-say">
+          <label>
+            <span className="sr">어떤 질문</span>
+            <select value={slug} onChange={(e) => setSlug(e.target.value)}>
+              {Object.keys(weekly.questions).map((s) => (
+                <option key={s} value={s}>
+                  {shortQ(catalog.questions[s].text)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p aria-live="polite">
+            {total}개가 나왔고, <strong>{every.length ? `매주 나온 건 ${every.length}개뿐이에요.` : '매주 나온 건 하나도 없어요.'}</strong>
+          </p>
+          {names.length > 0 && (
+            <ul>
+              {names.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
+          <p className="l-example-src">
+            <a href={`/q/${slug}`}>AI 답 모아 보기</a>{' '}
+            <a href={genrankQuestionUrl(slug)} target="_blank" rel="noopener">
+              GenRank.com 질문
+            </a>
+          </p>
+        </div>
+        {/* 하나가 제품 하나. 매주 나온 것만 또렷합니다 */}
+        <div className="evr-wall" aria-hidden key={slug}>
+          {Array.from({ length: total }, (_, i) => (
+            <i key={i} className={i < every.length ? 'on' : ''} style={look} />
+          ))}
+        </div>
+      </div>
+      <h3 className="stay-title">그래서 몇 곳이 꼽았는지를 봐요. {MIN_AI}곳 이상이 꼽은 제품끼리만 ‘겹친다’고 분명히 말해요.</h3>
       <div className="stay">
         {stay.next.map((r) => (
-          <div key={r.ai} className="stay-row">
-            <p>
+          <p key={r.ai}>
+            <span>
               AI {r.ai}곳{r.ai === 3 && ' 이상'}
-              <span>이 추천</span>
-            </p>
-            <p className="stay-n">
-              <b>{percent(r)}%</b>
-              <small>
-                {r.from.toLocaleString()}번 중 {r.stayed.toLocaleString()}번 남음
-              </small>
-            </p>
-          </div>
-        ))}
-      </div>
-      <div className="stay-two">
-        {twoRecords().map((r, i) => (
-          <article key={r.product.id}>
-            <h3>{i ? '들고 나는 추천' : '꾸준한 추천'}</h3>
-            <p>
-              <strong>{r.product.name}</strong>
-              <br />‘{shortQ(r.q.text)}’에서 8번 중 {seen(r.weeks).hit}번
-            </p>
-            <WeekCells weeks={r.weeks} />
-            <p className="l-example-src">
-              <a href={`/q/${r.q.slug}`}>AI 답 모아 보기</a>{' '}
-              <a href={genrankQuestionUrl(r.q.slug)} target="_blank" rel="noopener">
-                GenRank.com 질문
-              </a>
-            </p>
-          </article>
+            </span>
+            <b>{percent(r)}%</b>
+            <small>
+              다음 주에도 {r.from.toLocaleString()}번 중 {r.stayed.toLocaleString()}번 남음
+            </small>
+          </p>
         ))}
       </div>
       <p className="l-note">
@@ -75,8 +86,8 @@ export function Finding() {
         <a href={GENRANK_SITE} target="_blank" rel="noopener">
           GenRank.com
         </a>
-        , {shortDate(stay.weeks[0])} 주부터 {shortDate(stay.weeks.at(-1)!)} 주까지 8번 측정, 질문 {Object.keys(catalog.questions).length}개. 8번 모두 잰 AI {stay.models.length}곳만 이 서비스가 직접 셌어요. 다음 주에 한 곳이라도 다시 꼽으면 남은 것으로 봐요. 이름 표기가 바뀐 제품은 사라진 것으로 셀 수
-        있어서 실제로는 조금 더 남았을 수 있어요. 남는다고 더 좋은 제품이라는 뜻은 아니에요.
+        , {shortDate(weekly.weeks[0])} 주부터 {shortDate(weekly.weeks.at(-1)!)} 주까지 8번 측정, 질문 {average.questions}개. 8번 모두 잰 AI {weekly.ais}곳만 이 서비스가 직접 셌어요. 비슷한 이름은 한 제품으로 합쳐서 실제와 조금 다를 수 있어요. 매주 나온다고
+        더 좋은 제품이라는 뜻은 아니에요.
       </p>
     </section>
   );

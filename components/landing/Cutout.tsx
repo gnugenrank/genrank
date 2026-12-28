@@ -21,6 +21,18 @@ export function cutoutRatio(c: Category) {
   return (r - l) / (b - t);
 }
 
+/** 작게 여러 번 그릴 때 쓰는 배경 그림. 사진 하나를 나눠 씁니다. */
+export function cutoutBackground(c: Category) {
+  const [l, t, r, b] = BOX[c];
+  const [w, h] = [r - l, b - t];
+  return {
+    aspectRatio: `${w} / ${h}`,
+    backgroundImage: `url(/landing/product-${c}.webp)`,
+    backgroundSize: `${(W / w) * 100}% ${(H / h) * 100}%`,
+    backgroundPosition: `${(l / (W - w)) * 100}% ${(t / (H - h)) * 100}%`,
+  };
+}
+
 export function Cutout({ category, sizes, priority }: { category: Category; sizes: string; priority?: boolean }) {
   const [l, t, r, b] = BOX[category];
   const w = r - l;

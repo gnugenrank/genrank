@@ -12,6 +12,7 @@ import { genrankQuestionUrl } from '@/lib/genrank-links';
 import { josa } from '@/lib/josa';
 import { shortDate } from '@/lib/later';
 import { shortQ } from '@/lib/recommend';
+import { asked, everyWeek, QUESTION_EVENT, weekly } from '@/lib/weekly';
 import { useSaved } from '@/lib/storage';
 import type { Candidate } from '@/lib/check';
 import type { Catalog } from '@/lib/types';
@@ -60,6 +61,7 @@ export function Followed({ start, other, page }: { start: Pick; /** 늘 같은 �
     setAt((p) => ({ ...p, ...next }));
     setOpen(null);
     setSent('');
+    if (next.slug) window.dispatchEvent(new CustomEvent(QUESTION_EVENT, { detail: next.slug }));
   };
   const share = async () => {
     const url = `${window.location.origin}/if/${at.slug}#ai=${encodeURIComponent(at.ai)}`;
@@ -77,6 +79,10 @@ export function Followed({ start, other, page }: { start: Pick; /** 늘 같은 �
 
   /** 이번 주 답에 없는 제품은 누르기 전에도 알 수 있게 합니다 */
   const gone = (name: string) => name !== now.name && !toProduct(catalog, name, category);
+
+  /** 8주 내내 나온 제품은 이름표를 검게 뒤집습니다 */
+  const kept = names.filter((n) => everyWeek(at.slug, n));
+  const { total, every } = asked(at.slug);
 
   // 4개부터 두 줄로 겹쳐 놓습니다
   const cut = bought.length > 3 ? Math.floor(bought.length / 2) : 0;
@@ -143,9 +149,9 @@ export function Followed({ start, other, page }: { start: Pick; /** 늘 같은 �
           <ul key={k}>
             {r.map((b) => (
               <li key={b.name} style={{ '--i': names.indexOf(b.name) } as CSSProperties}>
-                <button aria-pressed={open === b.name} aria-label={`${b.name}, ${shortDate(b.week)} 주에 삼${gone(b.name) ? ', 이번 주 답에는 없음' : ''}. 집에 있어요`} onClick={() => setOpen(open === b.name ? null : b.name)}>
+                <button aria-pressed={open === b.name} aria-label={`${b.name}, ${shortDate(b.week)} 주에 삼${gone(b.name) ? ', 이번 주 답에는 없음' : kept.includes(b.name) ? ', 8주 내내 나온 제품' : ''}. 집에 있어요`} onClick={() => setOpen(open === b.name ? null : b.name)}>
                   <Cutout category={category} sizes="180px" priority />
-                  <span className={`fol-tag ${gone(b.name) ? 'gone' : ''}`}>
+                  <span className={`fol-tag ${gone(b.name) ? 'gone' : kept.includes(b.name) ? 'kept' : ''}`}>
                     <b>{tag(b.name, names)}</b>
                     {shortDate(b.week)}
                   </span>
@@ -190,9 +196,12 @@ export function Followed({ start, other, page }: { start: Pick; /** 늘 같은 �
         <p className="fol-hint">{bought.length > 1 ? '이 중에 집에 있는 게 있나요? 눌러 보세요.' : lost ? '확인된 주에는 모두 같은 제품이었어요.' : '8주 내내 같은 제품이었어요. 더 살 것이 없어요.'}</p>
       )}
 
+      <p className="fol-every">
+        이 질문에 AI {weekly.ais}곳이 8주 동안 꼽은 제품은 {total}개, 매주 나온 건 {every.length ? `${every.length}개뿐이에요` : '하나도 없어요'}.{' '}
+        {kept.length > 0 ? '검은 이름표가 매주 나온 제품이에요.' : every.length > 0 && '여기 쌓인 것 중에는 없어요.'}
+      </p>
       <p className="fol-note">
         {names.some(gone) && '흐린 이름표는 이번 주 답에 없는 제품이에요. '}
-        {have > 0 && `${have}번은 이미 산 제품이라 더하지 않았어요. `}
         {lost > 0 && `${lost}번은 맨 먼저 꼽은 ${label} 제품을 확인하지 못해 뺐어요. `}
         AI와 질문 {summary.runs}가지를 모두 세면 평균 {summary.average.toFixed(1)}개예요.{' '}
         {other && (at.slug !== other.slug || at.ai !== other.ai) && (
@@ -211,7 +220,8 @@ export function Followed({ start, other, page }: { start: Pick; /** 늘 같은 �
           ))}
         </ol>
         <p>
-          실제 구매 기록이 아니라, GenRank.com이 매주 같은 AI에게 같은 질문을 해서 모은 답으로 해 본 가정이에요. 이름이 거의 같은 제품은 다시 사지 않은 것으로 셌어요. AI 답은 물을 때마다 달라질 수 있어 바뀐 이유까지는 알 수 없고, 제품이 나쁘다거나 AI가 틀렸다는 뜻도 아니에요. 사진은 종류를 나타내는 그림이에요.
+          {have > 0 && `${have}번은 이미 산 제품이라 더하지 않았어요. `}
+          실제 구매 기록이 아니라, GenRank.com이 매주 같은 AI에게 같은 질문을 해서 모은 답으로 해 본 가정이에요. 이름이 거의 같은 제품은 다시 사지 않은 것으로 셌어요. AI 답은 물을 때마다 달라질 수 있어 바뀐 이유까지는 알 수 없고, 제품이 나쁘다거나 AI가 틀렸다는 뜻도 아니에요. 매주 나왔다고 더 좋은 제품인 것도 아니에요. 사진은 종류를 나타내는 그림이에요.
         </p>
       </details>
       <p className="fol-src">

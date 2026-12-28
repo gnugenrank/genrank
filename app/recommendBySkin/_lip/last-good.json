@@ -1,0 +1,167 @@
+{
+  "토니모리 - 퍼펙트립스 쇼킹립": {
+    "state": "ok",
+    "url": "https://tonymoly.us/products/perfect-lip-shocking-lips",
+    "shades": [
+      {
+        "label": "Pink Shocking",
+        "image": "https://tonymoly.us/cdn/shop/files/No._4_Pink_Shocking.png?v=1759436526&width=128",
+        "color": "#df0549",
+        "method": "image"
+      },
+      {
+        "label": "Red Shocking",
+        "image": "https://tonymoly.us/cdn/shop/files/No._6_Red_Shocking.png?v=1759436744&width=128",
+        "color": "#990524",
+        "method": "image"
+      },
+      {
+        "label": "Ruby Shocking",
+        "image": "https://tonymoly.us/cdn/shop/files/No._1_Ruby_Shocking.png?v=1759436744&width=128",
+        "color": "#e0442d",
+        "method": "image"
+      },
+      {
+        "label": "Petal Shocking",
+        "image": "https://tonymoly.us/cdn/shop/files/No._5_Petal_Shocking.png?v=1759437011&width=128",
+        "color": "#d80228",
+        "method": "image"
+      },
+      {
+        "label": "Rose Shocking",
+        "image": "https://tonymoly.us/cdn/shop/files/No._8_Rose_Shocking.png?v=1759437011&width=128",
+        "color": "#bf5c5c",
+        "method": "image"
+      },
+      {
+        "label": "Tomato Shocking",
+        "image": "https://tonymoly.us/cdn/shop/files/No._2_Tomato_Shocking.png?v=1759437011&width=128",
+        "color": "#df0523",
+        "method": "image"
+      },
+      {
+        "label": "Coral Shocking",
+        "image": "https://tonymoly.us/cdn/shop/files/No._3_Coral_Shocking.png?v=1759437011&width=128",
+        "color": "#e32f2d",
+        "method": "image"
+      },
+      {
+        "label": "Burnt Rose Shocking",
+        "image": "https://tonymoly.us/cdn/shop/files/No._7_Burnt_Rose_Shocking.png?v=1759437011&width=128",
+        "color": "#9a171f",
+        "method": "image"
+      },
+      {
+        "label": "Plum Shocking",
+        "image": "https://tonymoly.us/cdn/shop/files/No._9_Plum_Shocking.png?v=1759437011&width=128",
+        "color": "#882a3d",
+        "method": "image"
+      },
+      {
+        "label": "Rosette Shocking",
+        "image": "https://tonymoly.us/cdn/shop/files/No._11_Rosette_Shocking.png?v=1759437011&width=128",
+        "color": "#de083d",
+        "method": "image"
+      }
+    ],
+    "checked": 1798380774207
+  },
+  "에뛰드 픽싱 틴트": {
+    "state": "ok",
+    "url": "https://www.etude.com/shop/category/lip/픽싱-틴트-4g/",
+    "shades": [
+      {
+        "label": "21 딸기 한 입",
+        "image": "https://www.etude.com/wp-content/uploads/2026/06/fixing_C21.jpg",
+        "color": "#db5e63",
+        "method": "image"
+      },
+      {
+        "label": "22 딸기 두 입",
+        "image": "https://www.etude.com/wp-content/uploads/2026/06/fixing_C22.jpg",
+        "color": "#cc4257",
+        "method": "image"
+      },
+      {
+        "label": "#01 아날로그 로즈",
+        "image": "https://www.etude.com/wp-content/uploads/2022/07/0125-Fixing_Tint-1-c.jpg",
+        "color": "#c93540",
+        "method": "image"
+      },
+      {
+        "label": "#02 빈티지 레드",
+        "image": "https://www.etude.com/wp-content/uploads/2022/07/0125-Fixing_Tint-2-c.jpg",
+        "color": "#aa3636",
+        "method": "image"
+      },
+      {
+        "label": "#03 멜로우 피치",
+        "image": "https://www.etude.com/wp-content/uploads/2022/07/0125-Fixing_Tint-3-c.jpg",
+        "color": "#d15b53",
+        "method": "image"
+      },
+      {
+        "label": "#04 진저 밀크티",
+        "image": "https://www.etude.com/wp-content/uploads/2022/07/0125-Fixing_Tint-4-c.jpg",
+        "color": "#bd6b55",
+        "method": "image"
+      },
+      {
+        "label": "#05 미드나잇 모브",
+        "image": "https://www.etude.com/wp-content/uploads/2022/07/0125-Fixing_Tint-5-c.jpg",
+        "color": "#b75c5f",
+        "method": "image"
+      },
+      {
+        "label": "#06 소프트 월넛",
+        "image": "https://www.etude.com/wp-content/uploads/2022/07/0125-Fixing_Tint-6-c.jpg",
+        "color": "#9a4544",
+        "method": "image"
+      },
+      {
+        "label": "#07 크랜베리 플럼",
+        "image": "https://www.etude.com/wp-content/uploads/2022/07/0125-Fixing_Tint-7-c.jpg",
+        "color": "#b4464e",
+        "method": "image"
+      },
+      {
+        "label": "#08 더스티 베이지",
+        "image": "https://www.etude.com/wp-content/uploads/2022/07/0125-Fixing_Tint-8-c.jpg",
+        "color": "#c4645e",
+        "method": "image"
+      }
+    ],
+    "checked": 1798380775915
+  },
+  "에뛰드 디어달링 필오프 립스테인 틴트": {
+    "state": "ok",
+    "url": "https://int.etude.com/shop/category/lip/dear-darling-peel-off-lip-stain-5g/",
+    "shades": [
+      {
+        "label": "#01 Dried Rose",
+        "image": "https://int.etude.com/wp-content/uploads/2026/12/1.jpg",
+        "color": "#e40610",
+        "method": "image"
+      },
+      {
+        "label": "#02 Blood Wine",
+        "image": "https://int.etude.com/wp-content/uploads/2026/12/2.jpg",
+        "color": "#4a1713",
+        "method": "image"
+      },
+      {
+        "label": "#04 Pink Flash",
+        "image": "https://int.etude.com/wp-content/uploads/2026/12/4.jpg",
+        "color": "#fe0417",
+        "method": "image"
+      },
+      {
+        "label": "#05 Cherry Crack",
+        "image": "https://int.etude.com/wp-content/uploads/2026/12/5.jpg",
+        "color": "#bd0111",
+        "method": "image"
+      }
+    ],
+    "checked": 1798380775476
+  }
+}

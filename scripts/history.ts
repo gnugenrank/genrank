@@ -4,6 +4,7 @@
  *   data/history.json  모든 제품의 기록. 새 주가 나오면 한 주만 더합니다 (화면에서는 읽지 않음)
  *   data/stay.json     화면이 읽는 작은 파일: 이번 주 제품의 기록과, 'AI 몇 곳이 꼽으면 다음 주에도 남는지'
  *   data/followed.json  AI마다 질문마다 맨 먼저 꼽은 제품을 주별로 적은 파일. 'AI 말대로 샀더라면'(lib/followed.ts)이 읽습니다
+ *   data/weekly.json   8주 동안 나온 제품 수와 지난주와 달라진 판정 (scripts/weekly.ts)
  *
  * 추천이 바뀐 것과 측정 방식이 바뀐 것을 섞지 않으려고 이렇게 셉니다.
  *   - 8번 모두 잰 AI만 셉니다. 중간에 들어오거나 빠지거나 모델이 바뀐 AI는 뺍니다.
@@ -17,15 +18,17 @@ import { getQuestionWeek, type ResultsRes } from '../lib/genrank-api';
 import { addDays } from '../lib/usage';
 import type { Catalog, Followed, Stay, StayRate } from '../lib/types';
 import { displayName, excluded, norm, questionKeeps } from './clean';
+import { buildWeekly } from './weekly';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const FULL = resolve(ROOT, 'data/history.json');
 const SMALL = resolve(ROOT, 'data/stay.json');
 const FOLLOWED = resolve(ROOT, 'data/followed.json');
+const WEEKLY = resolve(ROOT, 'data/weekly.json');
 export const WEEKS = 8;
 
 type Week = Record<string, { /** 답한 AI (비트) */ ok: number; /** 제품 이름 → 꼽은 AI (비트) */ picks: Record<string, number>; /** AI 순번 → 답에서 맨 먼저 꼽은 제품. 순서가 없으면 빠짐 */ first?: Record<number, string[]> }>;
-type History = { models: string[]; names?: Record<string, string>; weeks: Record<string, Week> };
+export type History = { models: string[]; names?: Record<string, string>; weeks: Record<string, Week> };
 
 const bits = (n: number) => n.toString(2).replace(/0/g, '').length;
 
@@ -133,9 +136,12 @@ export async function updateHistory(catalog: Catalog, offline: boolean) {
       ),
   };
   writeFileSync(FOLLOWED, JSON.stringify(followed) + '\n');
+  const weekly = buildWeekly(history, weeks, steady, catalog);
+  writeFileSync(WEEKLY, JSON.stringify(weekly) + '\n');
   writeFileSync(FULL, JSON.stringify(history) + '\n');
   writeFileSync(SMALL, JSON.stringify(stay) + '\n');
   console.log(`  ${weeks[0]}~${catalog.weekStart}, 같은 AI ${stay.models.length}곳`);
   for (const r of stay.next) console.log(`  AI ${r.ai}곳${r.ai === 3 ? ' 이상' : ''}: 다음 주에도 ${r.stayed}/${r.from} (${Math.round((100 * r.stayed) / r.from)}%)`);
+  console.log(`  지난주와 답이 달라진 예 ${weekly.changes.length}개${weekly.changes.length ? '' : ' (바뀐 짝이 없거나 답한 AI가 달라 화면에서 뺍니다)'}`);
   return stay;
 }
