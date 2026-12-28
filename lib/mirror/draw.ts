@@ -192,8 +192,8 @@ function head(ctx: Ctx, [x, y]: Pt, angle: number, size: number) {
   ctx.restore();
 }
 /** 전체 길은 옅게, 지나온 길과 화살촉은 진하게 */
-function arrow(ctx: Ctx, p: Pt[], go: number, w: number, thin = false) {
-  const width = w * (thin ? 0.005 : 0.012);
+function arrow(ctx: Ctx, p: Pt[], go: number, w: number, thin = false, px = 0, tipOnly = false) {
+  const width = thin ? Math.max(w * 0.004, 1.4 * px) : w * 0.012;
   const len = [0];
   for (let i = 1; i < p.length; i++) len.push(len[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
   const total = len[len.length - 1];
@@ -203,15 +203,17 @@ function arrow(ctx: Ctx, p: Pt[], go: number, w: number, thin = false) {
   while (i < p.length - 1 && len[i] < want) i++;
   const k = (want - len[i - 1]) / (len[i] - len[i - 1] || 1);
   const tip: Pt = [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k];
-  line(ctx, p, width, 0.4);
-  line(ctx, [...p.slice(0, i), tip], width);
-  head(ctx, tip, Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0]), w * (thin ? 0.014 : 0.034));
+  if (!tipOnly) {
+    line(ctx, p, width, 0.4);
+    line(ctx, [...p.slice(0, i), tip], width);
+  }
+  head(ctx, tip, Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0]), thin ? Math.max(w * 0.012, 4 * px) : w * 0.034);
 }
 
-function move(ctx: Ctx, pts: Pt[], m: Move, go: number, w: number) {
+function move(ctx: Ctx, pts: Pt[], m: Move, go: number, w: number, px: number) {
   if (m.kind === 'path') {
     const p = spots(pts, m.at);
-    return arrow(ctx, curve(p), go, w, m.thin);
+    return arrow(ctx, curve(p), go, w, m.thin, px, m.tip);
   }
   if (m.kind === 'circle') {
     const [x, y] = spot(pts, m.at);
@@ -226,7 +228,7 @@ function move(ctx: Ctx, pts: Pt[], m: Move, go: number, w: number) {
     const [a, b] = spot(pts, m.away);
     const d = Math.hypot(x - a, y - b) || 1;
     // 눈을 감아도 길이가 흔들리지 않게 방향만 씁니다
-    return arrow(ctx, [[x, y], [x + ((x - a) / d) * w * 0.07, y + ((y - b) / d) * w * 0.07]], go, w, true);
+    return arrow(ctx, [[x, y], [x + ((x - a) / d) * w * 0.07, y + ((y - b) / d) * w * 0.07]], go, w, true, px);
   }
   const [x, y] = spot(pts, m.at);
   ctx.beginPath();
@@ -280,19 +282,20 @@ export function drawGuide(ctx: Ctx, pts: Pt[], { step, time, px, mirrored = fals
     }
   }
   for (const a of before) area(ctx, pts, a.zones, 0, w, px, true);
-  step.areas?.forEach((a, i) => area(ctx, pts, a.zones, i, w, px, false));
-  for (const m of step.moves.flatMap((name): Move[] => MOVES[name])) move(ctx, pts, m, go, w);
+  // 따라 그릴 선이 채운 구역의 테두리에 가리지 않게 선을 나중에 그립니다
+  const isLine = (a: Area) => a.zones.some((z) => 'line' in ZONES[z][0]);
+  for (const lines of [false, true]) step.areas?.forEach((a, i) => isLine(a) === lines && area(ctx, pts, a.zones, i, w, px, false));
+  for (const m of step.moves.flatMap((name): Move[] => MOVES[name])) move(ctx, pts, m, go, w, px);
   step.areas?.forEach((a, i) => tags(ctx, pts, a.zones, i, px, mirrored));
   ctx.restore();
 }
 
 export const DRAWING = { width: 900, height: 900 };
 const SCALE = 36;
-const ZOOM = 1.9;
-const DRAWN: Pt[] = DRAWN_FACE.map(([x, y]) => [DRAWING.width / 2 + x * SCALE, 445 + y * SCALE]);
+export const DRAWN: Pt[] = DRAWN_FACE.map(([x, y]) => [DRAWING.width / 2 + x * SCALE, 445 + y * SCALE]);
 
 /** 카메라 없이 볼 때의 얼굴 그림. 특정한 사람이 아닌 단순한 그림입니다 */
-export function drawFace(ctx: Ctx, zoom?: Step['zoom']): Pt[] {
+export function drawFace(ctx: Ctx) {
   const { width, height } = DRAWING;
   const mid = width / 2;
   const fill = (path: Path2D, color: string) => {
@@ -304,13 +307,6 @@ export function drawFace(ctx: Ctx, zoom?: Step['zoom']): Pt[] {
     path.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
     return path;
   };
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, width, height);
-  // 눈과 입술은 작아서 그림을 크게 당겨 보여 줍니다. 이어서 그리는 안내도 같이 커집니다
-  if (zoom) {
-    const [, y] = DRAWN[zoom === 'eyes' ? 168 : 13];
-    ctx.setTransform(ZOOM, 0, 0, ZOOM, mid * (1 - ZOOM), height / 2 - y * ZOOM);
-  }
   ctx.save();
   ctx.lineCap = ctx.lineJoin = 'round';
   const skin = '#ecd3c4';
@@ -342,5 +338,4 @@ export function drawFace(ctx: Ctx, zoom?: Step['zoom']): Pt[] {
   ctx.lineWidth = 4;
   ctx.stroke(outline(spots(DRAWN, MOUTH)));
   ctx.restore();
-  return DRAWN;
 }

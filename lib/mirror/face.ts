@@ -34,7 +34,7 @@ export type Shape =
   | { line: At[] }
   | { ray: [At, At, At]; reach: number };
 export type Move =
-  | { kind: 'path'; at: At[]; thin?: boolean }
+  | { kind: 'path'; at: At[]; thin?: boolean; /** 따라 그릴 선을 가리지 않게 화살촉만 움직입니다 */ tip?: boolean }
   | { kind: 'circle'; at: At; r: number; turn: 1 | -1 }
   | { kind: 'press'; at: At }
   | { kind: 'lash'; from: At; away: At };
@@ -67,7 +67,7 @@ export const ZONES = {
   // 눈: 이웃한 칸은 같은 점을 나눠 써서 틈이나 겹침이 없습니다
   crease: both([160, 159, 158, 157, 173, 133, 190, 56, 28, 27, 29], (fill) => ({ fill })),
   outerThird: both([160, 161, 246, 33, [33, 226, 0.7], [226, 113, 0.8], [225, 113, 0.2], [29, 224, 0.4], 29], (fill) => ({ fill })),
-  triangle: both([33, [133, 33, 1.3], [145, 23, 0.45], 145, 144, 163, 7], (fill) => ({ fill, edge: true })),
+  triangle: both([33, [157, 33, 1.3], [163, 110, 1.35], 145, 144, 163, 7], (fill) => ({ fill, edge: true })),
   innerCorner: both([173, 133, 155, 112, 243, 190], (fill) => ({ fill })),
   underEye: both([144, 145, 153, 154, 26, 22, 23, 24], (fill) => ({ fill })),
   lashLine: both([133, 173, 157, 158, 159, 160, 161, 246, 33], (line) => ({ line })),
@@ -77,7 +77,7 @@ export const ZONES = {
 } satisfies Record<string, Shape[]>;
 export type ZoneName = keyof typeof ZONES;
 
-const path = (half: At[], thin = false) => both(half, (at): Move => ({ kind: 'path', at, thin }));
+const path = (half: At[], thin = false, tip = false) => both(half, (at): Move => ({ kind: 'path', at, thin, tip }));
 const circle = (half: At, r: number): Move[] => [
   { kind: 'circle', at: half, r, turn: -1 },
   { kind: 'circle', at: flip(half), r, turn: 1 },
@@ -102,10 +102,10 @@ export const MOVES = {
   lidOut: path([[157, 222, 0.5], [159, 223, 0.55], [161, 224, 0.5], [246, 113, 0.75]], true),
   browOut: path([[107, 55, 0.5], [66, 65, 0.5], [105, 52, 0.5], [63, 53, 0.5], [70, 46, 0.5]], true),
   creaseOut: path([[157, 56, 0.55], [158, 28, 0.55], [159, 27, 0.55], [160, 29, 0.55], [246, 247, 0.6]], true),
-  triangleIn: path([[133, 33, 1.22], [163, 110, 0.4]], true),
+  triangleIn: path([[157, 33, 1.2], [163, 110, 0.75], [144, 24, 0.25]], true),
   underOut: path([[154, 26, 0.5], [153, 22, 0.5], [145, 23, 0.5], [144, 24, 0.5]], true),
-  wingOut: path([133, 173, 157, 158, 159, 160, 161, 246, 33, [145, 33, 1.38]], true),
-  lipLine: [...path([0, 37, 39, 40, 185, 61], true), ...path([17, 84, 181, 91, 146, 61], true)],
+  wingOut: path([133, 173, 157, 158, 159, 160, 161, 246, 33, [145, 33, 1.38]], true, true),
+  lipLine: [...path([0, 37, 39, 40, 185, 61], true, true), ...path([17, 84, 181, 91, 146, 61], true, true)],
   lashes: [161, 159, 157].flatMap((i) => both([i, 145], ([from, away]): Move => ({ kind: 'lash', from, away }))),
 } satisfies Record<string, Move[]>;
 export type MoveName = keyof typeof MOVES;
@@ -120,7 +120,7 @@ export const TAGS: Partial<Record<ZoneName, Tag[]>> = {
   lids: pair(223, 0, -1),
   crease: pair(56, 0.5, -1),
   outerThird: pair([225, 113, 0.2], -0.8, -0.6),
-  triangle: pair([133, 33, 1.3], -0.6, 0.8),
+  triangle: pair([157, 33, 1.3], -0.6, 0.8),
   innerCorner: pair(243, 0.8, 0.6),
   underEye: pair(23, 0, 1),
   lashLine: pair(158, 0.2, -1),

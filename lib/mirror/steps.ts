@@ -5,6 +5,7 @@
  * - zones, check, moves: 얼굴 위에 칠할 곳, 빗금 칠 곳, 화살표. 쓸 수 있는 이름은 ./face.ts에 있습니다.
  */
 import type { MoveName, ZoneName } from './face';
+import type { Zoom } from './view';
 
 /** how는 화면 아래 번호 옆에 나오는 짧은 설명입니다 */
 export type Area = { name: string; how: string; zones: ZoneName[] };
@@ -20,8 +21,8 @@ export type Step = {
   areas?: Area[];
   check?: ZoneName[];
   moves: MoveName[];
-  /** 얼굴 그림으로 볼 때 크게 당겨 보여 줄 곳 */
-  zoom?: 'eyes' | 'lips';
+  /** 크게 당겨 보여 줄 곳 */
+  zoom?: Zoom;
   /** 맞는 종류 페이지가 없으면 비워 둡니다 */
   link?: Link;
   more?: Link;
@@ -112,7 +113,7 @@ export const ROUTINES: Routine[] = [
           { name: '꼬리', how: '콧방울과 눈꼬리를 이은 점선 근처에서 가늘게 끝내요.', zones: ['browTail', 'browEnd'] },
         ],
         moves: ['browOut'],
-        zoom: 'eyes',
+        zoom: 'brow',
       },
       {
         id: 'shadow-base',
@@ -120,7 +121,7 @@ export const ROUTINES: Routine[] = [
         say: '연한 색을 눈두덩 전체에 얇게 깔아요. 안쪽에서 눈꼬리 쪽으로 쓸어 줘요.',
         areas: [{ name: '눈두덩 전체', how: '속눈썹 바로 위부터 눈썹뼈 아래까지예요.', zones: ['lids'] }],
         moves: ['lidOut'],
-        zoom: 'eyes',
+        zoom: 'eye',
         link: EYE,
       },
       {
@@ -132,7 +133,7 @@ export const ROUTINES: Routine[] = [
           { name: '눈꼬리 쪽 3분의 1', how: '가장 진하게 바르는 곳이에요.', zones: ['outerThird'] },
         ],
         moves: ['creaseOut'],
-        zoom: 'eyes',
+        zoom: 'eye',
         link: EYE,
       },
       {
@@ -141,7 +142,7 @@ export const ROUTINES: Routine[] = [
         say: '눈꼬리 아래 작은 삼각형을 채워요. 눈꼬리 쪽에서 시작해 안쪽으로 갈수록 연하게 풀어요.',
         areas: [{ name: '삼각존', how: '눈꼬리와 아래 속눈썹 바깥쪽 사이예요. 점막 안쪽에는 바르지 않아요.', zones: ['triangle'] }],
         moves: ['triangleIn'],
-        zoom: 'eyes',
+        zoom: 'eye',
         link: EYE,
       },
       {
@@ -153,7 +154,7 @@ export const ROUTINES: Routine[] = [
           { name: '애교살', how: '아래 속눈썹 바로 밑을 가늘게 발라요.', zones: ['underEye'] },
         ],
         moves: ['underOut'],
-        zoom: 'eyes',
+        zoom: 'eye',
         link: EYE,
       },
       {
@@ -165,7 +166,7 @@ export const ROUTINES: Routine[] = [
           { name: '꼬리', how: '아래 눈꺼풀 선이 이어지는 방향으로 짧게 빼요.', zones: ['wing'] },
         ],
         moves: ['wingOut'],
-        zoom: 'eyes',
+        zoom: 'eye',
         link: EYE,
       },
       {
@@ -174,7 +175,7 @@ export const ROUTINES: Routine[] = [
         say: '속눈썹 뿌리에서 끝 방향으로 쓸어 올려요. 뿌리에서 잠깐 멈췄다가 화살표 방향으로 빼요.',
         areas: [{ name: '위 속눈썹 뿌리', how: '이 선에서 시작해요.', zones: ['lashLine'] }],
         moves: ['lashes'],
-        zoom: 'eyes',
+        zoom: 'eye',
         link: EYE,
       },
       {

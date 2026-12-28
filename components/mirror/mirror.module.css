@@ -28,17 +28,16 @@
 .guiding { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: 0; }
 .guide { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .stage { position: relative; flex: 1 1 0; min-height: 300px; border-radius: var(--r-card); overflow: hidden; background: var(--sunk); }
-/* 영상과 캔버스를 한 상자에 겹치고 상자째 뒤집습니다. object-fit이 같아 잘리는 자리도 같습니다. */
+/* 영상과 캔버스를 한 상자에 겹치고 상자째 뒤집습니다. 얼굴을 찾은 뒤의 자리와 크기는 lib/mirror/view.ts가 정합니다. */
 .mirror, .drawing { position: absolute; inset: 0; }
 .mirror { transform: scaleX(-1); }
 .mirror > *, .drawing > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-.mirror > * { object-fit: cover; }
-.drawing > * { object-fit: contain; object-position: bottom; }
-.drawing > .close { object-fit: cover; object-position: center; }
+.mirror > video { max-width: none; object-fit: cover; transform-origin: 0 0; }
 .stage [hidden] { display: none; }
 .status { position: absolute; inset: auto var(--s3) var(--s3); margin: 0; text-align: center; pointer-events: none; }
 .status span { display: inline-block; padding: var(--s2) var(--s3); border-radius: var(--r-ctl); background: var(--ink); color: var(--bg); font-size: var(--t-sub); font-weight: 600; }
 .page .off { position: absolute; top: var(--s2); right: var(--s2); min-height: 44px; }
+.page .hold { position: absolute; top: var(--s2); left: var(--s2); min-height: 44px; }
 
 /* ---------- 단계 ---------- */
 .panel { padding-top: var(--s3); }
@@ -70,6 +69,12 @@
 .steps ol { display: flex; gap: var(--s1); margin: 0; padding: 2px; list-style: none; }
 .steps button { min-height: 44px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); color: var(--ink); font-size: var(--t-sub); white-space: nowrap; }
 .steps [aria-current] { border-color: var(--ink); background: var(--ink); color: var(--bg); font-weight: 700; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s2); margin-bottom: var(--s2); }
+.views { display: flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
+.views button { min-height: 44px; padding: 0 10px; border: 0; background: var(--bg); color: var(--muted); font-size: var(--t-sub); }
+.views button + button { border-left: 1px solid var(--line); }
+.views [aria-pressed='true'] { background: var(--sunk); color: var(--ink); font-weight: 700; }
+.views button:focus-visible { outline-offset: -3px; }
 .check { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; font-size: var(--t-sub); cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--ink); }
 .links { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; }
