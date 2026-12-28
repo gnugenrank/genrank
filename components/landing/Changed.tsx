@@ -1,6 +1,6 @@
 /** 지난주와 답이 달라진 실제 제품 짝. 다시 올 이유를 첫 HTML에서 바로 보여 줍니다. 자료는 data/weekly.json (scripts/weekly.ts) */
 import rawCatalog from '@/data/catalog.json';
-import { genrankQuestionUrl } from '@/lib/genrank-links';
+import { genrankEntityUrl, genrankQuestionUrl } from '@/lib/genrank-links';
 import { shortDate } from '@/lib/later';
 import { shortQ } from '@/lib/recommend';
 import type { Catalog } from '@/lib/types';
@@ -22,9 +22,9 @@ export function Changed() {
         {weekly.changes.map((c) => (
           <li key={c.itemId + c.ownId}>
             <p className="chg-pair">
-              <span>가진 것</span> {catalog.products[c.ownId].name}
+              <span>가진 것</span> <a href={genrankEntityUrl(catalog.products[c.ownId].slug)} target="_blank" rel="noopener">{catalog.products[c.ownId].name}</a>
               <br />
-              <span>살 것</span> <strong>{catalog.products[c.itemId].name}</strong>
+              <span>살 것</span> <a href={genrankEntityUrl(catalog.products[c.itemId].slug)} target="_blank" rel="noopener"><strong>{catalog.products[c.itemId].name}</strong></a>
             </p>
             <p className="chg-turn">
               <span>
@@ -41,6 +41,7 @@ export function Changed() {
               {c.after.weak && ' 한쪽을 AI 1곳만 꼽아 근거는 약해요.'}
             </p>
             <p className="chg-links">
+              {/* 위의 제품 이름은 GenRank.com 제품 페이지로 이어집니다 */}
               <a href={`#check=${encodeURIComponent(c.itemId)}`}>이 제품 확인하기</a>
               <a href={genrankQuestionUrl(c.slug)} target="_blank" rel="noopener">
                 GenRank.com 질문

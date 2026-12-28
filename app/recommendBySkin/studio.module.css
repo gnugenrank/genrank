@@ -68,7 +68,7 @@
 .studio [data-chips] button[aria-pressed=true]::after {outline:2px solid var(--ink);outline-offset:2px}
 .studio details {border-top:1px solid var(--line);margin-top:14px;font-size:14px}
 .studio summary {cursor:pointer;line-height:44px;font-weight:650}
-.studio details a {display:block;color:var(--accent-soft-ink);padding:8px 0}
+.studio details a {display:block;color:var(--accent-soft-ink);min-height:44px;padding:11px 0}
 .studio [data-source],.studio [data-chip-source] {color:var(--accent-soft-ink);font-size:14px;margin-right:12px}
 .studio [data-chips] {flex-wrap:wrap}
 .studio [data-chips] button[aria-label] {flex:0 0 40px}
@@ -102,3 +102,19 @@
   .studio [data-row] button {font-size:13px}
   .studio [data-products] button {padding:0 5px;grid-template-columns:26px 44px 1fr 22px}
 }
+
+/* 첫 HTML에 들어가는 8주 기록. 거울(위쪽)과 같은 자료입니다 */
+.studio header a.next {display:inline-flex;align-items:center;min-height:44px;font-size:var(--t-sub);font-weight:500;letter-spacing:-.02em;text-decoration:underline;text-underline-offset:3px}
+.studio [data-box] {view-transition-name:mirror-makeup}
+.studio .record {margin-top:56px;padding-top:32px;border-top:1px solid var(--ink)}
+.record h2 {font-size:var(--t-verdict);margin-bottom:8px}
+.studio .record li a {display:inline-flex;align-items:center;min-height:44px;padding:0;color:var(--ink)}
+.record a {color:var(--ink);text-underline-offset:3px}
+.record summary {display:flex;align-items:center;min-height:52px;font-size:var(--t-name);font-weight:700;cursor:pointer;border-top:1px solid var(--line)}
+.record summary::after {content:'+';margin-left:auto;font-weight:300;font-size:24px}
+.record details[open] summary::after {content:'−'}
+.record ul {margin:0 0 20px;padding:0;list-style:none}
+.record li {display:grid;grid-template-columns:11em minmax(0,1fr) 17em;gap:4px 20px;padding:10px 0;line-height:1.5}
+.record li span {color:var(--muted)}
+.record li small {margin:0}
+@media(max-width:760px) {.record li {grid-template-columns:minmax(0,1fr)}}

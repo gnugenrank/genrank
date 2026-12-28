@@ -285,6 +285,7 @@ function init(root) {
     link.target='_blank'
     link.rel='noreferrer'
     controls[k].link=link
+    controls[k].select=select
     row('evidence').append(select,link)
   }
   model.onchange=()=>{right.value=model.value;compareMode()}
@@ -438,6 +439,20 @@ function init(root) {
   on('live',startCamera)
   const hide=()=>{if(document.hidden)closeCamera()}
   document.addEventListener('visibilitychange',hide)
+  // 첫 화면의 거울에서 고른 AI, 질문, 립, 색을 이어받습니다. 모르는 값은 건너뜁니다.
+  const from=new URLSearchParams(location.hash.slice(1))
+  if([...model.options].some(o=>o.value===from.get('ai')))right.value=model.value=from.get('ai')
+  for(const k of ['base','eye','lip'])if([...controls[k].select.options].some(o=>o.value===from.get('q'))){
+    controls[k].select.value=slugs[k]=from.get('q')
+    active=k
+  }
+  const lip=from.get('lip'),picked=weeks.map((_,i)=>i).filter(i=>lip&&productsAt(i).lip===lip).at(-1)
+  if(picked!==undefined){
+    week=picked
+    active='lip'
+    const shade=library.options(lip).find(s=>s.label===from.get('shade'))
+    if(shade)overrides['lip:'+lip]=shade
+  }
   function showModel(tone){
     const landmarks=geometry(modelName)
     personalTone=tone

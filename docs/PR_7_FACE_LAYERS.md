@@ -114,9 +114,11 @@ MediaPipe는 특징적인 얼굴도 평균에 가깝게 찍습니다. 얼굴형�
 
 기존 파일을 고쳐야 해서 이 PR에 넣지 않았습니다.
 
-- [ ] 첫 화면에서 `/layers`로 가는 링크 (**지금은 주소를 직접 입력해야 들어갈 수 있음**)
-- [ ] `app/sitemap.ts`에 주소 추가
-- [ ] `package.json`의 `npm test`에 `layers`, `face-fit` 테스트 추가
-- [ ] README와 제출 설명에 소개 추가
+2026-12-29에 모두 했습니다.
+
+- [x] 첫 화면의 거울, 선반, 판정에서 `/layers`로 가는 문
+- [x] `app/sitemap.ts`에 주소 추가
+- [x] `package.json`의 `npm test`에 `layers`, `face-fit` 테스트 추가
+- [x] README와 제출 설명에 소개 추가
 
 자세한 설계는 [작업 명세](FACE_LAYERS_SPEC.md)에 있습니다.
