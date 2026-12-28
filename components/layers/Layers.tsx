@@ -14,7 +14,7 @@ import { josa } from '@/lib/josa';
 import { shortDate } from '@/lib/later';
 import { USES, hasLayers, layers, mmText, spanText, timesText, type LayerCategory } from '@/lib/layers';
 import { shortQ } from '@/lib/recommend';
-import { useSaved } from '@/lib/storage';
+import { parseSaved, useSaved } from '@/lib/storage';
 import type { Catalog } from '@/lib/types';
 import type { Face, FaceScene } from './FaceScene';
 import { PROBLEM, PhotoError, type Problem } from './photo';
@@ -154,6 +154,32 @@ export function Layers({ start }: { start: { slug: string; ai: string } }) {
       clearTimeout(slow);
     }
   };
+  // 첫 화면의 거울, 선반, 판정에서 고른 것을 그대로 이어받아 바로 얼굴을 보여 줍니다
+  useEffect(() => {
+    const from = new URLSearchParams(window.location.hash.slice(1));
+    const jars = Math.round(Number(from.get('jars')));
+    const [ai, q, own] = [from.get('ai'), from.get('q'), from.get('mine')];
+    if (ai && q && asks.includes(q) && findRun(q, ai)) setAt({ ai, slug: q });
+    else if (own === 'cream' || own === 'sun') (setMode('mine'), setKind(own));
+    else if (jars >= 1 && jars <= MAX_OWN + 1) {
+      const run = findRun(start.slug, start.ai);
+      const k = questionCategory(start.slug) as LayerCategory;
+      if (!run || Math.min(MAX_OWN + 1, follow(run).bought.length) !== jars) {
+        let have = 0;
+        try {
+          have = parseSaved(JSON.parse(localStorage.getItem('vanity.saved.v1') ?? '[]')).filter((s) => s.status === 'own' && s.category === k).length;
+        } catch { /* 저장이 막힌 브라우저 */ }
+        const add = Math.max(0, jars - 1 - have);
+        setMode('mine');
+        setKind(k);
+        setAdded((p) => ({ ...p, [k]: add }));
+        setLeft(Object.fromEntries(Array.from({ length: add }, (_, i) => [`${k}:${i}`, 1])));
+      }
+    } else return;
+    void show();
+    // 들어올 때 한 번만 읽습니다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (stage !== 'shelf') box.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [stage]);
@@ -265,7 +291,7 @@ export function Layers({ start }: { start: { slug: string; ai: string } }) {
       </div>
 
       <div className={css.scene}>
-        <div ref={box} className={`${css.stage} ${stage === 'shelf' ? '' : css.open}`} data-stage={stage}>
+        <div ref={box} className={`${css.stage} ${stage === 'shelf' ? '' : css.open}`} data-stage={stage} style={{ viewTransitionName: 'mirror-layers' }}>
           {stage === 'shelf' && (
             <div className={css.shelf} data-rows={rows.length} style={{ '--ratio': cutoutRatio(category), '--n': Math.max(...rows.map((r) => r.length)) } as CSSProperties}>
               {rows.map((r, i) => (
@@ -341,6 +367,7 @@ export function Layers({ start }: { start: { slug: string; ai: string } }) {
             </>
           )}
           <a href="/">쓰임이 겹치는지 확인하기</a>
+          <a href="/recommendBySkin">옆 거울: 화장 입혀 보기</a>
         </p>
       </div>
     </div>

@@ -3,6 +3,7 @@
  * 'AI 말대로 샀더라면': AI가 맨 먼저 꼽은 제품을 8주 동안 매번 샀다면 쌓였을 제품을 선반에 놓습니다.
  * 놓인 것을 누르면 이번 주 답과 견준 판정이 그 자리에서 열립니다. 첫 모습은 서버에서도 그려 첫 HTML에 들어갑니다.
  */
+import Image from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import rawCatalog from '@/data/catalog.json';
 import { addOwned, checkPurchase, customId } from '@/lib/check';
@@ -11,6 +12,8 @@ import { ais, findRun, follow, followed, questions, summary, toProduct, unitOf }
 import { genrankQuestionUrl } from '@/lib/genrank-links';
 import { josa } from '@/lib/josa';
 import { shortDate } from '@/lib/later';
+import { hasLayers, layers, mmText } from '@/lib/layers';
+import { studioUrl } from '@/lib/studio-url';
 import { shortQ } from '@/lib/recommend';
 import { asked, everyWeek, QUESTION_EVENT, weekly } from '@/lib/weekly';
 import { useSaved } from '@/lib/storage';
@@ -194,6 +197,24 @@ export function Followed({ start, other, page }: { start: Pick; /** 늘 같은 �
         </div>
       ) : (
         <p className="fol-hint">{bought.length > 1 ? '이 중에 집에 있는 게 있나요? 눌러 보세요.' : lost ? '확인된 주에는 모두 같은 제품이었어요.' : '8주 내내 같은 제품이었어요. 더 살 것이 없어요.'}</p>
+      )}
+
+      {hasLayers(category) ? (
+        <a className="fol-door" href={`/layers#ai=${encodeURIComponent(at.ai)}&q=${at.slug}`}>
+          <Image src={`/layers/face-${Math.min(6, bought.length)}.webp`} alt="" width={840} height={840} sizes="56px" />
+          <span>
+            이 {label} {bought.length}{unit}, 얼굴에 다 바르면 <b>{mmText(layers(category, bought.length).mm)}</b>
+          </span>
+        </a>
+      ) : (
+        ['base', 'eye', 'lip'].includes(category) && (
+          <a className="fol-door" href={studioUrl({ ai: at.ai, slug: at.slug })}>
+            <Image src="/recommendBySkin/sample.png" alt="" width={1254} height={1254} sizes="56px" />
+            <span>
+              {at.ai}가 꼽은 {label}{josa(label, '을', '를')} <b>얼굴에 입혀 보기</b>
+            </span>
+          </a>
+        )
       )}
 
       <p className="fol-every">

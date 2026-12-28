@@ -6,7 +6,8 @@
 import { useEffect, useState } from 'react';
 import rawCatalog from '@/data/catalog.json';
 import { MIN_AI, questionCategory } from '@/lib/config';
-import { genrankQuestionUrl, GENRANK_SITE } from '@/lib/genrank-links';
+import { genrankEntityUrl, genrankQuestionUrl, GENRANK_SITE } from '@/lib/genrank-links';
+import { toProduct } from '@/lib/followed';
 import { shortDate } from '@/lib/later';
 import { shortQ } from '@/lib/recommend';
 import { percent, stay } from '@/lib/stay';
@@ -49,7 +50,11 @@ export function Finding({ start }: { start: string }) {
           {names.length > 0 && (
             <ul>
               {names.map((n) => (
-                <li key={n}>{n}</li>
+                <li key={n}>
+                  <a href={genrankEntityUrl(toProduct(catalog, n, questionCategory(slug))?.slug)} target="_blank" rel="noopener">
+                    {n}
+                  </a>
+                </li>
               ))}
             </ul>
           )}

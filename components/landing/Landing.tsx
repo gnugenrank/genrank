@@ -7,13 +7,17 @@ import { genrankQuestionUrl, GENRANK_SITE } from '@/lib/genrank-links';
 import { Logo } from '@/components/Logo';
 import { SAMPLE_PROFILE, checkSamples, demoSaved, questionCount, totalProducts, totalQuestions } from '@/lib/landing';
 import { weekText } from '@/lib/week';
-import { headline } from '@/lib/followed';
+import { followed, headline } from '@/lib/followed';
+import { shortDate } from '@/lib/later';
+import { lipMirror } from '@/lib/mirrors';
+import { category, count, start } from '@/app/layers/start';
 import type { Catalog } from '@/lib/types';
 import rawCatalog from '@/data/catalog.json';
 import { VanityVisual, LandingMotion } from './Motion';
 import { Changed } from './Changed';
 import { Finding } from './Finding';
 import { Followed } from './Followed';
+import { Mirrors } from './Mirrors';
 import { Spin3D, SpinCanvasMount } from './Spin3D';
 import { HomeChecker } from '../Checker';
 import { Evidence, QuoteList } from '../Quotes';
@@ -30,6 +34,7 @@ export default function Landing() {
             <Logo />
           </a>
           <nav aria-label="이 페이지">
+            <a href="#mirrors">얼굴에 발라 보기</a>
             <a href="#changed">달라진 답</a>
             <a href="#finding">이번 주 발견</a>
             <a href="#answers">답하는 방법</a>
@@ -57,6 +62,7 @@ export default function Landing() {
             <Followed {...lead} />
           </section>
 
+          <Mirrors cream={{ ...start, category, count }} lip={lipMirror()} weeks={`${shortDate(followed.weeks[0])}~${shortDate(followed.weeks.at(-1)!)} 주 측정`} />
           <Changed />
           <Finding start={lead.start.slug} />
 
@@ -154,6 +160,9 @@ export default function Landing() {
             , {weekText}. GenRank의 AI 답변 데이터를 바탕으로 이 서비스가 정한 규칙으로 고른 결과이며, GenRank의 공식 추천이 아니에요.
           </p>
           <p className="l-foot-links">
+            <a href="/layers">얼굴에 쌓아 보기</a>
+            <a href="/recommendBySkin">화장 입혀 보기</a>
+            <a href="/vanity">내 화장대</a>
             {CATEGORIES.map((c) => (
               <a key={c.id} href={`/c/${c.id}`}>
                 {c.label}

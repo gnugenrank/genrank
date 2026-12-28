@@ -31,6 +31,8 @@ export function GET() {
     '## 페이지',
     '',
     `- [사기 전에 확인하기](${SITE}/vanity)`,
+    `- [AI 말대로 산 크림을 얼굴에 다 바르면 몇 mm인지 보기](${SITE}/layers)`,
+    `- [AI가 꼽은 립, 베이스, 아이를 얼굴에 입혀 보기](${SITE}/recommendBySkin)`,
     ...CATEGORIES.map((c) => `- [${c.label}](${SITE}/c/${c.id})`),
     '',
     '## AI에게 물은 질문과 답',

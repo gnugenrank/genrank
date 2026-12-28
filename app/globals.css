@@ -813,6 +813,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   @view-transition { navigation: auto; }
 }
 
+.chk-door { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-underline-offset: 4px; }
+
 /* ---------- 제품 상세: 화장대에서 제품을 눌러 확대했을 때 ---------- */
 .stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s; background: radial-gradient(60% 55% at 50% 48%, transparent 55%, rgb(60 24 28 / 0.34)); }
 .stage.focused::after { opacity: 1; }

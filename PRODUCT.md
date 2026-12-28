@@ -33,7 +33,7 @@ GenRank.com이 매주 AI 6곳에 같은 질문을 던져 모은 답으로, 두 �
 
 - 데이터는 주 단위입니다. GitHub Actions가 새 주 측정을 확인해 `data/catalog.json`과 `public/quotes/`를 갱신합니다. 데이터가 오래되면 화면에 알립니다.
 - 판정에서 쇼핑 검색, 달력(`.ics`, 구글 캘린더), 공유 링크, GenRank.com 원문으로 이어집니다.
-- 페이지: 첫 화면 `/`, 화장대 `/vanity`, 종류별 8개 `/c/…`, 질문별 28개 `/q/…`.
+- 페이지: 첫 화면 `/`, 얼굴에 쌓아 보기 `/layers`, 화장 입혀 보기 `/recommendBySkin`, 화장대 `/vanity`, 종류별 8개 `/c/…`, 질문별 28개 `/q/…`.
 
 ## Capabilities and Constraints
 

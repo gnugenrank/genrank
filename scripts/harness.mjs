@@ -151,6 +151,10 @@ const followed = json('data/followed.json');
   const files = [...read('README.md').matchAll(/`((?:lib|components|app|scripts|data|docs|\.github)\/[\w./-]+\.\w+)`/g)].map((m) => m[1]);
   const gone = [...new Set(files)].filter((f) => !existsSync(join(ROOT, f)));
   check('README', '적힌 파일이 모두 있음', !gone.length, gone.join(', '));
+  const same = await run([join(ROOT, 'node_modules/tsx/dist/cli.mjs'), 'scripts/readme.ts', '--check']);
+  check('README', '숫자가 이번 주 데이터와 같음', same.code === 0, same.code ? same.out.trim() : '');
+  const map = await run(['-e', "process.stdout.write(require('fs').readFileSync('app/sitemap.ts','utf8'))"]);
+  check('README', 'sitemap에 거울 페이지가 있음', ['/layers', '/recommendBySkin'].every((x) => map.out.includes(`'${x}'`)));
 }
 
 /* ---------- 4. 첫 HTML (자바스크립트 없이) ---------- */
@@ -160,7 +164,7 @@ if (!REMOTE) {
 }
 const weekText = (() => { const [, m, d] = catalog.weekStart.split('-').map(Number); return `${m}월 ${d}일 주 측정`; })();
 const meta = [];
-for (const path of ['/', '/vanity', '/c/sun', '/q/sunscreens-sensitive-skin-ko', '/if/beauty-moisturizer-best-general-3']) {
+for (const path of ['/', '/layers', '/recommendBySkin', '/vanity', '/c/sun', '/q/sunscreens-sensitive-skin-ko', '/if/beauty-moisturizer-best-general-3']) {
   const res = await fetch(BASE + path);
   const html = await res.text();
   const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
@@ -172,6 +176,7 @@ for (const path of ['/', '/vanity', '/c/sun', '/q/sunscreens-sensitive-skin-ko',
   check('첫 HTML', `${path} 빈말 없음`, !banned, banned?.join(', '));
   if (path === '/vanity') check('첫 HTML', '/vanity 판정 예시와 다음 할 일', text.includes('있는 것부터 쓰기') && text.includes('다시 볼 날'));
   if (path === '/') {
+    check('첫 HTML', '/ 거울 두 개가 두 페이지로 이어짐', text.includes('얼굴에 발라 보세요') && /href="\/layers#jars=\d/.test(html) && /href="\/recommendBySkin/.test(html) && /약 \d+mm/.test(text));
     check('첫 HTML', '/ 판정과 다음 할 일', text.includes('있는 것부터 쓰기') && text.includes('다시 볼 날'));
     check('첫 HTML', '/ 샀더라면 결과와 한계', /8주 동안 매번 샀다면/.test(text) && text.includes('실제 구매 기록이 아니라') && /평균 \d\.\d개/.test(text));
     check('첫 HTML', '/ 8주 동안 나온 제품 수', text.includes(`평균 ${many}개, 매주 나온 건 ${few}개`));
@@ -340,6 +345,29 @@ await Promise.all([
     check('화면', '질문과 AI 105가지 모두 선반 안에 들어감', !bad.length, `${bad.length}개: ${bad.slice(0, 5).join(' / ')}`);
     await p.close();
   }),
+  flow('거울: 고른 그대로 안으로 들어감', async () => {
+    const p = await page('/');
+    const jars = (await p.ev("document.querySelectorAll('.mir-jars button').length"));
+    check('눌러 보기', '거울: 통 수를 고르는 칸이 6개', jars === 6, jars);
+    const mm = () => p.ev("document.querySelector('.mir-say h3').textContent");
+    await p.tap('3', '.mir-jars');
+    const three = await mm();
+    check('눌러 보기', '거울: 통 수를 바꾸면 두께와 얼굴이 바뀜', three === `약 ${Math.round((3 * 500) / json('data/face.json').faceCm2)}mm` && (await p.ev("decodeURIComponent(document.querySelector('.mir-bust').currentSrc||document.querySelector('.mir-bust').src).includes('face-3')")), three);
+    await p.shot('m-mirror');
+    await p.ev("document.querySelector('.mir-door').click()");
+    check('눌러 보기', '거울: 고른 통 수로 /layers가 열림', await p.until(`location.pathname==='/layers'&&!!document.querySelector('main')&&${TEXT}.includes('${three}')&&!document.querySelector('[data-stage=shelf]')`));
+    await p.close();
+    const q = await page('/');
+    const last = await q.ev("(()=>{const b=[...document.querySelectorAll('.mir-shades button')].at(-1);if(!b)return null;b.click();return b.getAttribute('aria-label')})()");
+    if (last) {
+      await z(200);
+      await q.ev("document.querySelectorAll('.mir-door')[1].click()");
+      const [name, shade] = [last.slice(0, last.lastIndexOf(', ')), last.slice(last.lastIndexOf(', ') + 2)];
+      check('눌러 보기', '거울: 고른 립과 색으로 화장 거울이 열림', await q.until(`location.pathname==='/recommendBySkin'&&document.querySelector('[data-text=detail]')?.textContent.includes(${JSON.stringify(shade)})&&document.querySelector('[data-products]').textContent.includes(${JSON.stringify(name)})`), last);
+      check('눌러 보기', '화장 거울 화면 오류 없음', !q.errors.length, q.errors[0]);
+    }
+    await q.close();
+  }),
   flow('다크 모드', async () => {
     const p = await page('/', { width: 1440, height: 900, dark: true });
     await p.shot('dark', true);
@@ -370,7 +398,9 @@ await Promise.all([
         },
       });
       await p.ev(`location.hash='check=${encodeURIComponent(B.id)}'`);
-      check('오류 안내', `원문 ${name}을 알려 줌`, await p.until(`!!(${expr})&&!!document.querySelector('.quote-status')`), '');
+      // 화면이 늦게 뜬 만큼 제한 시간을 까먹지 않게, 판정이 나온 뒤부터 잽니다
+      await p.until("!!document.querySelector('.chk-verdict .chk-title')", 20000);
+      check('오류 안내', `원문 ${name}을 알려 줌`, await p.until(`!!(${expr})&&!!document.querySelector('.quote-status')`), await p.ev("document.querySelector('.quote-status')?.textContent ?? (document.querySelector('.chk-verdict .quotes') ? '원문이 이미 나옴' : '안내 없음')"));
       check('오류 안내', `원문 ${name}에도 판정은 그대로`, await p.ev("!!document.querySelector('.chk-verdict .chk-title')?.textContent"));
       await p.ev("document.querySelector('.quote-status').scrollIntoView({block:'center'})");
       await p.shot(fail ? 's-error' : 's-slow');
@@ -425,7 +455,7 @@ await Promise.all([
     check('오류 안내', '종류를 고르면 다음 단계로 이어짐', await p.until("document.querySelector('.chk-item')?.textContent.includes('목록에 없는 선크림')"));
     await p.close();
   }),
-  ...[['/', 390], ['/vanity', 390], ['/c/sun', 390], ['/', 360], ['/', 1440], ['/', 1024], ['/vanity', 1440], ['/if/beauty-moisturizer-best-general-3', 390]].map(([path, width]) =>
+  ...[['/', 390], ['/vanity', 390], ['/c/sun', 390], ['/', 360], ['/', 1440], ['/', 1024], ['/layers', 390], ['/recommendBySkin', 390], ['/recommendBySkin', 1440], ['/vanity', 1440], ['/if/beauty-moisturizer-best-general-3', 390]].map(([path, width]) =>
     flow(`${path} ${width}px`, async () => {
       const p = await page(path, { width, height: width < 768 ? 844 : 900 });
       const m = await p.ev(`(()=>{

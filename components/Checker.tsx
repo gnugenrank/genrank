@@ -10,6 +10,7 @@ import { CATEGORIES, categoryLabel, shoppingUrl } from '@/lib/config';
 import { addOwned, checkPurchase, type CheckResult, customItem, isCustom, ownSuggestions, recheck, searchProducts, topProducts, type Candidate } from '@/lib/check';
 import { genrankEntityUrl, genrankQuestionUrl } from '@/lib/genrank-links';
 import { dueText } from '@/lib/later';
+import { hasLayers } from '@/lib/layers';
 import { weeklyBoth } from '@/lib/stay';
 import { useChecks, useLater, useProfile, useSaved } from '@/lib/storage';
 import { todayLocal } from '@/lib/usage';
@@ -485,6 +486,17 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
                 />
               ) : null}
             </div>
+            {hasLayers(item.category) ? (
+              <a className="chk-door" href={`/layers#mine=${item.category}`}>
+                가진 것에 하나 더 사면 얼굴에 몇 mm인지 보기
+              </a>
+            ) : (
+              ['base', 'eye', 'lip'].includes(item.category) && (
+                <a className="chk-door" href="/recommendBySkin">
+                  사기 전에, AI가 꼽은 색을 얼굴에 입혀 보기
+                </a>
+              )
+            )}
             {result.evidence && (
               <div className="chk-evidence">
                 <Evidence item={item.name} result={result} />
