@@ -22,12 +22,17 @@ export type Step = {
   moves: MoveName[];
   /** 얼굴 그림으로 볼 때 크게 당겨 보여 줄 곳 */
   zoom?: 'eyes' | 'lips';
-  link: { href: string; text: string };
+  /** 맞는 종류 페이지가 없으면 비워 둡니다 */
+  link?: Link;
+  more?: Link;
 };
+type Link = { href: string; text: string };
 export type RoutineId = 'care' | 'makeup';
-export type Routine = { id: RoutineId; name: string; steps: Step[] };
+export type Routine = { id: RoutineId; name: string; /** 시작하기 전에 알릴 말 */ note?: string; steps: Step[] };
 
 export const AREA_NOTE = '색은 구역을 나누는 표시예요. 제품 색이 아니에요.';
+
+const EYE: Link = { href: '/c/eye', text: '아이 제품 사기 전에 확인하기' };
 
 export const ROUTINES: Routine[] = [
   {
@@ -86,6 +91,7 @@ export const ROUTINES: Routine[] = [
   {
     id: 'makeup',
     name: '화장법',
+    note: '순서는 한 가지 예시예요. 하고 싶은 단계만 골라 봐도 돼요.',
     steps: [
       {
         id: 'base',
@@ -97,24 +103,93 @@ export const ROUTINES: Routine[] = [
         link: { href: '/c/base', text: '베이스 사기 전에 확인하기' },
       },
       {
-        id: 'eye',
-        name: '아이',
-        say: '색칠한 눈두덩에 아이섀도를 얇게 펴 발라요. 마스카라는 속눈썹 뿌리에서 끝 방향으로 쓸어 올려요.',
-        where: '눈두덩',
-        zones: ['lids'],
-        moves: ['lidOut', 'lashes'],
+        id: 'brow',
+        name: '눈썹',
+        say: '내 눈썹 모양을 따라 빈 곳만 채워요. 점선은 시작과 끝 자리를 가늠하는 기준선이에요.',
+        areas: [
+          { name: '앞머리', how: '콧방울에서 위로 올린 점선 근처에서 시작해 연하게 채워요.', zones: ['browFront', 'browStart'] },
+          { name: '산', how: '내 눈썹에서 가장 높은 곳까지 결을 따라 채워요.', zones: ['browArch'] },
+          { name: '꼬리', how: '콧방울과 눈꼬리를 이은 점선 근처에서 가늘게 끝내요.', zones: ['browTail', 'browEnd'] },
+        ],
+        moves: ['browOut'],
         zoom: 'eyes',
-        link: { href: '/c/eye', text: '아이 제품 사기 전에 확인하기' },
+      },
+      {
+        id: 'shadow-base',
+        name: '섀도 베이스',
+        say: '연한 색을 눈두덩 전체에 얇게 깔아요. 안쪽에서 눈꼬리 쪽으로 쓸어 줘요.',
+        areas: [{ name: '눈두덩 전체', how: '속눈썹 바로 위부터 눈썹뼈 아래까지예요.', zones: ['lids'] }],
+        moves: ['lidOut'],
+        zoom: 'eyes',
+        link: EYE,
+      },
+      {
+        id: 'shadow-point',
+        name: '섀도 포인트',
+        say: '진한 색은 베이스보다 좁게 발라요. 경계는 손끝이나 브러시로 살살 풀어 줘요.',
+        areas: [
+          { name: '쌍꺼풀 부근', how: '속눈썹 위로 좁게 발라요. 쌍꺼풀이 없으면 눈을 떴을 때 살짝 보이는 만큼만 발라요.', zones: ['crease'] },
+          { name: '눈꼬리 쪽 3분의 1', how: '가장 진하게 바르는 곳이에요.', zones: ['outerThird'] },
+        ],
+        moves: ['creaseOut'],
+        zoom: 'eyes',
+        link: EYE,
+      },
+      {
+        id: 'triangle',
+        name: '삼각존',
+        say: '눈꼬리 아래 작은 삼각형을 채워요. 눈꼬리 쪽에서 시작해 안쪽으로 갈수록 연하게 풀어요.',
+        areas: [{ name: '삼각존', how: '눈꼬리와 아래 속눈썹 바깥쪽 사이예요. 점막 안쪽에는 바르지 않아요.', zones: ['triangle'] }],
+        moves: ['triangleIn'],
+        zoom: 'eyes',
+        link: EYE,
+      },
+      {
+        id: 'highlight',
+        name: '눈 하이라이트',
+        say: '밝은 색을 두 곳에 조금씩 올려요. 눈에 들어가지 않게 점막 바깥쪽에만 발라요.',
+        areas: [
+          { name: '눈 앞머리', how: '눈 안쪽 모서리를 감싸듯 콕 찍어요.', zones: ['innerCorner'] },
+          { name: '애교살', how: '아래 속눈썹 바로 밑을 가늘게 발라요.', zones: ['underEye'] },
+        ],
+        moves: ['underOut'],
+        zoom: 'eyes',
+        link: EYE,
+      },
+      {
+        id: 'liner',
+        name: '아이라인',
+        say: '점막 안쪽이 아니라 속눈썹 바깥쪽에 그려요. 한 번에 긋지 말고 짧게 나눠 이어요.',
+        areas: [
+          { name: '속눈썹 라인', how: '속눈썹 사이를 메우듯 바짝 붙여 그려요.', zones: ['lashLine'] },
+          { name: '꼬리', how: '아래 눈꺼풀 선이 이어지는 방향으로 짧게 빼요.', zones: ['wing'] },
+        ],
+        moves: ['wingOut'],
+        zoom: 'eyes',
+        link: EYE,
+      },
+      {
+        id: 'mascara',
+        name: '마스카라',
+        say: '속눈썹 뿌리에서 끝 방향으로 쓸어 올려요. 뿌리에서 잠깐 멈췄다가 화살표 방향으로 빼요.',
+        areas: [{ name: '위 속눈썹 뿌리', how: '이 선에서 시작해요.', zones: ['lashLine'] }],
+        moves: ['lashes'],
+        zoom: 'eyes',
+        link: EYE,
       },
       {
         id: 'lip',
-        name: '립',
-        say: '입술 안쪽에서 바깥쪽으로 발라요. 안쪽부터 채우고 입술 선 쪽으로 조금씩 펴요.',
-        where: '입술',
-        zones: ['lips'],
-        moves: ['lipOut'],
+        name: '립 라인',
+        say: '내 입술 선을 따라 윤곽을 먼저 그리고 안쪽을 채워요. 가운데에서 입꼬리 쪽으로 그려요.',
+        areas: [
+          { name: '윗입술 선', how: '가운데 산에서 양쪽 입꼬리로 그려요.', zones: ['upperLip'] },
+          { name: '아랫입술 선', how: '아래 가운데에서 양쪽 입꼬리로 그려요.', zones: ['lowerLip'] },
+          { name: '안쪽', how: '선 안쪽을 채워요.', zones: ['lips'] },
+        ],
+        moves: ['lipLine'],
         zoom: 'lips',
         link: { href: '/c/lip', text: '립 제품 사기 전에 확인하기' },
+        more: { href: '/recommendBySkin', text: '어울리는 색 찾기' },
       },
     ],
   },

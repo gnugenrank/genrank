@@ -64,6 +64,15 @@
 .areas p { margin: 0; }
 .areas b { margin-right: var(--s1); }
 .small { margin: var(--s2) 0 0; font-size: var(--t-note); color: var(--muted); }
+/* 단계가 많은 화장법에서만 보입니다. 옆으로 밀어서 봅니다 */
+.steps { position: relative; margin-bottom: var(--s2); overflow-x: auto; scrollbar-width: none; }
+.steps::-webkit-scrollbar { display: none; }
+.steps ol { display: flex; gap: var(--s1); margin: 0; padding: 2px; list-style: none; }
+.steps button { min-height: 44px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); color: var(--ink); font-size: var(--t-sub); white-space: nowrap; }
+.steps [aria-current] { border-color: var(--ink); background: var(--ink); color: var(--bg); font-weight: 700; }
+.check { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; font-size: var(--t-sub); cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--ink); }
+.links { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; }
 .link { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-sub); text-underline-offset: 3px; }
 /* 화면이 짧은 휴대폰에서도 (이전)과 (다음)은 늘 보입니다 */
 .nav { position: sticky; bottom: 0; display: flex; gap: var(--s2); padding: var(--s1) 0 max(var(--s2), env(safe-area-inset-bottom)); background: var(--bg); }

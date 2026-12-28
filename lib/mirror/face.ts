@@ -107,12 +107,6 @@ export const MOVES = {
   wingOut: path([133, 173, 157, 158, 159, 160, 161, 246, 33, [145, 33, 1.38]], true),
   lipLine: [...path([0, 37, 39, 40, 185, 61], true), ...path([17, 84, 181, 91, 146, 61], true)],
   lashes: [161, 159, 157].flatMap((i) => both([i, 145], ([from, away]): Move => ({ kind: 'lash', from, away }))),
-  lipOut: [
-    { kind: 'path', at: [13, 0], thin: true },
-    { kind: 'path', at: [14, 17], thin: true },
-    ...path([80, 40], true),
-    ...path([88, 91], true),
-  ],
 } satisfies Record<string, Move[]>;
 export type MoveName = keyof typeof MOVES;
 

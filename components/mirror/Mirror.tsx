@@ -3,7 +3,7 @@
  * /mirror. 루틴 고르기 → 카메라 안내 → 거울 보며 단계 따라 하기.
  * 카메라를 쓸 수 없으면 같은 단계를 얼굴 그림 위에 보여 줍니다. 단계는 버튼을 눌러야만 넘어갑니다.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FaceLandmarker } from '@mediapipe/tasks-vision';
 import { Logo } from '@/components/Logo';
 import { PROBLEM, closeStream, isInApp, openCamera, openLandmarker, type Problem } from '@/lib/mirror/camera';
@@ -26,9 +26,11 @@ export function Mirror() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [seen, setSeen] = useState(true);
   const [still, setStill] = useState(false);
+  const [together, setTogether] = useState(false);
 
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const list = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const finder = useRef<FaceLandmarker | null>(null);
@@ -37,6 +39,9 @@ export function Mirror() {
 
   const step = routine.steps[at];
   const last = at === routine.steps.length - 1;
+  // 같은 곳을 크게 보는 앞 단계만 겹쳐 봅니다. 얼굴 전체를 칠하는 베이스까지 얹으면 경계가 안 보입니다.
+  const earlier = useMemo(() => routine.steps.slice(0, at).filter((s) => s.areas && s.zoom === step.zoom), [routine, at, step]);
+  const before = useMemo(() => (together ? earlier.flatMap((s) => s.areas!) : []), [together, earlier]);
   const live = cam === 'loading' || cam === 'on';
 
   const release = useCallback(() => {
@@ -109,6 +114,12 @@ export function Mirror() {
     window.scrollTo(0, 0);
   }, [stage]);
 
+  // 단계 목록에서 지금 단계가 보이게 옆으로만 밉니다
+  useEffect(() => {
+    const now = list.current?.querySelector<HTMLElement>('[aria-current]')?.parentElement;
+    if (now) list.current!.scrollLeft = now.offsetLeft - (list.current!.clientWidth - now.offsetWidth) / 2;
+  }, [stage, at, routine]);
+
   // 얼굴 그림 위의 안내
   useEffect(() => {
     if (stage !== 'guide' || cam !== 'off') return;
@@ -118,12 +129,12 @@ export function Mirror() {
     c.height = DRAWING.height;
     let id = 0;
     const frame = (time: number) => {
-      drawGuide(ctx, drawFace(ctx, step.zoom), { step, time: still ? null : time, px: 2 });
+      drawGuide(ctx, drawFace(ctx, step.zoom), { step, time: still ? null : time, px: 2, before });
       if (!still) id = requestAnimationFrame(frame);
     };
     id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
-  }, [stage, cam, step, still]);
+  }, [stage, cam, step, still, before]);
 
   // 거울 위의 안내. 캔버스는 영상과 픽셀 크기가 같고, 같은 상자 안에서 함께 잘리고 함께 뒤집힙니다.
   useEffect(() => {
@@ -157,11 +168,11 @@ export function Mirror() {
         setSeen(now - lastSeen < LOST_AFTER);
       }
       ctx.clearRect(0, 0, c.width, c.height);
-      if (pts) drawGuide(ctx, pts, { step, time: still ? null : time, px: 2 });
+      if (pts) drawGuide(ctx, pts, { step, time: still ? null : time, px: 2, before });
     };
     id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
-  }, [stage, cam, step, still, stop]);
+  }, [stage, cam, step, still, before, stop]);
 
   const toPick = () => {
     stop();
@@ -221,6 +232,7 @@ export function Mirror() {
             <li>어디로도 보내지 않고 이 기기 안에서만 써요.</li>
             <li>언제든 끌 수 있고, 이 페이지를 나가면 바로 꺼져요.</li>
           </ul>
+          {routine.note && <p className={css.lead}>{routine.note}</p>}
           {isInApp() && (
             <p className={css.note}>
               {PROBLEM.inapp.why} {PROBLEM.inapp.fix}
@@ -265,6 +277,19 @@ export function Mirror() {
                 </button>
               </div>
             )}
+            {routine.note && (
+              <nav className={css.steps} aria-label="단계 목록" ref={list}>
+                <ol>
+                  {routine.steps.map((s, i) => (
+                    <li key={s.id}>
+                      <button type="button" aria-current={i === at ? 'step' : undefined} onClick={() => setAt(i)}>
+                        {i + 1}. {s.name}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            )}
             <div aria-live="polite">
               <div className={css.head}>
                 <h1 ref={title} tabIndex={-1}>
@@ -290,6 +315,12 @@ export function Mirror() {
                   <p className={css.small}>{AREA_NOTE}</p>
                 </>
               )}
+              {earlier.length > 0 && (
+                <label className={css.check}>
+                  <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} />
+                  이전 구역 같이 보기
+                </label>
+              )}
               <ul className={css.legend}>
                 {step.where && (
                   <li>
@@ -305,9 +336,18 @@ export function Mirror() {
                 )}
               </ul>
             </div>
-            <a className={css.link} href={step.link.href}>
-              {step.link.text}
-            </a>
+            {step.link && (
+              <p className={css.links}>
+                {[step.link, step.more].map(
+                  (l) =>
+                    l && (
+                      <a key={l.href} className={css.link} href={l.href}>
+                        {l.text}
+                      </a>
+                    ),
+                )}
+              </p>
+            )}
             <div className={css.nav}>
               <button type="button" className={`btn ${css.press}`} disabled={at === 0} onClick={() => setAt(at - 1)}>
                 이전
