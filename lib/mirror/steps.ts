@@ -1,19 +1,23 @@
 /**
  * /mirror 화면에 나오는 단계 내용. 문구를 고칠 때는 이 파일만 고치면 됩니다.
  * - say: 화면 아래 설명. 두 문장을 넘기지 않습니다. 효과를 약속하거나 피부를 평가하는 말은 쓰지 않습니다.
+ * - areas: 번호를 붙여 경계를 나눠 보여 줄 구역(3개까지). 이것을 쓰면 where와 zones는 비워 둡니다.
  * - zones, check, moves: 얼굴 위에 칠할 곳, 빗금 칠 곳, 화살표. 쓸 수 있는 이름은 ./face.ts에 있습니다.
  */
 import type { MoveName, ZoneName } from './face';
 
+/** how는 화면 아래 번호 옆에 나오는 짧은 설명입니다 */
+export type Area = { name: string; how: string; zones: ZoneName[] };
 export type Step = {
   id: string;
   name: string;
   say: string;
   /** 색칠한 곳의 이름. 색을 못 봐도 알 수 있게 글로도 적습니다 */
-  where: string;
+  where?: string;
   /** 빗금 친 곳의 이름 */
   checkWhere?: string;
-  zones: ZoneName[];
+  zones?: ZoneName[];
+  areas?: Area[];
   check?: ZoneName[];
   moves: MoveName[];
   /** 얼굴 그림으로 볼 때 크게 당겨 보여 줄 곳 */
@@ -22,6 +26,8 @@ export type Step = {
 };
 export type RoutineId = 'care' | 'makeup';
 export type Routine = { id: RoutineId; name: string; steps: Step[] };
+
+export const AREA_NOTE = '색은 구역을 나누는 표시예요. 제품 색이 아니에요.';
 
 export const ROUTINES: Routine[] = [
   {

@@ -9,7 +9,7 @@ import { Logo } from '@/components/Logo';
 import { PROBLEM, closeStream, isInApp, openCamera, openLandmarker, type Problem } from '@/lib/mirror/camera';
 import { DRAWING, drawFace, drawGuide } from '@/lib/mirror/draw';
 import type { Pt } from '@/lib/mirror/face';
-import { ROUTINES, type Routine } from '@/lib/mirror/steps';
+import { AREA_NOTE, ROUTINES, type Routine } from '@/lib/mirror/steps';
 import css from './mirror.module.css';
 
 type Stage = 'pick' | 'intro' | 'guide';
@@ -118,7 +118,7 @@ export function Mirror() {
     c.height = DRAWING.height;
     let id = 0;
     const frame = (time: number) => {
-      drawGuide(ctx, drawFace(ctx, step.zoom), { step, time: still ? null : time });
+      drawGuide(ctx, drawFace(ctx, step.zoom), { step, time: still ? null : time, px: 2 });
       if (!still) id = requestAnimationFrame(frame);
     };
     id = requestAnimationFrame(frame);
@@ -157,7 +157,7 @@ export function Mirror() {
         setSeen(now - lastSeen < LOST_AFTER);
       }
       ctx.clearRect(0, 0, c.width, c.height);
-      if (pts) drawGuide(ctx, pts, { step, time: still ? null : time });
+      if (pts) drawGuide(ctx, pts, { step, time: still ? null : time, px: 2 });
     };
     id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
@@ -242,7 +242,7 @@ export function Mirror() {
           <div className={css.stage}>
             <div className={live ? css.mirror : css.drawing}>
               <video ref={video} playsInline muted hidden={!live} aria-label="좌우가 바뀐 거울 화면" />
-              <canvas ref={canvas} className={step.zoom && css.close} hidden={cam === 'asking'} role="img" aria-label={`${step.name} 안내 그림. 색칠한 곳: ${step.where}`} />
+              <canvas ref={canvas} className={step.zoom && css.close} hidden={cam === 'asking'} role="img" aria-label={`${step.name} 안내 그림. ${step.areas ? `번호 순서대로 ${step.areas.map((a) => a.name).join(', ')}` : `색칠한 곳: ${step.where}`}`} />
             </div>
             <p className={css.status} role="status">
               {status && <span>{status}</span>}
@@ -276,11 +276,27 @@ export function Mirror() {
                 </p>
               </div>
               <p className={css.say}>{step.say}</p>
+              {step.areas && (
+                <>
+                  <ol className={css.areas}>
+                    {step.areas.map((a) => (
+                      <li key={a.name}>
+                        <p>
+                          <b>{a.name}</b> {a.how}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className={css.small}>{AREA_NOTE}</p>
+                </>
+              )}
               <ul className={css.legend}>
-                <li>
-                  <i className={css.fill} aria-hidden />
-                  색칠한 곳: {step.where}
-                </li>
+                {step.where && (
+                  <li>
+                    <i className={css.fill} aria-hidden />
+                    색칠한 곳: {step.where}
+                  </li>
+                )}
                 {step.checkWhere && (
                   <li>
                     <i className={css.hatch} aria-hidden />
