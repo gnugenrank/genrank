@@ -1,0 +1,6 @@
+{
+  "_doc": "GNM v4.0의 기본 얼굴과 몸에서 잰 넓이(cm2). scripts/face/build_face.py가 만듭니다. faceCm2는 얼굴에서 눈 주위와 입술을 뺀 넓이입니다.",
+  "model": "GNM v4.0",
+  "faceCm2": 349,
+  "bodyCm2": 17914
+}
