@@ -55,15 +55,6 @@
 .legend i { width: 14px; height: 14px; border: 1px solid var(--muted); border-radius: 3px; }
 .fill { background: color-mix(in srgb, #b3324f 45%, #fff); }
 .hatch { background: repeating-linear-gradient(135deg, #b3324f 0 2px, #fff 2px 5px); }
-.shades { min-width: 0; margin: var(--s2) 0 0; padding: 0; border: 0; }
-.shades legend { padding: 0; font-size: var(--t-note); font-weight: 600; }
-.shades div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s1); }
-.shades label { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: var(--t-sub); cursor: pointer; }
-.shades label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 700; }
-.shades label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.shades input { position: absolute; opacity: 0; pointer-events: none; }
-.shades i { width: 16px; height: 16px; border-radius: 50%; }
-.shades p { margin: var(--s1) 0 0; font-size: var(--t-note); color: var(--muted); }
 .link { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-sub); text-underline-offset: 3px; }
 /* 화면이 짧은 휴대폰에서도 (이전)과 (다음)은 늘 보입니다 */
 .nav { position: sticky; bottom: 0; display: flex; gap: var(--s2); padding: var(--s1) 0 max(var(--s2), env(safe-area-inset-bottom)); background: var(--bg); }

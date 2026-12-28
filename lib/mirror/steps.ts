@@ -5,7 +5,6 @@
  */
 import type { MoveName, ZoneName } from './face';
 
-export type Shade = { name: string; color: string };
 export type Step = {
   id: string;
   name: string;
@@ -17,15 +16,12 @@ export type Step = {
   zones: ZoneName[];
   check?: ZoneName[];
   moves: MoveName[];
-  shades?: Shade[];
   /** 얼굴 그림으로 볼 때 크게 당겨 보여 줄 곳 */
   zoom?: 'eyes' | 'lips';
   link: { href: string; text: string };
 };
 export type RoutineId = 'care' | 'makeup';
 export type Routine = { id: RoutineId; name: string; steps: Step[] };
-
-export const SHADE_NOTE = '색을 얹어 보는 예시예요. 실제 제품의 색이 아니에요.';
 
 export const ROUTINES: Routine[] = [
   {
@@ -102,12 +98,6 @@ export const ROUTINES: Routine[] = [
         zones: ['lids'],
         moves: ['lidOut', 'lashes'],
         zoom: 'eyes',
-        shades: [
-          { name: '베이지', color: '#b98a68' },
-          { name: '분홍', color: '#d0708a' },
-          { name: '갈색', color: '#7a4a35' },
-          { name: '보라', color: '#80578f' },
-        ],
         link: { href: '/c/eye', text: '아이 제품 사기 전에 확인하기' },
       },
       {
@@ -118,12 +108,6 @@ export const ROUTINES: Routine[] = [
         zones: ['lips'],
         moves: ['lipOut'],
         zoom: 'lips',
-        shades: [
-          { name: '분홍', color: '#d4587a' },
-          { name: '주황', color: '#e0623f' },
-          { name: '빨강', color: '#b8202f' },
-          { name: '자두', color: '#7c2448' },
-        ],
         link: { href: '/c/lip', text: '립 제품 사기 전에 확인하기' },
       },
     ],

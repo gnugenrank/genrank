@@ -146,9 +146,9 @@ function move(ctx: Ctx, pts: Pt[], m: Move, go: number, w: number) {
   }
 }
 
-export type Look = { step: Step; shade?: string; /** 움직임을 줄이면 null */ time: number | null };
+export type Look = { step: Step; /** 움직임을 줄이면 null */ time: number | null };
 
-export function drawGuide(ctx: Ctx, pts: Pt[], { step, shade, time }: Look) {
+export function drawGuide(ctx: Ctx, pts: Pt[], { step, time }: Look) {
   const w = faceSize(pts);
   // 끝까지 간 뒤 잠깐 머물고 다시 시작합니다
   const t = time === null ? 1 : Math.min(1, ((time % LOOP) / LOOP) * 1.35);
@@ -157,8 +157,8 @@ export function drawGuide(ctx: Ctx, pts: Pt[], { step, shade, time }: Look) {
   ctx.lineCap = ctx.lineJoin = 'round';
   for (const s of step.zones.flatMap((z): Shape[] => ZONES[z])) {
     const path = shapePath(pts, s, w);
-    ctx.globalAlpha = shade ? 0.5 : 0.3;
-    ctx.fillStyle = shade ?? ZONE;
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = ZONE;
     ctx.fill(path, 'evenodd');
     ctx.globalAlpha = 0.9;
     ctx.strokeStyle = PAPER;

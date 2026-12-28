@@ -9,7 +9,7 @@ import { Logo } from '@/components/Logo';
 import { PROBLEM, closeStream, isInApp, openCamera, openLandmarker, type Problem } from '@/lib/mirror/camera';
 import { DRAWING, drawFace, drawGuide } from '@/lib/mirror/draw';
 import type { Pt } from '@/lib/mirror/face';
-import { ROUTINES, SHADE_NOTE, type Routine } from '@/lib/mirror/steps';
+import { ROUTINES, type Routine } from '@/lib/mirror/steps';
 import css from './mirror.module.css';
 
 type Stage = 'pick' | 'intro' | 'guide';
@@ -22,7 +22,6 @@ export function Mirror() {
   const [stage, setStage] = useState<Stage>('pick');
   const [routine, setRoutine] = useState<Routine>(ROUTINES[0]);
   const [at, setAt] = useState(0);
-  const [shades, setShades] = useState<Record<string, number>>({});
   const [cam, setCam] = useState<Cam>('off');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [seen, setSeen] = useState(true);
@@ -38,8 +37,6 @@ export function Mirror() {
 
   const step = routine.steps[at];
   const last = at === routine.steps.length - 1;
-  const picked = shades[step.id] ?? 0;
-  const shade = step.shades?.[picked].color;
   const live = cam === 'loading' || cam === 'on';
 
   const release = useCallback(() => {
@@ -121,12 +118,12 @@ export function Mirror() {
     c.height = DRAWING.height;
     let id = 0;
     const frame = (time: number) => {
-      drawGuide(ctx, drawFace(ctx, step.zoom), { step, shade, time: still ? null : time });
+      drawGuide(ctx, drawFace(ctx, step.zoom), { step, time: still ? null : time });
       if (!still) id = requestAnimationFrame(frame);
     };
     id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
-  }, [stage, cam, step, shade, still]);
+  }, [stage, cam, step, still]);
 
   // 거울 위의 안내. 캔버스는 영상과 픽셀 크기가 같고, 같은 상자 안에서 함께 잘리고 함께 뒤집힙니다.
   useEffect(() => {
@@ -160,11 +157,11 @@ export function Mirror() {
         setSeen(now - lastSeen < LOST_AFTER);
       }
       ctx.clearRect(0, 0, c.width, c.height);
-      if (pts) drawGuide(ctx, pts, { step, shade, time: still ? null : time });
+      if (pts) drawGuide(ctx, pts, { step, time: still ? null : time });
     };
     id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
-  }, [stage, cam, step, shade, still, stop]);
+  }, [stage, cam, step, still, stop]);
 
   const toPick = () => {
     stop();
@@ -281,7 +278,7 @@ export function Mirror() {
               <p className={css.say}>{step.say}</p>
               <ul className={css.legend}>
                 <li>
-                  <i className={css.fill} style={shade ? { background: shade } : undefined} aria-hidden />
+                  <i className={css.fill} aria-hidden />
                   색칠한 곳: {step.where}
                 </li>
                 {step.checkWhere && (
@@ -292,21 +289,6 @@ export function Mirror() {
                 )}
               </ul>
             </div>
-            {step.shades && (
-              <fieldset className={css.shades}>
-                <legend>미리 볼 색</legend>
-                <div>
-                  {step.shades.map((s, i) => (
-                    <label key={s.name}>
-                      <input type="radio" name={`shade-${step.id}`} checked={i === picked} onChange={() => setShades({ ...shades, [step.id]: i })} />
-                      <i style={{ background: s.color }} aria-hidden />
-                      {s.name}
-                    </label>
-                  ))}
-                </div>
-                <p>{SHADE_NOTE}</p>
-              </fieldset>
-            )}
             <a className={css.link} href={step.link.href}>
               {step.link.text}
             </a>
