@@ -661,7 +661,7 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
               <dl className="tone-tone">
                 <div><dt>내 피부 밝기</dt><dd>{result.tone.depthLabel} · {skinShade(result.tone, result.m.light?.kind === 'paper', mode === 'base' ? anchor : {}).text}</dd></div>
                 <div><dt>톤</dt><dd>{result.tone.undertoneLabel}</dd></div>
-                <div><dt>조명 보정</dt><dd>{result.m.light?.kind === 'paper' ? '흰 종이 기준' : result.m.light ? '자동 (사진의 밝은 곳 기준)' : '하지 못함'}</dd></div>
+                <div><dt>조명 보정</dt><dd>{result.m.light?.kind === 'paper' ? '흰 종이 기준' : result.m.light?.from === 'eyes' ? '자동 (눈 흰자 기준)' : result.m.light ? '자동 (사진의 밝은 곳 기준)' : '하지 못함'}</dd></div>
                 <div><dt>잰 값을 믿을 만한 정도</dt><dd>{CONFIDENCE_LABEL[result.quality.confidence]}</dd></div>
               </dl>
               <div className="tone-swatches" aria-hidden="true">

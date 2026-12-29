@@ -225,3 +225,36 @@ assert.equal(agreement([]), null);
 assert.deepEqual(['민지_창가.jpg', '민지-형광등 2.png', 'A 백열등.jpg', 'IMG1234.jpg'].map(groupOf), ['민지', '민지', 'A', '전체']);
 
 console.log('tone: 통과');
+
+// ---- 눈 흰자로 조명 색 어림 ----
+{
+  const { scleraSpots, scleraWhite, measure: m2, landmarkRegions: lr } = await import('../lib/tone');
+  // 478점: 눈동자 가운데와 가장자리, 눈 양 끝만 의미 있는 자리에 둡니다
+  const pts = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5 }));
+  const set = (i: number, x: number, y: number) => (pts[i] = { x: x / 200, y: y / 200 });
+  set(468, 70, 80); set(469, 76, 80); set(33, 55, 80); set(133, 85, 80);
+  set(473, 130, 80); set(474, 136, 80); set(263, 145, 80); set(362, 115, 80);
+  const spots = scleraSpots(pts, 200, 200);
+  assert.equal(spots.length, 4);
+  assert.ok(spots.every((c) => Math.abs(c.y - 80) < 0.01 && c.r >= 1.2));
+  assert.ok(spots[0].x > 55 && spots[0].x < 64 && spots[1].x > 76 && spots[1].x < 85); // 눈동자와 눈 끝 사이
+  assert.equal(scleraSpots(pts.slice(0, 468), 200, 200).length, 0); // 눈동자 점이 없는 모델
+  set(33, 63, 80); // 눈이 작게 찍혀 틈이 2화소 미만
+  assert.equal(scleraSpots(pts, 200, 200).length, 3);
+
+  const paint = (skin: [number, number, number], white: [number, number, number]) => {
+    const d = new Uint8ClampedArray(200 * 200 * 4);
+    for (let i = 0; i < 200 * 200; i++) d.set([...skin, 255], i * 4);
+    for (const c of spots) for (let y = 70; y < 90; y++) for (let x = Math.floor(c.x - 4); x <= c.x + 4; x++) d.set([...white, 255], (y * 200 + x) * 4);
+    return d;
+  };
+  const skinLin = [0.5, 0.3, 0.22] as [number, number, number];
+  // 전구색 조명 아래의 흰자: 붉고 노랗게 찍혀도 흰자 본래의 기를 빼고 조명 색으로 돌려줍니다
+  const w1 = scleraWhite(paint([190, 150, 130], [235, 215, 170]), 200, 200, spots, skinLin)!;
+  assert.ok(w1 && w1[0] > w1[1] && w1[1] > w1[2]);
+  // 흰자가 피부보다 밝지 않으면(눈꺼풀이 잡힘) 쓰지 않습니다
+  assert.equal(scleraWhite(paint([190, 150, 130], [150, 110, 95]), 200, 200, spots, skinLin), null);
+  assert.equal(scleraWhite(paint([190, 150, 130], [235, 215, 170]), 200, 200, [], skinLin), null);
+  void m2; void lr;
+}
+console.log('tone: 눈 흰자 통과');

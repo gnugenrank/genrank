@@ -65,7 +65,8 @@ export function balanceChroma(color: Lin, white: Lin): Lin {
 }
 
 /** 조명 보정의 기준. paper는 사용자가 누른 흰 종이, auto는 사진에서 어림한 조명 색입니다. */
-export type Light = { kind: 'paper' | 'auto'; white: Lin } | null;
+/** from: 자동 어림의 근거. bright는 얼굴 밖의 밝은 곳, eyes는 눈 흰자 */
+export type Light = { kind: 'paper' | 'auto'; white: Lin; from?: 'bright' | 'eyes' } | null;
 export const correct = (c: Lin, light: Light): Lin =>
   !light ? c : light.kind === 'paper' ? (whiteBalance(c, light.white) ?? c) : balanceChroma(c, light.white);
 
@@ -180,7 +181,7 @@ export const ISSUE_TEXT: Record<Issue, string> = {
   bright: '빛이 너무 세서 하얗게 날아간 곳이 있어요. 빛을 등지지 말고 조금 물러나 주세요.',
   uneven: '얼굴 한쪽만 밝아요. 빛을 정면에서 받도록 돌아서 주세요.',
   cast: '조명 색이 한쪽으로 치우쳐 보여요. 흰 종이로 보정하거나 창가에서 찍어 주세요.',
-  'no-white': '조명 색을 어림할 만한 밝은 곳이 사진에 없어 보정하지 못했어요. 흰 벽 앞에서 찍거나, 흰 종이가 있으면 눌러 주세요.',
+  'no-white': '조명 색을 어림할 만한 밝은 곳이 사진에 없고 눈 흰자도 밝게 찍히지 않아 보정하지 못했어요. 흰 벽 앞에서 찍거나, 흰 종이가 있으면 눌러 주세요.',
   'no-face': '얼굴 위치를 대략 잡았어요. 동그라미가 볼과 이마에, 색이 입술에 놓이지 않았으면 ‘위치 맞추기’로 끌어서 옮겨 주세요.',
 };
 export const CONFIDENCE_LABEL: Record<Confidence, string> = { high: '높음', mid: '보통', low: '낮음' };
@@ -272,6 +273,8 @@ export type Regions = {
   lipPath: [number, number][];
   /** 입술을 좌우로 나누는 세로선의 x */
   midX: number;
+  /** 눈 흰자 자리. 얼굴 메시로 찾았을 때만 있습니다. 조명 색을 어림할 밝은 곳이 없을 때 씁니다. */
+  eyes?: Circle[];
 };
 
 /** MediaPipe 얼굴 메시(478점)에서 쓰는 점 번호 */
@@ -294,7 +297,29 @@ export function landmarkRegions(points: { x: number; y: number }[], w: number, h
     lips: [c(mid(P.lipTop, P.lipInTop), 0.018), c(mid(P.lipBottom, P.lipInBottom), 0.025)],
     lipPath: LIPS_OUTER.map(at),
     midX: (at(P.lipTop)[0] + at(P.lipBottom)[0]) / 2,
+    eyes: scleraSpots(points, w, h),
   };
+}
+
+/** 눈동자 점(468~477)이 있을 때, 눈동자 가장자리와 눈 양 끝 사이의 흰자 자리 네 곳. 눈이 작게 찍혀 틈이 2화소도 안 되면 뺍니다. */
+export function scleraSpots(points: { x: number; y: number }[], w: number, h: number): Circle[] {
+  if (points.length < 478) return [];
+  const at = (i: number): [number, number] => [points[i].x * w, points[i].y * h];
+  const out: Circle[] = [];
+  // [눈동자 가운데, 눈동자 가장자리, 눈 바깥 끝, 눈 안쪽 끝]
+  for (const [center, edge, c1, c2] of [[468, 469, 33, 133], [473, 474, 263, 362]]) {
+    const o = at(center);
+    const iris = Math.hypot(at(edge)[0] - o[0], at(edge)[1] - o[1]);
+    for (const corner of [c1, c2]) {
+      const q = at(corner);
+      const dist = Math.hypot(q[0] - o[0], q[1] - o[1]);
+      const gap = dist - iris;
+      if (!(gap >= 2)) continue;
+      const t = (iris + gap * 0.45) / dist;
+      out.push({ x: o[0] + (q[0] - o[0]) * t, y: o[1] + (q[1] - o[1]) * t, r: Math.max(1.2, gap * 0.3) });
+    }
+  }
+  return out;
 }
 
 /** 얼굴을 찾지 못했을 때 쓰는 안내선. 화면 가운데의 타원에 얼굴을 맞추게 합니다. */
@@ -495,6 +520,27 @@ export function estimateWhite(data: ArrayLike<number>, w: number, h: number, reg
 }
 
 /**
+ * 눈 흰자는 완전한 흰색이 아니라 살짝 붉고 노란 기가 돕니다. 그만큼을 빼고 조명 색으로 봅니다.
+ * 사람마다 다르고 잰 값이 아니라 이 서비스가 정한 참고값입니다.
+ */
+export const SCLERA_TINT: Lin = [1.1, 1, 0.92];
+/**
+ * 얼굴 밖에 밝은 곳이 없을 때 눈 흰자로 조명 색을 어림합니다. 흰자가 피부보다 뚜렷하게 밝게 찍혔을 때만 씁니다.
+ * 눈을 가늘게 떴거나 그림자가 지면 눈꺼풀이나 속눈썹이 잡히므로, 피부보다 밝지 않으면 쓰지 않습니다.
+ */
+export function scleraWhite(data: ArrayLike<number>, w: number, h: number, eyes: Circle[] | undefined, skin: Lin): Lin | null {
+  if (!eyes?.length) return null;
+  const px = eyes.flatMap((c) => pixelsIn(data, w, h, c)).filter((p) => Math.max(...p) < 250).map(rgbToLin);
+  if (px.length < 24) return null;
+  // 핏줄과 속눈썹을 피해 밝은 쪽 절반만 씁니다
+  const top = px.sort((a, b) => luminance(b) - luminance(a)).slice(0, Math.ceil(px.length / 2));
+  const mean = top.reduce<Lin>((s, p) => [s[0] + p[0], s[1] + p[1], s[2] + p[2]], [0, 0, 0]).map((v, i) => v / top.length / SCLERA_TINT[i]) as Lin;
+  if (luminance(mean) < luminance(skin) * 1.15) return null;
+  if (Math.min(...mean) < 0.05 || Math.max(...mean) / Math.min(...mean) > 2.2) return null;
+  return mean;
+}
+
+/**
  * 사진에서 피부와 입술 색을 잽니다. 흰 종이(paper)를 주면 그것으로, 없으면 조명 색을 어림해(auto) 보정합니다.
  * 잴 화소가 없으면 null
  */
@@ -504,8 +550,9 @@ export function measure(data: ArrayLike<number>, w: number, h: number, regions: 
   const skinPx = [...l, ...r, ...f];
   const [rawSkin, left, right, rawLip] = [robustMean(skinPx), robustMean(l), robustMean(r), robustMean(regions.lips.flatMap(px), 0.15)];
   if (!rawSkin || !left || !right || !rawLip) return null;
-  const auto = paper ? null : estimateWhite(data, w, h, regions, rawSkin);
-  const light: Light = paper ? { kind: 'paper', white: paper } : auto ? { kind: 'auto', white: auto } : null;
+  const bright = paper ? null : estimateWhite(data, w, h, regions, rawSkin);
+  const eyes = paper || bright ? null : scleraWhite(data, w, h, regions.eyes, rawSkin);
+  const light: Light = paper ? { kind: 'paper', white: paper } : bright ? { kind: 'auto', white: bright, from: 'bright' } : eyes ? { kind: 'auto', white: eyes, from: 'eyes' } : null;
   return { skin: correct(rawSkin, light), lip: correct(rawLip, light), rawSkin, left, right, clipped: clippedRatio(skinPx), light };
 }
 
