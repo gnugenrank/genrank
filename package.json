@@ -11,10 +11,11 @@
     "typecheck": "tsc --noEmit",
     "sync": "tsx scripts/sync.ts",
     "readme": "tsx scripts/readme.ts",
+    "shades": "tsx scripts/shades.ts",
     "sample": "tsx scripts/sample.ts",
     "harness": "node scripts/harness.mjs",
     "check-key": "node scripts/check-no-key.mjs",
-    "test": "tsx tests/recommend.test.ts && tsx tests/features.test.ts && tsx tests/check.test.ts && tsx tests/usage.test.ts && tsx tests/detail.test.ts && tsx tests/traits.test.ts && tsx tests/benefits.test.ts && tsx tests/later.test.ts && tsx tests/stay.test.ts && tsx tests/followed.test.ts && tsx tests/weekly.test.ts && tsx tests/layers.test.ts && tsx tests/face-fit.test.ts && tsx tests/mirrors.test.ts && node --import tsx --import ./app/recommendBySkin/_tests/setup.mjs --test \"app/recommendBySkin/_tests/*.test.mjs\""
+    "test": "tsx tests/recommend.test.ts && tsx tests/features.test.ts && tsx tests/check.test.ts && tsx tests/usage.test.ts && tsx tests/detail.test.ts && tsx tests/traits.test.ts && tsx tests/benefits.test.ts && tsx tests/later.test.ts && tsx tests/stay.test.ts && tsx tests/followed.test.ts && tsx tests/weekly.test.ts && tsx tests/layers.test.ts && tsx tests/face-fit.test.ts && tsx tests/mirrors.test.ts && tsx tests/shade.test.ts && tsx tests/tone.test.ts && tsx tests/shade-extract.test.ts && tsx tests/tone-saved.test.ts && tsx tests/tone-colors.test.ts && node --import tsx --import ./app/recommendBySkin/_tests/setup.mjs --test \"app/recommendBySkin/_tests/*.test.mjs\""
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.35",

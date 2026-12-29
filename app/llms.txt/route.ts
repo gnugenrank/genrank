@@ -33,6 +33,7 @@ export function GET() {
     `- [사기 전에 확인하기](${SITE}/vanity)`,
     `- [AI 말대로 산 크림을 얼굴에 다 바르면 몇 mm인지 보기](${SITE}/layers)`,
     `- [AI가 꼽은 립, 베이스, 아이를 얼굴에 입혀 보기](${SITE}/recommendBySkin)`,
+    `- [내 사진으로 피부 호수를 재고 가진 립 색과 살 색이 겹치는지 보기](${SITE}/tone)`,
     ...CATEGORIES.map((c) => `- [${c.label}](${SITE}/c/${c.id})`),
     '',
     '## AI에게 물은 질문과 답',

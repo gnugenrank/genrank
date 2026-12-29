@@ -18,6 +18,7 @@ import { Changed } from './Changed';
 import { Finding } from './Finding';
 import { Followed } from './Followed';
 import { Mirrors } from './Mirrors';
+import { FaceLinks } from '../face/FaceLinks';
 import { Spin3D, SpinCanvasMount } from './Spin3D';
 import { HomeChecker } from '../Checker';
 import { Evidence, QuoteList } from '../Quotes';
@@ -63,6 +64,7 @@ export default function Landing() {
           </section>
 
           <Mirrors cream={{ ...start, category, count }} lip={lipMirror()} weeks={`${shortDate(followed.weeks[0])}~${shortDate(followed.weeks.at(-1)!)} 주 측정`} />
+          <FaceLinks />
           <Changed />
           <Finding start={lead.start.slug} />
 

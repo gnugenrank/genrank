@@ -1,0 +1,192 @@
+{
+  "_doc": "립과 베이스 제품의 호수. 출처에서 확인한 것만 넣습니다. 키는 catalog.json의 제품 id. 형식: { listedAs, source, url, checkedAt: 'YYYY-MM-DD', auto?, shades: [{ code, name, hex? }] }. hex(대표 색 '#RRGGBB')는 확인했을 때만 넣습니다. auto: true는 npm run shades가 판매글 상품명에서 읽은 것이고, 직접 확인해 넣은 항목(auto 없음)은 덮어쓰지 않습니다.",
+  "products": {
+    "3610bcb7-5c93-4e58-aa5a-dcc7f66acc23": {
+      "listedAs": "[헤라] New 블랙 쿠션 파운데이션 리필 15g 7종",
+      "note": "판매처의 옵션 목록에서 호수 이름만 확인했어요. 색상값은 확인하지 못했어요.",
+      "source": "컬리 상품 페이지",
+      "url": "https://www.kurly.com/goods/1000469931",
+      "checkedAt": "2026-12-27",
+      "shades": [
+        {
+          "code": "13N1",
+          "name": ""
+        },
+        {
+          "code": "17C1",
+          "name": ""
+        },
+        {
+          "code": "17N1",
+          "name": ""
+        },
+        {
+          "code": "21C1",
+          "name": ""
+        },
+        {
+          "code": "21N1",
+          "name": ""
+        },
+        {
+          "code": "23C1",
+          "name": ""
+        },
+        {
+          "code": "23N1",
+          "name": ""
+        }
+      ]
+    },
+    "66953c4f-27ea-4840-86eb-4acfa3728a90": {
+      "listedAs": "[헤라] 리플렉션 스킨 글로우 쿠션 파운데이션 리필",
+      "note": "판매처의 옵션 목록에서 호수 이름만 확인했어요. 00N1은 호수 눈금 밖이라 밝기를 읽지 않아요.",
+      "source": "컬리 상품 페이지",
+      "url": "https://www.kurly.com/goods/1001032123",
+      "checkedAt": "2026-12-27",
+      "shades": [
+        {
+          "code": "00N1",
+          "name": ""
+        },
+        {
+          "code": "17N1",
+          "name": ""
+        },
+        {
+          "code": "21C1",
+          "name": ""
+        },
+        {
+          "code": "21N1",
+          "name": ""
+        },
+        {
+          "code": "23N1",
+          "name": ""
+        }
+      ]
+    },
+    "41bc3f51-4242-4ab4-aa8b-32caaf76f3f6": {
+      "listedAs": "[라네즈] 네오 쿠션 더 글로우 15G",
+      "note": "판매처의 옵션 목록에서 호수 이름만 확인했어요.",
+      "source": "컬리 상품 페이지",
+      "url": "https://www.kurly.com/goods/1002115188",
+      "checkedAt": "2026-12-27",
+      "shades": [
+        {
+          "code": "13C",
+          "name": ""
+        },
+        {
+          "code": "17W",
+          "name": ""
+        },
+        {
+          "code": "17N",
+          "name": ""
+        },
+        {
+          "code": "21C",
+          "name": ""
+        },
+        {
+          "code": "21W",
+          "name": ""
+        },
+        {
+          "code": "23N",
+          "name": ""
+        }
+      ]
+    },
+    "bb607fe1-bfa9-4a8c-89ae-e0a2fc6b2281": {
+      "listedAs": "[달바] 글로우 핏 세럼 커버 쿠션 15g 3종",
+      "note": "호수와 색 설명은 판매처 상품 설명에서 확인했어요.",
+      "source": "컬리 상품 페이지",
+      "url": "https://www.kurly.com/goods/1000577546",
+      "checkedAt": "2026-12-27",
+      "shades": [
+        {
+          "code": "19호",
+          "name": ""
+        },
+        {
+          "code": "21호",
+          "name": "핑크 베이스 아이보리"
+        },
+        {
+          "code": "23호",
+          "name": "옐로우 베이스 미디엄 베이지"
+        }
+      ]
+    },
+    "e0df2fb4-9fad-460a-8397-17d8abc3e23d": {
+      "listedAs": "프로 테일러 비 벨벳 커버 쿠션 SPF34 PA++",
+      "note": "색 이름과 추천 호수는 브랜드 공식 페이지의 컬러 안내에서 확인했어요.",
+      "source": "에스쁘아 공식 사이트",
+      "url": "https://www.espoir.com/ko/shop/shop_prd_view.do?i_sProductcd=125105454",
+      "checkedAt": "2026-12-27",
+      "shades": [
+        {
+          "code": "바닐라",
+          "name": "",
+          "note": "브랜드 안내: 13호, 20호 추천. 호수가 둘이라 밝기를 읽지 않아요."
+        },
+        {
+          "code": "아이보리",
+          "name": "21호 추천"
+        },
+        {
+          "code": "페탈",
+          "name": "22호 추천"
+        },
+        {
+          "code": "베이지",
+          "name": "23호 추천"
+        },
+        {
+          "code": "탠",
+          "name": "25호 추천"
+        }
+      ]
+    },
+    "0b94072f-ee65-4dfd-b241-a8ac1faf5f2a": {
+      "listedAs": "[정샘물] 에센셜 스킨 누더 쿠션 (본품+리필) 7종",
+      "note": "색 이름에 호수가 없어서 밝기를 읽지 못해요. 이름만 확인했어요.",
+      "source": "컬리 상품 페이지",
+      "url": "https://www.kurly.com/goods/5151927",
+      "checkedAt": "2026-12-27",
+      "shades": [
+        {
+          "code": "페어",
+          "name": ""
+        },
+        {
+          "code": "페어로즈",
+          "name": ""
+        },
+        {
+          "code": "페어라이트",
+          "name": ""
+        },
+        {
+          "code": "라이트",
+          "name": ""
+        },
+        {
+          "code": "로즈라이트",
+          "name": ""
+        },
+        {
+          "code": "엔라이트",
+          "name": ""
+        },
+        {
+          "code": "미디엄",
+          "name": ""
+        }
+      ]
+    }
+  }
+}
