@@ -683,6 +683,7 @@ export default function ToneLab({ products: saved, live = [] }: { products: Shad
                   </p>
                 )}
                 <p><a href="/recommendBySkin">AI가 꼽은 립과 베이스를 얼굴에 발라 보기</a></p>
+                <p><a href="/mirror">거울 보며 바르는 법 배우기</a></p>
               </div>
               <dl className="tone-tone">
                 <div><dt>내 피부 밝기</dt><dd>{result.tone.depthLabel} · {skinShade(result.tone, result.m.light?.kind === 'paper', mode === 'base' ? anchor : {}).text}</dd></div>
