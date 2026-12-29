@@ -30,7 +30,8 @@ export function parseSaved(raw: string | null | undefined): SavedSkin | null {
 export function savedSentence(s: SavedSkin): string {
   const [, m, d] = s.at.split('-').map(Number);
   const how = s.basis === 'rough' ? ' 흰 종이 없이 잰 어림값이에요.' : s.basis === 'paper' ? ' 흰 종이로 조명을 맞춰 쟀어요.' : '';
-  return `${m}월 ${d}일에 잰 내 피부는 ${s.text}, ${UNDERTONE_LABEL[s.undertone]} 톤이에요.${how}`;
+  const text = s.text.replace(' (어림값)', '');
+  return `${m}월 ${d}일에 잰 내 피부는 ${text}, ${UNDERTONE_LABEL[s.undertone]} 톤이에요.${how}`;
 }
 
 export function readSaved(): SavedSkin | null {
