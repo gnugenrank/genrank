@@ -11,6 +11,9 @@ import type { Catalog } from '@/lib/types';
 import { MIN_AI } from '@/lib/config';
 import type { TonePicks } from '@/lib/tone-picks';
 import { weekText } from '@/lib/week';
+import { COLOR_NOTE, withSavedColors, type SavedColors } from '@/lib/tone-colors';
+import savedBase from '../recommendBySkin/_lip/cosmetics.json';
+import savedLip from '../recommendBySkin/_lip/last-good.json';
 import '../landing.css';
 import './tone.css';
 
@@ -24,13 +27,17 @@ export const metadata: Metadata = {
   alternates: { canonical: '/tone' },
 };
 
-/** 색상값을 확인한 립과 베이스 제품 */
-const products: ShadeProduct[] = Object.keys(shades.products).flatMap((id) => {
+/** 호수 이름을 확인한 제품 */
+const named: ShadeProduct[] = Object.keys(shades.products).flatMap((id) => {
   const p = catalog.products[id];
   const list = shadesOf(shades, id);
   const e = shades.products[id];
   return p && hasShades(p.category) && list.length ? [{ id, name: p.name, category: p.category as 'lip' | 'base', shades: list, source: e.source, url: e.url, auto: !!e.auto }] : [];
 });
+/** 거기에 /recommendBySkin이 브랜드 페이지에서 받아 둔 호수별 색을 더합니다 */
+const byName = Object.fromEntries(Object.entries(catalog.products).map(([id, p]) => [p.name, { id, category: p.category }]));
+const products: ShadeProduct[] = withSavedColors(named, { ...(savedBase as SavedColors), ...(savedLip as SavedColors) }, byName);
+const colorCount = products.flatMap((p) => p.shades).filter((x) => x.hex).length;
 
 /** 이번 주 립과 베이스 질문에서 AI 2곳 이상이 꼽은 제품 */
 const questions = [...new Set(ALL_QUESTION_SLUGS)]
@@ -70,7 +77,7 @@ export default function TonePage() {
         </ol>
         <p className="tone-note">
           한계: 얼마나 비치는지와 색 차이의 기준은 이 서비스가 정한 참고값이에요. 화면 색 기준이라 실제 발색과 다를 수 있고, 피부 밝기와 호수는 브랜드마다 달라
-          범위로만 알려요. 너무 어둡거나 한쪽만 밝은 사진은 다시 찍으라고 안내해요. 호수는 출처를 확인한 {products.length}개 제품만 넣었고, 색상값이 없는 제품은 색을
+          범위로만 알려요. 너무 어둡거나 한쪽만 밝은 사진은 다시 찍으라고 안내해요. 호수는 출처를 확인한 {products.length}개 제품만 넣었고, 그 가운데 색까지 있는 호수는 {colorCount}개예요. {COLOR_NOTE} 색상값이 없는 제품은 색을
           직접 고르거나 사진에서 집어요. 성분과 사용감은 견주지 않아요.
         </p>
 

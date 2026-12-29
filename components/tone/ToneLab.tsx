@@ -531,6 +531,7 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
         <div className="tone-side">
           {row('own', '가진 색')}
           {row('cand', '살 색')}
+          {colored.length > 0 && <p className="tone-note">제품 색은 브랜드 페이지의 화면 색에서 뽑은 참고색이에요. 실제 발색과 다를 수 있어요.</p>}
           {colored.length === 0 && (
             <p className="tone-note">제품별 색상값은 출처를 확인한 것부터 넣고 있어요. 지금은 색을 직접 고르거나, 제품을 사진에 함께 찍어 집어 주세요.</p>
           )}
