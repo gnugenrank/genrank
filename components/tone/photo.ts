@@ -1,6 +1,6 @@
 /**
  * 사진을 화소로 읽고 얼굴에서 잴 자리를 찾습니다. /tone과 /tone/backtest가 함께 씁니다.
- * 사진은 이 기기 안에서만 다룹니다. 내려받는 것은 얼굴 메시 모델 파일뿐입니다.
+ * 사진은 이 기기 안에서만 다룹니다. 얼굴 메시 모델도 이 사이트에 있는 파일(public/mediapipe)을 받아서 밖으로 나가는 요청이 없습니다.
  */
 import { findSkinOval, guideOval, guideRegions, landmarkRegions, ovalRegions, withFoundLips, type Regions } from '@/lib/tone';
 
@@ -15,11 +15,6 @@ export type Found = {
 
 export const MAX_SIDE = 720;
 const MODEL_TIMEOUT_MS = 8_000;
-/** @react-three/drei가 쓰는 것과 같은 버전이라 패키지가 하나만 설치됩니다 */
-const TASKS_VERSION = '0.10.17';
-const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}/wasm`;
-const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
-
 /** 긴 쪽이 MAX_SIDE를 넘지 않게 줄인 크기 */
 export const fit = (w: number, h: number) => {
   const k = Math.min(1, MAX_SIDE / Math.max(w, h));
@@ -31,9 +26,13 @@ let landmarker: Promise<Landmarker> | null = null;
 /** 얼굴 메시 모델. 처음 쓸 때 한 번만 받습니다. 실패하면 다음에 다시 시도합니다. */
 function loadLandmarker(): Promise<Landmarker> {
   landmarker ??= (async () => {
-    const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
-    const files = await FilesetResolver.forVisionTasks(WASM_URL);
-    return FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL_URL }, runningMode: 'IMAGE', numFaces: 1 });
+    // main에 있는 public/mediapipe(0.10.35) 파일을 /layers와 같이 씁니다. 묶지 않는 파일이라 주소로 불러옵니다.
+    const at = '/mediapipe/vision_bundle.mjs';
+    const { FaceLandmarker } = await import(/* turbopackIgnore: true */ /* webpackIgnore: true */ at);
+    return FaceLandmarker.createFromOptions(
+      { wasmLoaderPath: '/mediapipe/vision_wasm_internal.js', wasmBinaryPath: '/mediapipe/vision_wasm_internal.wasm' },
+      { baseOptions: { modelAssetPath: '/mediapipe/face_landmarker.task', delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 1 },
+    );
   })().catch((e) => {
     landmarker = null;
     throw e;
