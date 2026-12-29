@@ -82,3 +82,12 @@
 .tone-keep { display: grid; gap: 6px; margin: 14px 0; font-size: 0.9rem; }
 .tone-keep p { margin: 0; }
 .tone-link { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+
+/* 제품 이름이 긴 선택 상자가 좁은 화면을 옆으로 밀지 않게 합니다 */
+@media (max-width: 859px) { .tone-grid { grid-template-columns: minmax(0, 1fr); } }
+.tone-grid > * { min-width: 0; }
+.tone-row { min-width: 0; }
+.tone-fields { flex: 1 1 0; }
+.tone-fields select, .tone-fit select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.tone-fields label:has(select) { flex: 1 1 100%; }
+.tone-anchor > label, .tone-fit label { min-width: 0; }
