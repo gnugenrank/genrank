@@ -93,6 +93,7 @@ export const ROUTINES: Routine[] = [
         where: '얼굴 전체',
         zones: ['face'],
         moves: ['cheekOut', 'cheekLowOut', 'foreheadOut', 'chinOut'],
+        link: { href: '/tone', text: '내 피부에 맞는 호수 재기' },
       },
       {
         id: 'brow',
