@@ -3,12 +3,14 @@
  * 색 겹침을 내 얼굴에서 확인하는 화면 (/tone).
  * 사진을 찍거나 올리면 피부와 입술 색을 재고, 입술 왼쪽에는 가진 색, 오른쪽에는 살 색을 올려 보여 줍니다.
  *
- * - 사진은 이 기기 안에서만 다루고 저장하거나 보내지 않습니다. 얼굴 위치를 찾는 모델 파일만 내려받습니다.
+ * - 사진은 이 기기 안에서만 다루고 저장하거나 보내지 않습니다. 얼굴 위치를 찾는 모델도 이 사이트의 파일을 씁니다. 잰 호수는 (기억하기)를 눌렀을 때만 이 기기에 남깁니다.
  * - 흰 종이는 없어도 됩니다. 없으면 사진의 밝은 곳으로 조명 색을 어림하고, 있으면 눌러서 더 정확하게 잽니다.
  * - 얼굴 위치를 찾지 못하거나 모델을 받지 못하면 안내선 기준으로 재고, 그렇게 쟀다고 알립니다.
  * - 계산은 모두 lib/tone.ts와 lib/shade.ts에 있습니다. 이 파일은 카메라와 그림만 맡습니다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readSaved, savedSentence, toSaved, writeSaved, type SavedSkin } from '@/lib/tone-saved';
+import { todayLocal } from '@/lib/usage';
 import { compareHex, shadeSentence, type Shade } from '@/lib/shade';
 import { findRegions, fit, readPhoto } from './photo';
 import {
@@ -81,6 +83,10 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
     stream.current = null;
   }, []);
   useEffect(() => stop, [stop]);
+  /** 기억해 둔 내 피부 호수. 다른 페이지(/mirror 베이스 단계 등)가 읽어 씁니다 */
+  const [kept, setKept] = useState<SavedSkin | null>(null);
+  useEffect(() => setKept(readSaved()), []);
+
 
   /* ---------- 사진 받기 ---------- */
 
@@ -632,6 +638,26 @@ export default function ToneLab({ products }: { products: ShadeProduct[] }) {
                   </div>
                 );
               })()}
+              <div className="tone-keep">
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => {
+                    const next = toSaved(skinShade(result.tone, result.m.light?.kind === 'paper', mode === 'base' ? anchor : {}), todayLocal());
+                    setKept(writeSaved(next) ? next : null);
+                    setNotice(readSaved() ? '잰 호수와 톤을 이 기기에 기억했어요. 사진은 남기지 않았어요.' : '이 브라우저에서는 기억해 둘 수 없어요.');
+                  }}
+                >
+                  잰 호수를 이 기기에 기억하기
+                </button>
+                {kept && (
+                  <p>
+                    {savedSentence(kept)}{' '}
+                    <button type="button" className="tone-link" onClick={() => { writeSaved(null); setKept(null); setNotice('기억해 둔 호수를 지웠어요.'); }}>지우기</button>
+                  </p>
+                )}
+                <p><a href="/recommendBySkin">AI가 꼽은 립과 베이스를 얼굴에 발라 보기</a></p>
+              </div>
               <dl className="tone-tone">
                 <div><dt>내 피부 밝기</dt><dd>{result.tone.depthLabel} · {skinShade(result.tone, result.m.light?.kind === 'paper', mode === 'base' ? anchor : {}).text}</dd></div>
                 <div><dt>톤</dt><dd>{result.tone.undertoneLabel}</dd></div>
