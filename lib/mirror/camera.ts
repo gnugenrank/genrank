@@ -25,7 +25,7 @@ export const isInApp = () => /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBA
 export async function openCamera(): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia || typeof WebAssembly === 'undefined') throw isInApp() ? 'inapp' : 'unsupported';
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } });
+    return await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
   } catch (e) {
     const name = e instanceof Error ? e.name : '';
     if (name === 'NotFoundError' || name === 'OverconstrainedError') throw 'none' satisfies Problem;

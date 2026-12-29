@@ -10,7 +10,7 @@ import { PROBLEM, closeStream, isInApp, openCamera, openLandmarker, type Problem
 import { DRAWING, DRAWN, drawFace, drawGuide } from '@/lib/mirror/draw';
 import type { Pt } from '@/lib/mirror/face';
 import { AREA_NOTE, ROUTINES, type Routine } from '@/lib/mirror/steps';
-import { closeView, glide, steady, wholeView, type Side, type View } from '@/lib/mirror/view';
+import { centered, closeView, follow, glide, steady, wholeView, type Side, type View } from '@/lib/mirror/view';
 import css from './mirror.module.css';
 
 type Stage = 'pick' | 'intro' | 'guide';
@@ -26,6 +26,8 @@ export function Mirror() {
   const [cam, setCam] = useState<Cam>('off');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [seen, setSeen] = useState(true);
+  /** 얼굴이 화면 가운데 있으면 맞춤선을 옅게 합니다 */
+  const [mid, setMid] = useState(false);
   const [still, setStill] = useState(false);
   /** 멈춘 장면은 멈춘 영상 그대로라서 따로 저장되는 것이 없습니다 */
   const [frozen, setFrozen] = useState(false);
@@ -41,6 +43,8 @@ export function Mirror() {
   const finder = useRef<FaceLandmarker | null>(null);
   const points = useRef<Pt[] | null>(null);
   const view = useRef<View | null>(null);
+  /** 얼굴을 찾은 바로 그 장면. 크게 볼 때 영상과 표시가 어긋나지 않게 함께 그립니다 */
+  const shot = useRef<HTMLCanvasElement | null>(null);
   /** 켜는 도중에 끄거나 나가면, 늦게 도착한 카메라를 바로 닫기 위한 번호 */
   const turn = useRef(0);
 
@@ -51,6 +55,8 @@ export function Mirror() {
   const before = useMemo(() => (together ? earlier.flatMap((s) => s.areas!) : []), [together, earlier]);
   const zoom = full ? undefined : step.zoom;
   const live = cam === 'loading' || cam === 'on';
+  // 눈이나 입술을 크게 볼 때는 화면이 얼굴을 따라가므로 맞춤선이 필요 없습니다
+  const aim = live && !frozen && (!zoom || !seen || cam === 'loading');
 
   const release = useCallback(() => {
     turn.current++;
@@ -60,6 +66,7 @@ export function Mirror() {
     finder.current = null;
     points.current = null;
     view.current = null;
+    shot.current = null;
     if (video.current) {
       video.current.srcObject = null;
       video.current.removeAttribute('style');
@@ -81,6 +88,7 @@ export function Mirror() {
     setStage('guide');
     setProblem(null);
     setSeen(true);
+    setMid(false);
     setFrozen(false);
     setCam('asking');
     try {
@@ -152,6 +160,7 @@ export function Mirror() {
     let lastSeen = past;
     let settled = false;
     let drawn = '';
+    let goal: View | null = null;
     if (still) view.current = null;
     const frame = (time: number) => {
       id = requestAnimationFrame(frame);
@@ -168,7 +177,10 @@ export function Mirror() {
       if (mirrored && (frozen ? !settled : v.currentTime !== when)) {
         when = v.currentTime;
         try {
-          const [face] = finder.current!.detectForVideo(v, now).faceLandmarks;
+          const s = (shot.current ??= document.createElement('canvas'));
+          if (s.width !== v.videoWidth || s.height !== v.videoHeight) [s.width, s.height] = [v.videoWidth, v.videoHeight];
+          s.getContext('2d')!.drawImage(v, 0, 0);
+          const [face] = finder.current!.detectForVideo(s, now).faceLandmarks;
           const next = face?.map((p): Pt => [p.x * v.videoWidth, p.y * v.videoHeight]) ?? null;
           if (next || !frozen) points.current = next && (frozen ? next : steady(points.current, next));
         } catch {
@@ -183,9 +195,15 @@ export function Mirror() {
       const pts = mirrored ? points.current : DRAWN;
       // 얼굴을 잠깐 놓치면 보던 자리에 머물고, 오래 안 보이면 전체 화면으로 돌아갑니다
       const lost = !pts && now - lastSeen >= LOST_AFTER;
-      const to = zoom && pts ? closeView(size, src, mirrored, pts, zoom, side) : zoom && !lost && view.current ? view.current : wholeView(size, src, mirrored);
+      const whole = wholeView(size, src, mirrored);
+      goal = zoom && pts ? follow(size, src, mirrored, goal, closeView(size, src, mirrored, pts, zoom, side)) : zoom && !lost ? goal : null;
+      const to = goal ?? (zoom && !lost && view.current ? view.current : whole);
       view.current = glide(view.current, to, now - past);
       past = now;
+      if (mirrored) {
+        const [at, face] = [view.current, pts];
+        setMid((was) => !!face && centered(size, at, face, was));
+      }
       const { k, x, y } = view.current;
       if (mirrored) Object.assign(v.style, { width: `${src.w}px`, height: `${src.h}px`, transform: `matrix(${k}, 0, 0, ${k}, ${x}, ${y})` });
 
@@ -193,6 +211,7 @@ export function Mirror() {
       ctx.clearRect(0, 0, w, h);
       ctx.setTransform(k * dpr, 0, 0, k * dpr, x * dpr, y * dpr);
       if (!mirrored) drawFace(ctx);
+      else if (shot.current && (zoom || k > whole.k * 1.02)) ctx.drawImage(shot.current, 0, 0);
       if (pts) drawGuide(ctx, pts, { step, time: still ? null : time, px: 1 / k, mirrored, before });
     };
     id = requestAnimationFrame(frame);
@@ -218,7 +237,7 @@ export function Mirror() {
   };
 
   const status =
-    cam === 'asking' ? '카메라 사용을 허용해 주세요' : cam === 'loading' ? '얼굴을 찾을 준비를 하고 있어요' : cam === 'on' && !seen ? '얼굴을 화면 가운데에 맞춰 주세요' : '';
+    cam === 'asking' ? '카메라 사용을 허용해 주세요' : cam === 'loading' ? '얼굴을 찾을 준비를 하고 있어요' : cam === 'on' && !seen ? '얼굴을 가운데 선에 맞춰 주세요' : '';
 
   return (
     <div className={`app ${css.page} ${stage === 'guide' ? css.guiding : ''}`}>
@@ -288,6 +307,13 @@ export function Mirror() {
               <video ref={video} playsInline muted hidden={!live} aria-label="좌우가 바뀐 거울 화면" />
               <canvas ref={canvas} hidden={cam === 'asking'} role="img" aria-label={`${step.name} 안내 그림. ${step.areas ? `번호 순서대로 ${step.areas.map((a) => a.name).join(', ')}` : `색칠한 곳: ${step.where}`}`} />
             </div>
+            {aim && (
+              <svg className={css.aim} data-mid={mid || undefined} viewBox="0 0 74 100" aria-hidden>
+                {[css.edge, css.core].map((c) => (
+                  <path key={c} className={c} d="M37 1C58 1 73 18 73 43C73 72 55 99 37 99C19 99 1 72 1 43C1 18 16 1 37 1ZM37 1V99M1 43H73" />
+                ))}
+              </svg>
+            )}
             <p className={css.status} role="status">
               {status && <span>{status}</span>}
             </p>
@@ -392,14 +418,9 @@ export function Mirror() {
             </div>
             {step.link && (
               <p className={css.links}>
-                {[step.link, step.more].map(
-                  (l) =>
-                    l && (
-                      <a key={l.href} className={css.link} href={l.href}>
-                        {l.text}
-                      </a>
-                    ),
-                )}
+                <a className={css.link} href={step.link.href}>
+                  {step.link.text}
+                </a>
               </p>
             )}
             <div className={css.nav}>
@@ -416,7 +437,7 @@ export function Mirror() {
                   </button>
                 </>
               ) : (
-                <button type="button" className={`btn primary ${css.press} ${css.next}`} onClick={() => setAt(at + 1)}>
+                <button type="button" className={`btn primary ${css.press}`} onClick={() => setAt(at + 1)}>
                   다음
                 </button>
               )}

@@ -23,17 +23,14 @@ export type Step = {
   moves: MoveName[];
   /** 크게 당겨 보여 줄 곳 */
   zoom?: Zoom;
-  /** 맞는 종류 페이지가 없으면 비워 둡니다 */
+  /** 이 단계에서 이어서 볼 페이지. 없으면 비워 둡니다 */
   link?: Link;
-  more?: Link;
 };
 type Link = { href: string; text: string };
 export type RoutineId = 'care' | 'makeup';
 export type Routine = { id: RoutineId; name: string; /** 시작하기 전에 알릴 말 */ note?: string; steps: Step[] };
 
 export const AREA_NOTE = '색은 구역을 나누는 표시예요. 제품 색이 아니에요.';
-
-const EYE: Link = { href: '/c/eye', text: '아이 제품 사기 전에 확인하기' };
 
 export const ROUTINES: Routine[] = [
   {
@@ -47,7 +44,6 @@ export const ROUTINES: Routine[] = [
         where: '볼, 이마, 코, 턱',
         zones: ['cheeks', 'forehead', 'nose', 'chin'],
         moves: ['circles'],
-        link: { href: '/c/cleansing', text: '클렌징 사기 전에 확인하기' },
       },
       {
         id: 'toner',
@@ -56,7 +52,6 @@ export const ROUTINES: Routine[] = [
         where: '볼, 이마, 턱',
         zones: ['cheeks', 'forehead', 'chin'],
         moves: ['cheekOut', 'foreheadOut', 'chinOut'],
-        link: { href: '/c/toner', text: '토너 사기 전에 확인하기' },
       },
       {
         id: 'serum',
@@ -65,7 +60,6 @@ export const ROUTINES: Routine[] = [
         where: '볼, 이마, 턱',
         zones: ['cheeks', 'forehead', 'chin'],
         moves: ['press'],
-        link: { href: '/c/serum', text: '세럼 사기 전에 확인하기' },
       },
       {
         id: 'cream',
@@ -74,7 +68,6 @@ export const ROUTINES: Routine[] = [
         where: '볼',
         zones: ['cheeks'],
         moves: ['cheekOut', 'cheekHighOut', 'cheekLowOut'],
-        link: { href: '/c/cream', text: '크림 사기 전에 확인하기' },
       },
       {
         id: 'sun',
@@ -85,7 +78,6 @@ export const ROUTINES: Routine[] = [
         zones: ['face'],
         check: ['noseWings', 'hairline', 'jawline'],
         moves: ['cheekOut', 'foreheadOut', 'chinOut'],
-        link: { href: '/c/sun', text: '선크림 사기 전에 확인하기' },
       },
     ],
   },
@@ -101,7 +93,6 @@ export const ROUTINES: Routine[] = [
         where: '얼굴 전체',
         zones: ['face'],
         moves: ['cheekOut', 'cheekLowOut', 'foreheadOut', 'chinOut'],
-        link: { href: '/c/base', text: '베이스 사기 전에 확인하기' },
       },
       {
         id: 'brow',
@@ -122,7 +113,6 @@ export const ROUTINES: Routine[] = [
         areas: [{ name: '눈두덩 전체', how: '속눈썹 바로 위부터 눈썹뼈 아래까지예요.', zones: ['lids'] }],
         moves: ['lidOut'],
         zoom: 'eye',
-        link: EYE,
       },
       {
         id: 'shadow-point',
@@ -134,7 +124,6 @@ export const ROUTINES: Routine[] = [
         ],
         moves: ['creaseOut'],
         zoom: 'eye',
-        link: EYE,
       },
       {
         id: 'triangle',
@@ -143,7 +132,6 @@ export const ROUTINES: Routine[] = [
         areas: [{ name: '삼각존', how: '눈꼬리와 아래 속눈썹 바깥쪽 사이예요. 점막 안쪽에는 바르지 않아요.', zones: ['triangle'] }],
         moves: ['triangleIn'],
         zoom: 'eye',
-        link: EYE,
       },
       {
         id: 'highlight',
@@ -155,7 +143,6 @@ export const ROUTINES: Routine[] = [
         ],
         moves: ['underOut'],
         zoom: 'eye',
-        link: EYE,
       },
       {
         id: 'liner',
@@ -167,7 +154,6 @@ export const ROUTINES: Routine[] = [
         ],
         moves: ['wingOut'],
         zoom: 'eye',
-        link: EYE,
       },
       {
         id: 'mascara',
@@ -176,7 +162,6 @@ export const ROUTINES: Routine[] = [
         areas: [{ name: '위 속눈썹 뿌리', how: '이 선에서 시작해요.', zones: ['lashLine'] }],
         moves: ['lashes'],
         zoom: 'eye',
-        link: EYE,
       },
       {
         id: 'lip',
@@ -189,8 +174,7 @@ export const ROUTINES: Routine[] = [
         ],
         moves: ['lipLine'],
         zoom: 'lips',
-        link: { href: '/c/lip', text: '립 제품 사기 전에 확인하기' },
-        more: { href: '/recommendBySkin', text: '어울리는 색 찾기' },
+        link: { href: '/recommendBySkin', text: '어울리는 색 찾기' },
       },
     ],
   },

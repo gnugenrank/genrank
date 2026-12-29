@@ -28,6 +28,28 @@ export function closeView(box: Size, src: Size, fill: boolean, pts: Pt[], zoom: 
   return { k, x: Math.min(0, Math.max(box.w - src.w * k, at.x)), y: Math.min(0, Math.max(box.h - src.h * k, at.y)) };
 }
 
+/** 크게 볼 때 얼굴의 작은 움직임까지 쫓으면 화면이 출렁입니다. 조금 움직이면 그대로 두고, 많이 벗어난 만큼만 따라갑니다 */
+export function follow(box: Size, src: Size, fill: boolean, old: View | null, to: View): View {
+  if (!old) return to;
+  const k = Math.abs(to.k / old.k - 1) > 0.15 ? to.k : old.k;
+  const room = Math.min(box.w, box.h) * 0.08;
+  const one = (len: number, all: number, was: number, next: number) => {
+    // 화면 한가운데에 오는 그림의 자리끼리 견줍니다
+    const [a, b] = [(len / 2 - was) / old.k, (len / 2 - next) / to.k];
+    const off = (b - a) * k;
+    const at = len / 2 - (a + (off - Math.max(-room, Math.min(room, off))) / k) * k;
+    return fill ? Math.min(0, Math.max(len - all * k, at)) : at;
+  };
+  return { k, x: one(box.w, src.w, old.x, to.x), y: one(box.h, src.h, old.y, to.y) };
+}
+
+/** 얼굴 한가운데가 화면 한가운데에 있는지. 경계에서 깜빡이지 않게, 맞은 뒤에는 조금 더 벗어나야 어긋난 것으로 봅니다 */
+export function centered(box: Size, { k, x, y }: View, pts: Pt[], was: boolean): boolean {
+  const mid = (i: 0 | 1, a: number, b: number) => (pts[a][i] + pts[b][i]) / 2;
+  const off = Math.hypot(mid(0, 234, 454) * k + x - box.w / 2, mid(1, 10, 152) * k + y - box.h / 2);
+  return off < faceSize(pts) * k * (was ? 0.2 : 0.14);
+}
+
 /** ms가 지난 만큼 to 쪽으로 부드럽게 옮깁니다 */
 export function glide(from: View | null, to: View, ms: number): View {
   if (!from) return to;
