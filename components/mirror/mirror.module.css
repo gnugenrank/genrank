@@ -1,0 +1,103 @@
+/* /mirror 전용. 색, 글자 크기, 간격, 모서리는 app/globals.css의 변수를 씁니다. 휴대폰 화면이 먼저입니다. */
+.page { max-width: 760px; }
+.page .top { min-height: 56px; margin-bottom: 0; }
+.page h1:focus { outline: none; }
+.page .press { min-height: 48px; }
+.top .press { min-height: 44px; }
+
+/* ---------- 고르기, 카메라 안내 ---------- */
+.main { padding: var(--s5) 0 var(--s6); }
+.title { margin: 0; font-size: clamp(1.75rem, 6vw, 2.5rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.04em; text-wrap: balance; }
+.lead { margin: var(--s3) 0 0; line-height: 1.65; color: var(--muted); text-wrap: pretty; }
+/* 글이 한 줄이든 두 줄이든 카드 높이는 같습니다 */
+.routines { display: grid; grid-auto-rows: 1fr; gap: var(--s3); margin: var(--s5) 0 0; padding: 0; list-style: none; }
+.routines button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--s1) var(--s3); width: 100%; height: 100%; padding: var(--s4);
+  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); text-align: left;
+  transition: transform 160ms var(--ease-out), border-color 150ms ease;
+}
+.routines button:hover { border-color: var(--ink); }
+.routines button:active { transform: scale(0.98); }
+.routines b { font-size: var(--t-name); letter-spacing: -0.025em; }
+.routines small { grid-area: 1 / 2; align-self: center; font-size: var(--t-note); color: var(--muted); }
+.routines span { grid-column: 1 / -1; font-size: var(--t-sub); color: var(--muted); }
+.promise { margin: var(--s4) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.promise li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.actions { display: grid; gap: var(--s2); margin-top: var(--s5); }
+
+/* ---------- 거울 ---------- */
+.guiding { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: 0; }
+.guide { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.stage { position: relative; flex: 1 1 0; min-height: 300px; border-radius: var(--r-card); overflow: hidden; background: var(--sunk); }
+/* 영상과 캔버스를 한 상자에 겹치고 상자째 뒤집습니다. 얼굴을 찾은 뒤의 자리와 크기는 lib/mirror/view.ts가 정합니다. */
+.mirror, .drawing { position: absolute; inset: 0; }
+.mirror { transform: scaleX(-1); }
+.mirror > *, .drawing > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mirror > video { max-width: none; object-fit: cover; transform-origin: 0 0; }
+/* 얼굴 맞춤선. 위아래 56px는 버튼과 안내 글 자리입니다. 얼굴이 가운데 오면 바를 곳 표시를 가리지 않게 옅어집니다 */
+.aim { position: absolute; inset: 56px 0; width: 100%; height: calc(100% - 112px); fill: none; pointer-events: none; transition: opacity 200ms ease; }
+.aim path { vector-effect: non-scaling-stroke; }
+.aim[data-mid] { opacity: 0.35; }
+.edge { stroke: #161616; stroke-width: 4px; opacity: 0.55; }
+.core { stroke: #fff; stroke-width: 2px; }
+.stage [hidden] { display: none; }
+.status { position: absolute; inset: auto var(--s3) var(--s3); margin: 0; text-align: center; pointer-events: none; }
+.status span { display: inline-block; padding: var(--s2) var(--s3); border-radius: var(--r-ctl); background: var(--ink); color: var(--bg); font-size: var(--t-sub); font-weight: 600; }
+.page .off { position: absolute; top: var(--s2); right: var(--s2); min-height: 44px; }
+.page .hold { position: absolute; top: var(--s2); left: var(--s2); min-height: 44px; }
+
+/* ---------- 단계 ---------- */
+.panel { padding-top: var(--s3); }
+.panel > [aria-live] { padding-bottom: var(--s2); }
+.note { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: 0 0 var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r-ctl); background: var(--sunk); font-size: var(--t-note); line-height: 1.5; }
+.note p { margin: 0; }
+.page .note button { flex: none; min-height: 44px; }
+.main .note { margin: var(--s4) 0 0; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+.head h1 { margin: 0; font-size: var(--t-verdict); font-weight: 700; line-height: 1.2; letter-spacing: -0.035em; }
+.head p { margin: 0; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.say { margin: var(--s1) 0 0; line-height: 1.55; text-wrap: pretty; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin: var(--s2) 0 0; padding: 0; list-style: none; font-size: var(--t-note); color: var(--muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 14px; border: 1px solid var(--muted); border-radius: 3px; }
+.fill { background: color-mix(in srgb, #b3324f 45%, #fff); }
+.hatch { background: repeating-linear-gradient(135deg, #b3324f 0 2px, #fff 2px 5px); }
+/* 번호, 색, 무늬는 lib/mirror/draw.ts의 AREA와 짝입니다 */
+.areas { display: grid; gap: var(--s2); margin: var(--s2) 0 0; padding: 0; list-style: none; counter-reset: area; }
+.areas li { --area: #b3324f; counter-increment: area; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s2); font-size: var(--t-sub); line-height: 1.5; }
+.areas li:nth-child(2) { --area: #1f5fae; }
+.areas li:nth-child(3) { --area: #8a6400; }
+.areas li::before { content: counter(area); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--area); color: #fff; font-size: var(--t-note); font-weight: 700; }
+.areas p { margin: 0; }
+.areas b { margin-right: var(--s1); }
+.small { margin: var(--s2) 0 0; font-size: var(--t-note); color: var(--muted); }
+/* 단계가 많은 화장법에서만 보입니다. 옆으로 밀어서 봅니다 */
+.steps { position: relative; margin-bottom: var(--s2); overflow-x: auto; scrollbar-width: none; }
+.steps::-webkit-scrollbar { display: none; }
+.steps ol { display: flex; gap: var(--s1); margin: 0; padding: 2px; list-style: none; }
+.steps button { min-height: 44px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); color: var(--ink); font-size: var(--t-sub); white-space: nowrap; }
+.steps [aria-current] { border-color: var(--ink); background: var(--ink); color: var(--bg); font-weight: 700; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s1); margin-bottom: var(--s2); }
+.views { flex: 1 1 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 240px; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
+.views button { min-height: 44px; padding: 0 var(--s1); border: 0; white-space: nowrap; background: var(--bg); color: var(--muted); font-size: var(--t-sub); }
+.views button + button { border-left: 1px solid var(--line); }
+.views [aria-pressed='true'] { background: var(--sunk); color: var(--ink); font-weight: 700; }
+.views button:focus-visible { outline-offset: -3px; }
+.check { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; font-size: var(--t-sub); cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--ink); }
+.links { margin: 0; }
+.link { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-sub); text-underline-offset: 3px; }
+/* 화면이 짧은 휴대폰에서도 (이전)과 (다음)은 늘 보입니다 */
+.nav { position: sticky; bottom: 0; display: flex; gap: var(--s2); padding: var(--s1) 0 max(var(--s2), env(safe-area-inset-bottom)); background: var(--bg); }
+/* (이전)은 모든 단계에서 같은 너비이고, 나머지 버튼이 남은 자리를 똑같이 나눕니다 */
+.nav button { flex: 1 1 0; padding-inline: var(--s1); }
+.nav button:first-child { flex: 0 0 22%; }
+
+@media (min-width: 768px) {
+  .actions { grid-template-columns: 1fr 1fr; }
+  .routines { grid-template-columns: 1fr 1fr; }
+  .stage { min-height: 380px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .routines button:active { transform: none; }
+}
