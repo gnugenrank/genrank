@@ -44,3 +44,46 @@ export function withSavedColors(own: ColorProduct[], saved: SavedColors, byName:
   }
   return out;
 }
+
+/* ---------- 8주 동안 AI가 꼽은 제품과, 브랜드 페이지에서 그때그때 받아 오는 색 ---------- */
+
+export type Picked = { id: string; name: string; category: 'lip' | 'base' };
+const SLUG = /^beauty-(lip|base-makeup)-/;
+
+/**
+ * 지난 주들에 AI가 맨 먼저 꼽은 립·베이스 제품 가운데, 색을 받아 올 곳이 등록된(known) 것만 고릅니다.
+ * 이번 주 목록에 없는 제품은 id를 'name:이름'으로 둡니다.
+ */
+export function pickedProducts(runs: { slug: string; first: string[][] }[], known: (name: string) => boolean, idOf: (name: string) => string | undefined): Picked[] {
+  const out = new Map<string, Picked>();
+  for (const run of runs) {
+    const m = SLUG.exec(run.slug);
+    if (!m) continue;
+    for (const name of run.first.flat()) {
+      if (!name || out.has(name) || !known(name)) continue;
+      out.set(name, { id: idOf(name) ?? `name:${name}`, name, category: m[1] === 'lip' ? 'lip' : 'base' });
+    }
+  }
+  return [...out.values()];
+}
+
+/** /recommendBySkin/colors 응답을 제품 하나로 바꿉니다. 쓸 색이 없으면 null */
+export function fromLive(p: Picked, data: unknown): ColorProduct | null {
+  const d = data as { url?: unknown; shades?: unknown } | null;
+  if (!d || typeof d.url !== 'string' || !/^https:\/\//.test(d.url) || !Array.isArray(d.shades)) return null;
+  const shades = (d.shades as { label?: unknown; color?: unknown }[]).flatMap((s) =>
+    s && typeof s.label === 'string' && s.label.length <= 80 && typeof s.color === 'string' && parseHex(s.color) ? [{ ...splitLabel(s.label), hex: s.color.toLowerCase() }] : [],
+  );
+  const seen = new Set<string>();
+  const unique = shades.filter((s) => s.code && !seen.has(s.code) && seen.add(s.code)).slice(0, 40);
+  return unique.length ? { id: p.id, name: p.name, category: p.category, shades: unique, source: host(d.url), url: d.url, auto: true } : null;
+}
+
+/** 받아 온 제품을 목록에 넣습니다. 이미 색이 있는 제품은 그대로 두고, 색이 없던 제품은 번호가 같은 호수에 색을 채웁니다. */
+export function mergeLive(list: ColorProduct[], got: ColorProduct): ColorProduct[] {
+  const mine = list.find((x) => x.id === got.id);
+  if (!mine) return [...list, got];
+  if (mine.shades.some((s) => s.hex)) return list;
+  const filled = mine.shades.map((s) => ({ ...s, hex: got.shades.find((x) => x.code.toUpperCase() === s.code.toUpperCase())?.hex }));
+  return list.map((x) => (x === mine ? { ...mine, shades: filled } : x));
+}
