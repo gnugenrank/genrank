@@ -11,7 +11,9 @@ import type { Catalog } from '@/lib/types';
 import { MIN_AI } from '@/lib/config';
 import type { TonePicks } from '@/lib/tone-picks';
 import { weekText } from '@/lib/week';
-import { COLOR_NOTE, withSavedColors, type SavedColors } from '@/lib/tone-colors';
+import { COLOR_NOTE, pickedProducts, withSavedColors, type SavedColors } from '@/lib/tone-colors';
+import { ProductResolver } from '../recommendBySkin/_lip/sources';
+import followed from '@/data/followed.json';
 import savedBase from '../recommendBySkin/_lip/cosmetics.json';
 import savedLip from '../recommendBySkin/_lip/last-good.json';
 import '../landing.css';
@@ -35,8 +37,17 @@ const named: ShadeProduct[] = Object.keys(shades.products).flatMap((id) => {
   return p && hasShades(p.category) && list.length ? [{ id, name: p.name, category: p.category as 'lip' | 'base', shades: list, source: e.source, url: e.url, auto: !!e.auto }] : [];
 });
 /** 거기에 /recommendBySkin이 브랜드 페이지에서 받아 둔 호수별 색을 더합니다 */
-const byName = Object.fromEntries(Object.entries(catalog.products).map(([id, p]) => [p.name, { id, category: p.category }]));
+const idByName = Object.fromEntries(Object.entries(catalog.products).map(([id, p]) => [p.name, id]));
+/** 지난 주들에 AI가 맨 먼저 꼽은 립·베이스 가운데 /recommendBySkin이 색을 받아 올 수 있는 제품 */
+const resolver = new ProductResolver();
+const picked = pickedProducts((followed as { runs: { slug: string; first: string[][] }[] }).runs, (n) => !!resolver.find(n), (n) => idByName[n]);
+const byName = {
+  ...Object.fromEntries(picked.map((p) => [p.name, { id: p.id, category: p.category }])),
+  ...Object.fromEntries(Object.entries(catalog.products).map(([id, p]) => [p.name, { id, category: p.category }])),
+};
 const products: ShadeProduct[] = withSavedColors(named, { ...(savedBase as SavedColors), ...(savedLip as SavedColors) }, byName);
+/** 저장해 둔 색이 없어, 화면이 열린 뒤 브랜드 페이지에서 받아 올 제품 */
+const live = picked.filter((p) => !products.find((x) => x.id === p.id)?.shades.some((x) => x.hex));
 const colorCount = products.flatMap((p) => p.shades).filter((x) => x.hex).length;
 
 /** 이번 주 립과 베이스 질문에서 AI 2곳 이상이 꼽은 제품 */
@@ -65,7 +76,7 @@ export default function TonePage() {
           기기 안에서만 다루고 저장하거나 보내지 않아요.
         </p>
 
-        <ToneLab products={products} />
+        <ToneLab products={products} live={live} />
 
         <h2>이렇게 재요</h2>
         <ol className="tone-how">

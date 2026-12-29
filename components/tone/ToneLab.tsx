@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readSaved, savedSentence, toSaved, writeSaved, type SavedSkin } from '@/lib/tone-saved';
 import { todayLocal } from '@/lib/usage';
+import { fromLive, mergeLive, type Picked } from '@/lib/tone-colors';
 import { compareHex, shadeSentence, type Shade } from '@/lib/shade';
 import { findRegions, fit, readPhoto } from './photo';
 import {
@@ -35,7 +36,31 @@ const START: Record<Mode, { own: Choice; cand: Choice }> = {
 
 const css = (lin: Lin) => rgbToHex(linToRgb(lin));
 
-export default function ToneLab({ products }: { products: ShadeProduct[] }) {
+export default function ToneLab({ products: saved, live = [] }: { products: ShadeProduct[]; live?: Picked[] }) {
+  /**
+   * 저장해 둔 색이 없는 제품은 /recommendBySkin의 색상 주소(/recommendBySkin/colors)에서 받아 옵니다.
+   * 그 주소가 브랜드 페이지를 읽어 주므로 이 화면은 밖으로 요청하지 않습니다. 못 받으면 그 제품만 목록에서 빠집니다.
+   */
+  const [products, setProducts] = useState(saved);
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      for (const p of live) {
+        try {
+          const res = await fetch(`/recommendBySkin/colors?product=${encodeURIComponent(p.name)}`);
+          if (!res.ok) continue;
+          const got = fromLive(p, await res.json());
+          if (off) return;
+          if (got) setProducts((list) => mergeLive(list, got));
+        } catch {
+          /* 받지 못한 제품은 건너뜁니다 */
+        }
+      }
+    })();
+    return () => {
+      off = true;
+    };
+  }, [live]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement | null>(null);
   const stream = useRef<MediaStream | null>(null);
