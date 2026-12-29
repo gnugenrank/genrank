@@ -39,7 +39,6 @@ export default function Landing() {
             <a href="#finding">이번 주 발견</a>
             <a href="#answers">답하는 방법</a>
             <a href="#shelf">종류별로 보기</a>
-            <a href="/tone">색 겹침</a>
           </nav>
           <a className="l-cta small" href="/vanity">
             화장대 열기
