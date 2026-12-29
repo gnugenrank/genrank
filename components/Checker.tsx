@@ -152,6 +152,7 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
   const [later, setLater] = useLater();
   const [log, setLog] = useChecks();
   const [item, setItem] = useState<Candidate | null>(initial ?? null);
+  const [previous, setPrevious] = useState<(typeof log)[number] | null>(null);
   /** 이 종류를 가지고 있지 않다고 답했는지 */
   const [none, setNone] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -224,6 +225,9 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
   /** answeredBefore: 지난 기록에서 고르면 '없어요'라고 이미 답한 것으로 봅니다. */
   const pick = ({ productId, name, category }: Candidate, answeredBefore = false) => {
     const x = { productId, name, category };
+    setPrevious(answeredBefore
+      ? later.find(entry => entry.productId === productId) ?? log.find(entry => entry.productId === productId) ?? null
+      : null);
     setItem(x);
     setNone(answeredBefore);
     setAdding(false);
@@ -261,6 +265,7 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
   };
   const reset = () => {
     setItem(null);
+    setPrevious(null);
     goal.current = 'search';
   };
   const patch = (id: string, p: Pick<SavedItem, 'openedAt' | 'months'>) => {
@@ -294,10 +299,10 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
                   <li key={entry.productId}>
                     <button onClick={() => pick(entry, true)}>
                       <span>{entry.name}</span>
-                      <b className={now.verdict}>{now.title}</b>
+                      <b className={now.verdict}>최신 판정 · {now.title}</b>
                       <small className={due <= today ? 'changed' : ''}>{dueText(due, today)}</small>
                       <small className={changed ? 'changed' : ''}>
-                        {changed ? '미룰 때와 답이 달라졌어요' : newWeek ? `${weekText}으로 다시 봐도 같은 답이에요` : '미룰 때와 같은 답이에요'}
+                        {changed ? '미룰 때와 답이 달라졌어요 · 이유 보기' : newWeek ? `${weekText}으로 다시 봐도 같은 답이에요` : '미룰 때와 같은 답이에요'}
                       </small>
                     </button>
                   </li>
@@ -351,7 +356,7 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
                   <button onClick={() => pick(entry, true)}>
                     <span>{entry.name}</span>
                     <b className={now.verdict}>{now.title}</b>
-                    {changed ? <small className="changed">지난번과 답이 달라졌어요</small> : newWeek ? <small>새 주 데이터로 다시 봐도 같아요</small> : null}
+                    {changed ? <small className="changed">지난번과 답이 달라졌어요 · 이유 보기</small> : newWeek ? <small>새 주 데이터로 다시 봐도 같아요</small> : null}
                   </button>
                 </li>
               ))}
@@ -362,6 +367,8 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
     );
 
   const label = categoryLabel(item.category);
+  const earlier = previous?.productId === item.productId && result && previous.verdict !== result.verdict ? previous : null;
+  const titles = { use: '있는 것부터 쓰기', buy: '사도 돼요', unsure: '아직 비교할 수 없어요' };
   const together = result?.evidence?.both != null && result.own ? weeklyBoth(result.evidence.slug, item.productId, result.own.productId) : null;
   return (
     <div className="chk" ref={rootRef}>
@@ -465,14 +472,28 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
               {result.title}
             </p>
             <p className="chk-body">{result.body}</p>
+            {earlier && (
+              <p className="chk-timing">
+                {earlier.week.slice(5).replace('-', '월 ')}일 주에 저장한 답은 ‘{titles[earlier.verdict]}’였어요. 위는 현재 화장대와 {weekText} 기준의 답이에요.
+              </p>
+            )}
             {result.timing && <p className="chk-timing">{result.timing}</p>}
-            <Meet item={item} result={result} />
             <div className="chk-next">
               {result.verdict === 'buy' && !isCustom(item.productId) ? (
                 <a className="btn primary" href={shoppingUrl(item.name)} target="_blank" rel="noopener noreferrer">
                   <ShoppingBagOpen size={18} weight="bold" aria-hidden /> 쇼핑 검색으로 가격 보기
                 </a>
-              ) : result.verdict !== 'buy' ? (
+              ) : result.verdict === 'unsure' ? (
+                <button className="btn primary later-open" onClick={() => {
+                  if (adding) rootRef.current?.querySelector<HTMLInputElement>('[data-goal="search"]')?.focus();
+                  else {
+                    goal.current = 'search';
+                    setAdding(true);
+                  }
+                }}>
+                  비교할 제품 고르기
+                </button>
+              ) : result.verdict === 'use' ? (
                 <Postpone
                   key={item.productId}
                   item={item}
@@ -486,6 +507,15 @@ export function Checker({ saved, setSaved, profile, initial, example, exampleIte
                 />
               ) : null}
             </div>
+            {result.verdict === 'unsure' && (
+              <details open={dueOf(item.productId) ? true : undefined}>
+                <summary>지금 비교하기 어렵다면</summary>
+                <Postpone item={item} result={result} today={today} week={catalog.weekStart}
+                  later={dueOf(item.productId)} onSave={postpone} onCancel={() => forget(item.productId)}
+                  onFinish={() => result.own && finish(result.own.productId)} />
+              </details>
+            )}
+            <Meet item={item} result={result} />
             {hasLayers(item.category) ? (
               <a className="chk-door" href={`/layers#mine=${item.category}`}>
                 가진 것에 하나 더 사면 얼굴에 몇 mm인지 보기

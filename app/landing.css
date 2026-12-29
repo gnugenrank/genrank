@@ -224,12 +224,26 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
   .l-nav .l-cta { margin-left: auto; min-height: 44px; }
   .l-nav nav { display: none; }
   .landing .l-nav > .l-cta { margin-left: auto !important; }
-  .l-hero { padding-top: var(--s2); gap: var(--s3); }
-  .l-hero-sub { display: none; }
+  .l-hero { padding-top: 16px; gap: 20px; }
+  .l-hero-title { font-size: clamp(36px, 10.5vw, 48px); line-height: 1.08; }
+  .l-hero-sub { margin-top: 10px; max-width: 24em; font-size: 15px; line-height: 1.55; }
   .fol-shelf { --h: 200px; margin-top: var(--s2); }
   .l-hero .fol { margin-top: var(--s2); }
   .fol-pick { grid-template-columns: minmax(0, 1fr); }
-  .l-check .chk, .l-check .chk-search { gap: var(--s2); }
+  .l-check .chk, .l-check .chk-search { gap: 10px; }
+  .l-check .chk-search input { min-height: 48px; font-size: 16px; }
+  .l-check .chk-verdict { gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+  .l-check .chk-verdict.use { border-color: var(--coat-1); }
+  .l-check .chk-title { font-size: 26px; line-height: 1.25; }
+  .l-check .chk-body { font-size: 15px; line-height: 1.6; }
+  .l-check .chk-next > button { width: 100%; min-height: 48px; }
+  .l-check .chk-verdict { gap: 14px; padding: clamp(14px, 4.6vw, 20px); }
+  .l-check .chk-body { max-width: 34em; text-wrap: pretty; }
+  .l-check .chk-next > .btn, .l-check .chk-next .later-open { min-height: 52px; font-weight: 700; }
+  .l-check .chk-timing { line-height: 1.55; }
+  .l-check .chk-item > div { min-width: 0; overflow-wrap: anywhere; }
+  .l-check .chk-verdict > * { min-width: 0; }
+  .l-check .chk-title { overflow-wrap: anywhere; }
   .evr, .l-stage, .l-example-body { grid-template-columns: minmax(0, 1fr); }
   .evr { gap: var(--s4); margin-top: var(--s4); }
   /* 달라진 답은 옆으로 넘깁니다. 다음 것이 살짝 보여 더 있음을 알립니다 */

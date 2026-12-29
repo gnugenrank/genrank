@@ -455,7 +455,35 @@ await Promise.all([
     check('오류 안내', '종류를 고르면 다음 단계로 이어짐', await p.until("document.querySelector('.chk-item')?.textContent.includes('목록에 없는 선크림')"));
     await p.close();
   }),
-  ...[['/', 390], ['/vanity', 390], ['/c/sun', 390], ['/', 360], ['/', 1440], ['/', 1024], ['/layers', 390], ['/recommendBySkin', 390], ['/recommendBySkin', 1440], ['/vanity', 1440], ['/if/beauty-moisturizer-best-general-3', 390]].map(([path, width]) =>
+  ...[320, 360, 390, 430].map(width => flow(`발색 비교 ${width}px`, async () => {
+    const p = await page('/recommendBySkin', { width, height: 844 });
+    const ready = await p.until("document.querySelector('[data-box] canvas')?.width>300&&!!document.querySelector('[data-finding]:not([hidden])')");
+    check('모바일 발색', `${width}px 기본 얼굴과 데이터 발견 표시`, ready);
+    if (ready) {
+      const order = await p.ev("document.querySelector('[data-box]').getBoundingClientRect().bottom<=document.querySelector('[data-finding]').getBoundingClientRect().top");
+      check('모바일 발색', `${width}px 사진이 발색 발견보다 먼저 표시`, order);
+      await p.tap('두 제품 입어 보기');
+      const pair = await p.until("document.querySelectorAll('[data-lip-comparison]:not([hidden]) strong').length===2&&document.querySelector('[name=pairLink]').value.includes('aShade=')");
+      check('모바일 발색', `${width}px 두 호수 및 공유 링크 표시`, pair);
+      if (pair) {
+        const layout = await p.ev(`(()=>{
+          const photo=document.querySelector('[data-box]').getBoundingClientRect();
+          const pair=document.querySelector('[data-lip-comparison]').getBoundingClientRect();
+          const controls=[...document.querySelectorAll('[data-photo-actions] button')];
+          return {
+            noOverflow:document.documentElement.scrollWidth<=innerWidth,
+            adjacent:pair.top>=photo.bottom&&pair.bottom-photo.top<=innerHeight,
+            targets:controls.every(button=>button.getBoundingClientRect().height>=44)
+          };
+        })()`);
+        check('모바일 발색', `${width}px 사진과 두 호수를 한 화면에서 확인`, layout.adjacent);
+        check('모바일 발색', `${width}px 가로 넘침 없이 주요 버튼 44px 확보`, layout.noOverflow&&layout.targets);
+        await p.shot(`m-lip-pair-${width}`);
+      }
+    }
+    await p.close();
+  })),
+  ...[['/', 390], ['/vanity', 390], ['/c/sun', 390], ['/', 360], ['/', 1440], ['/', 1024], ['/layers', 390], ['/recommendBySkin', 360], ['/recommendBySkin', 390], ['/recommendBySkin', 1440], ['/vanity', 1440], ['/if/beauty-moisturizer-best-general-3', 390]].map(([path, width]) =>
     flow(`${path} ${width}px`, async () => {
       const p = await page(path, { width, height: width < 768 ? 844 : 900 });
       const m = await p.ev(`(()=>{

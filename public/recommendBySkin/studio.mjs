@@ -1,6 +1,6 @@
 import {view} from './view.mjs'
 import {CosmeticLibrary} from './lip-library.mjs'
-import {Comparison,closestPair,deltaE} from './comparison.mjs'
+import {Comparison,closestPair,closestShadePair,deltaE} from './comparison.mjs'
 import {geometry,toneModel} from './models.mjs'
 import {tracedFace, sample, detect, detector, canvas, paint} from './face.mjs'
 import {artwork} from './swatches.mjs'
@@ -52,7 +52,22 @@ function init(root) {
   const render=(i,ai)=>paint(source,face,palette(i,ai),enabled)
   const comparison=new Comparison(left,right,render)
   let other=null
-  const badges=find('[data-box]').querySelectorAll('span')
+  const photo=find('[data-box]')
+  const badges=photo.querySelectorAll('span')
+  function lipSwatch(side,name,shade){
+    const item=document.createElement('div')
+    const color=document.createElement('span')
+    const text=document.createElement('div')
+    const title=document.createElement('strong')
+    const detail=document.createElement('small')
+    color.setAttribute('aria-hidden','true')
+    color.style.backgroundColor=shade?.color??'transparent'
+    title.textContent=name||'립 추천 없음'
+    detail.textContent=side+' · '+(shade?.label??'미적용')
+    text.append(title,detail)
+    item.append(color,text)
+    return item
+  }
   function compareMode(){
     stop()
     if(left.value===model.value)left.value=''
@@ -70,6 +85,9 @@ function init(root) {
     compareMode()
   })
   function describeComparison(selection,products,info){
+    const lipComparison=row('lip-comparison')
+    lipComparison.hidden=!selection||!enabled.lip
+    lipComparison.replaceChildren()
     const box=row('versus')
     box.hidden=!selection
     box.replaceChildren()
@@ -78,6 +96,10 @@ function init(root) {
     find('[data-action=versus]').textContent=selection?'원본 보기':'AI 대결'
     if(!selection)return
     const a=productsAt(selection.index,selection.ai),b=palette(selection.index,selection.ai).info
+    if(enabled.lip)lipComparison.append(
+      lipSwatch('왼쪽',a.lip,b.lip.unavailable?null:b.lip),
+      lipSwatch('오른쪽',products.lip,info.lip.unavailable?null:info.lip)
+    )
     const unavailable=keys.filter(k=>enabled[k]&&(info[k].unavailable||b[k].unavailable))
     if(unavailable.length){
       const note=document.createElement('small')
@@ -114,7 +136,10 @@ function init(root) {
     if(!source)return
     const {width:w,height:h}=source
     const ctx=screen.getContext('2d')
-    const x=w*input('split').value/100
+    const split=Number(input('split').value)
+    const x=w*split/100
+    photo.style.setProperty('--split',split+'%')
+    photo.toggleAttribute('data-splitting',Boolean(result&&!points&&!picking&&split>5&&split<95))
     ctx.drawImage(!points&&!picking&&other&&result?other:source,0,0)
     if(points||picking){
       ctx.fillStyle='#b3324f'
@@ -453,6 +478,88 @@ function init(root) {
     const shade=library.options(lip).find(s=>s.label===from.get('shade'))
     if(shade)overrides['lip:'+lip]=shade
   }
+  const findingRuns=runs.filter(r=>r.slug==='beauty-lip-best-general')
+  const finding=findingRuns.map(r=>{
+    const names=new Set(r.first.map(p=>p[0]).filter(Boolean))
+    const entries=r.first.flatMap(([name],i)=>{
+      const record=saved?.[name]
+      if(!record?.shades.length)return []
+      return [{name,i,shades:record.shades.map(shade=>({...shade,url:record.url}))}]
+    })
+    return {run:r,total:names.size,covered:new Set(entries.map(e=>e.name)).size,pair:closestShadePair(entries)}
+  }).filter(item=>item.pair).sort((a,b)=>b.covered-a.covered||a.pair.distance-b.pair.distance)[0]
+
+  function applyPair(ai,slug,first,second,link){
+    const select=controls.lip.select
+    select.value=slugs.lip=slug
+    model.value=right.value=ai
+    overrides['lip:'+first.name]=first.info
+    overrides['lip:'+second.name]=second.info
+    active='lip'
+    enabled.lip=controls.lip.check.checked=true
+    week=second.i
+    left.value='week:'+first.i
+    input('pairLink').value=link.href
+    row('share-pair').hidden=false
+    compareMode()
+  }
+
+  if(finding){
+    const {run,total,covered,pair:{first,second,distance}}=finding
+    const link=new URL(location.pathname,location.origin)
+    const params=new URLSearchParams({ai:run.ai,q:run.slug})
+    for(const [side,item] of [['a',first],['b',second]]){
+      params.set(side,weeks[item.i])
+      params.set(side+'Name',item.name)
+      params.set(side+'Shade',item.info.label)
+      params.set(side+'RGB',item.info.color)
+    }
+    link.hash=params.toString()
+    row('finding').hidden=false
+    say('finding',run.ai+'가 꼽은 립 '+total+'개 중 '+covered+'개를 비교했어요. 가장 가까운 두 호수의 화면 색차는 '+distance.toFixed(1)+' ΔE예요.')
+    row('finding-swatches').append(
+      lipSwatch(weeks[first.i].slice(5)+' 주',first.name,first.info),
+      lipSwatch(weeks[second.i].slice(5)+' 주',second.name,second.info)
+    )
+    const sources=row('finding-sources')
+    for(const [label,url] of [
+      [weeks[first.i]+' · '+first.info.label,first.info.image||first.info.url],
+      [weeks[second.i]+' · '+second.info.label,second.info.image||second.info.url],
+      ['GenRank 추천 질문',run.url]
+    ]){
+      const a=document.createElement('a')
+      a.textContent=label
+      a.href=url
+      a.target='_blank'
+      a.rel='noreferrer'
+      sources.append(a)
+    }
+    on('tryFinding',()=>{
+      history.replaceState(null,'',link)
+      applyPair(run.ai,run.slug,first,second,link)
+      screen.scrollIntoView({block:'center'})
+    })
+  }
+  if(from.has('a')&&from.has('b')){
+    const selected=findingRuns.find(r=>r.ai===from.get('ai')&&r.slug===from.get('q'))
+    const readSide=side=>{
+      const i=weeks.indexOf(from.get(side))
+      const name=from.get(side+'Name')
+      if(i<0||selected?.first[i]?.[0]!==name)return null
+      const record=saved?.[name]
+      const shade=record?.shades.find(s=>s.label===from.get(side+'Shade')&&s.color===from.get(side+'RGB'))
+      return shade?{name,i,info:{...shade,url:record.url}}:null
+    }
+    const first=readSide('a'),second=readSide('b')
+    if(selected&&first&&second)applyPair(selected.ai,selected.slug,first,second,new URL(location.href))
+    else row('finding').prepend(document.createTextNode('공유 링크의 측정 주 또는 색상 자료가 갱신됐어요. 아래 비교를 열어 보세요.'))
+  }
+  on('copyPair',async()=>{
+    try{
+      await navigator.clipboard.writeText(input('pairLink').value)
+      find('[data-action=copyPair]').textContent='복사했어요'
+    }catch{input('pairLink').select()}
+  })
   function showModel(tone){
     const landmarks=geometry(modelName)
     personalTone=tone
