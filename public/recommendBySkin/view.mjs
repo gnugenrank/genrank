@@ -1,32 +1,44 @@
 export const view = `
 <section data-panel="mirror">
-  <div data-row><button data-action="female">여성 기본</button><button data-action="male">남성 기본</button><button data-action="tone">내 피부색 입히기</button></div>
+  <div data-box="photo">
+    <canvas aria-label="메이크업 전후 비교"></canvas>
+    <span>원본</span><span>한 겹</span>
+  </div>
+  <label data-split>좌우 비교 <input type="range" name="split" value="32" aria-label="왼쪽 화면 비율"></label>
+  <div data-lip-comparison hidden aria-label="사진에 적용한 립 색상"></div>
+  <div data-row data-photo-actions><button data-action="upload">내 사진으로 바꾸기</button><button data-action="female">여성 기본</button><button data-action="male">남성 기본</button></div>
+  <section data-finding hidden aria-label="8주 발색 발견">
+    <strong>추천은 바뀌었는데, 색도 달라졌을까?</strong>
+    <p data-text="finding"></p>
+    <div data-finding-swatches></div>
+    <div data-row><button data-action="tryFinding">두 제품 입어 보기</button></div>
+    <details><summary>측정 주와 발색 출처</summary><div data-finding-sources></div></details>
+  </section>
   <input type="file" name="toneFile" accept="image/*" hidden>
   <div data-compare>
     <select name="left" aria-label="왼쪽 비교 대상"><option value="">원본</option></select>
     <button data-action="versus">AI 대결</button>
     <select name="right" aria-label="오른쪽 추천 AI"></select>
   </div>
-  <div data-box="photo">
-    <canvas aria-label="메이크업 전후 비교"></canvas>
-    <span>원본</span><span>한 겹</span>
-  </div>
-  <label>좌우 비교 <input type="range" name="split" value="32" aria-label="왼쪽 화면 비율"></label>
   <div data-versus hidden></div>
+  <div data-row data-share-pair hidden><label>8주 발견 공유 링크 <input name="pairLink" readonly></label><button data-action="copyPair">복사</button></div>
+  <p role="status"></p>
+  <details data-photo-settings>
+  <summary>촬영과 사진 조정</summary>
   <div data-row>
-    <button data-action="upload">내 사진으로 시작</button>
+    <button data-action="tone">내 피부색 입히기</button>
     <button data-action="camera">촬영</button>
     <button data-action="live">실시간</button>
     <button data-action="reset">초기화</button>
   </div>
   <input type="file" name="file" accept="image/*" hidden>
   <input type="file" name="camera" accept="image/*" capture="user" hidden>
-  <p role="status"></p>
   <small>사진을 끌어다 놓아도 돼요. 얼굴 분석 도구만 내려받고 사진은 이 기기에서 처리해요.</small>
   <div data-row>
     <button data-action="manual">얼굴 위치 지정</button>
     <button data-action="pick">피부색 찍기</button>
   </div>
+  </details>
 </section>
 <section data-panel="controls">
   <div data-row><h2>내 피부 팔레트</h2><input name="skin" aria-label="피부색 직접 보정" type="color"></div>

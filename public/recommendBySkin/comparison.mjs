@@ -41,3 +41,21 @@ export class Comparison {
     return selected?this.makeup(selected.index,selected.ai):null
   }
 }
+
+export function closestShadePair(entries){
+  const products=[...new Map(entries.map(entry=>[entry.name,entry])).values()]
+  let best
+  for(const [i,first] of products.entries()){
+    for(const second of products.slice(i+1)){
+      for(const a of first.shades){
+        for(const b of second.shades){
+          const distance=deltaE(a.color,b.color)
+          if(!best||distance<best.distance){
+            best={first:{...first,info:a},second:{...second,info:b},distance}
+          }
+        }
+      }
+    }
+  }
+  return best
+}

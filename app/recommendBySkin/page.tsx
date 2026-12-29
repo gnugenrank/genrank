@@ -39,7 +39,7 @@ export default function RecommendBySkin() {
       </aside>
       <SpinCanvasMount />
       <h1>AI 말대로 화장했다면?</h1>
-      <p>지난 {followed.weeks.length}주 동안 AI가 고른 화장품을 같은 얼굴에 입혀 보세요. 좌우로 밀면 두 추천을 비교할 수 있어요.</p>
+      <p>AI가 {followed.weeks.length}주 동안 고른 색을 같은 얼굴에 입혀 보세요.</p>
       {createElement('skin-studio', { 'data-history': JSON.stringify({ weeks: followed.weeks, runs,
         saved: {...lips, ...cosmetics}, supported: runs.flatMap(r=>r.first.flat()).filter((name,i,list)=>list.indexOf(name)===i&&resolver.find(name)) }) },
         <p>거울을 준비하고 있어요. 사진은 기기 안에서만 처리해요.</p>)}

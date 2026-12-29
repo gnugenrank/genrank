@@ -54,7 +54,7 @@ export default function Landing() {
                 <br />
                 사도 될까요?
               </h1>
-              <p className="l-hero-sub">같은 질문도 다음 주에 물으면 맨 먼저 나오는 제품이 바뀌곤 해요. 사기 전에, 집에 있는 것과 쓰임이 겹치는지 먼저 확인하세요.</p>
+              <p className="l-hero-sub">살 제품을 고르면, 집에 있는 화장품과 쓰임이 겹치는지 알려드려요.</p>
             </div>
             <section className="l-check" aria-label="사기 전에 확인하기">
               <HomeChecker />
