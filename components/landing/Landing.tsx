@@ -17,7 +17,6 @@ import { Followed } from './Followed';
 import { Spin3D, SpinCanvasMount } from './Spin3D';
 import { HomeChecker } from '../Checker';
 import { Evidence, QuoteList } from '../Quotes';
-import { MirrorEntry } from '../mirror/MirrorEntry';
 
 export default function Landing() {
   const examples = checkSamples();
@@ -36,7 +35,6 @@ export default function Landing() {
             <a href="#answers">답하는 방법</a>
             <a href="#shelf">종류별로 보기</a>
           </nav>
-          <MirrorEntry />
           <a className="l-cta small" href="/vanity">
             화장대 열기
           </a>
