@@ -42,7 +42,7 @@ export function Changed() {
             </p>
             <p className="chg-links">
               {/* 위의 제품 이름은 GenRank.com 제품 페이지로 이어집니다 */}
-              <a href={`#check=${encodeURIComponent(c.itemId)}`}>이 제품 확인하기</a>
+              <a href={`/#check=${encodeURIComponent(c.itemId)}`}>이 제품 확인하기</a>
               <a href={genrankQuestionUrl(c.slug)} target="_blank" rel="noopener">
                 GenRank.com 질문
               </a>

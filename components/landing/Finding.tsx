@@ -1,9 +1,9 @@
 'use client';
 /**
  * 이번 주 발견: 한 질문에 8주 동안 나온 제품 가운데 매주 나온 것은 몇 개인지. 질문을 고르면 수와 제품이 바뀝니다.
- * 위의 'AI 말대로 샀더라면'에서 질문을 바꾸면 여기도 따라 바뀝니다. 첫 모습은 서버에서도 그려 첫 HTML에 들어갑니다.
+ * 첫 모습은 서버에서도 그려 첫 HTML에 들어갑니다.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import rawCatalog from '@/data/catalog.json';
 import { MIN_AI, questionCategory } from '@/lib/config';
 import { genrankEntityUrl, genrankQuestionUrl, GENRANK_SITE } from '@/lib/genrank-links';
@@ -12,18 +12,13 @@ import { shortDate } from '@/lib/later';
 import { shortQ } from '@/lib/recommend';
 import { percent, stay } from '@/lib/stay';
 import type { Catalog } from '@/lib/types';
-import { asked, average, QUESTION_EVENT, weekly } from '@/lib/weekly';
+import { asked, average, weekly } from '@/lib/weekly';
 import { cutoutBackground } from './Cutout';
 
 const catalog = rawCatalog as Catalog;
 
 export function Finding({ start }: { start: string }) {
   const [slug, setSlug] = useState(start);
-  useEffect(() => {
-    const follow = (e: Event) => setSlug((e as CustomEvent<string>).detail);
-    window.addEventListener(QUESTION_EVENT, follow);
-    return () => window.removeEventListener(QUESTION_EVENT, follow);
-  }, []);
   const { total, every } = asked(slug);
   const names = every.flatMap((e) => e.name ?? []);
   const look = cutoutBackground(questionCategory(slug));

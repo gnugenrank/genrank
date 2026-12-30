@@ -48,6 +48,7 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
 .l-hero-copy { grid-area: copy; }
 .l-hero .fol { grid-area: pile; }
 .l-check { grid-area: check; }
+.l-hero-sub a { display: none; color: var(--ink); font-weight: 600; text-underline-offset: 4px; }
 .l-hero-title { margin: 0; font-size: var(--t-title); font-weight: 700; line-height: 1.12; letter-spacing: -0.045em; }
 .l-hero-sub { margin: var(--s4) 0 0; max-width: 27em; font-size: var(--t-body); line-height: 1.65; letter-spacing: -0.01em; color: var(--muted); text-wrap: pretty; }
 
@@ -177,21 +178,6 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
 .l-example-counts p { margin: 0; color: var(--ink); font-size: var(--t-sub); }
 .l-example-counts .chk-asked { font-weight: 600; }
 
-/* ---------- 3D 화장대 ---------- */
-.l-stage { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(28px, 5vw, 88px); }
-.l-hero-frame { position: relative; container-type: inline-size; aspect-ratio: 1; border-radius: var(--r-card); overflow: hidden; background: var(--sunk); }
-.l-hero-frame img { width: 100%; height: 100%; object-fit: cover; }
-/* 스크롤에 맞춰 화장대가 양쪽으로 열립니다 */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .l-hero-frame { animation: l-open linear both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
-  }
-}
-@keyframes l-open { from { clip-path: inset(14% 26% 0 26% round 200px 200px 0 0); } to { clip-path: inset(0 0 0 0 round 12px 12px 12px 12px); } }
-.l-hero-3d { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s var(--ease-out); }
-.l-hero-3d.ready { opacity: 1; }
-.l-hero-3d-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 999px; white-space: nowrap; font-size: var(--t-note); font-weight: 500; color: #2a2430; background: rgb(255 255 255 / 0.88); pointer-events: none; }
-
 /* ---------- 선반 ---------- */
 .l-shelf { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; margin: 44px 0 0; padding: 0; list-style: none; }
 .l-shelf-item { display: grid; color: var(--ink); text-decoration: none; }
@@ -217,13 +203,15 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
 /* ---------- 태블릿과 휴대폰 ---------- */
 @media (max-width: 1023px) {
   .l-shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 28px; }
-  .l-hero { grid-template: 'copy' 'check' 'pile' / minmax(0, 1fr); }
+  .l-hero { grid-template: 'copy' 'pile' 'check' / minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
   .l-nav { position: relative; height: 56px; border: 0; }
   .l-nav .l-cta { margin-left: auto; min-height: 44px; }
   .l-nav nav { display: none; }
   .landing .l-nav > .l-cta { margin-left: auto !important; }
+  /* 미뤄 둔 제품이 있으면, 다시 왔을 때 얼굴보다 그 답이 먼저입니다 */
+  .l-hero:has(.chk-waiting) { grid-template: 'copy' 'check' 'pile' / minmax(0, 1fr); }
   .l-hero { padding-top: 16px; gap: 20px; }
   .l-hero-title { font-size: clamp(36px, 10.5vw, 48px); line-height: 1.08; }
   .l-hero-sub { margin-top: 10px; max-width: 24em; font-size: 15px; line-height: 1.55; }
@@ -244,7 +232,7 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
   .l-check .chk-item > div { min-width: 0; overflow-wrap: anywhere; }
   .l-check .chk-verdict > * { min-width: 0; }
   .l-check .chk-title { overflow-wrap: anywhere; }
-  .evr, .l-stage, .l-example-body { grid-template-columns: minmax(0, 1fr); }
+  .evr, .l-example-body { grid-template-columns: minmax(0, 1fr); }
   .evr { gap: var(--s4); margin-top: var(--s4); }
   /* 달라진 답은 옆으로 넘깁니다. 다음 것이 살짝 보여 더 있음을 알립니다 */
   .chg { display: flex; gap: var(--s4); margin: var(--s4) calc(-1 * var(--l-pad)) 0; padding: 0 var(--l-pad); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--l-pad); }
@@ -268,10 +256,7 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
   .landing *, .landing *::before { animation: none !important; transition-property: color, background-color, border-color, opacity !important; }
 }
 
-/* ---------- 거울 두 개: /layers와 /recommendBySkin으로 들어가는 문 (components/landing/Mirrors.tsx) ---------- */
-.mir-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6) clamp(var(--s5), 6vw, 104px); margin-top: var(--s5); }
-.mir article { display: grid; grid-template-rows: subgrid; grid-row: span 5; gap: var(--s4); justify-items: center; min-width: 0; }
-.mir-door { position: relative; display: block; width: min(100%, 440px); aspect-ratio: 400 / 480; border-bottom: 1px solid var(--ink); }
+/* ---------- 거울 틀과 그 안의 얼굴 (Hold.tsx, Can.tsx) ---------- */
 .mir-glass { position: absolute; inset: 6% 6.4% 0; overflow: hidden; border-radius: 999px 999px 0 0; background: linear-gradient(115deg, var(--glass-b) 32%, var(--glass-c) 32.2% 46%, var(--glass-b) 46.2%); }
 .mir-bust { position: absolute; left: 50%; bottom: 0; width: 104%; max-width: none !important; translate: -50% 0; transition: scale 420ms var(--ease-out); transform-origin: 50% 60%; }
 .mir-face { position: absolute; left: 50%; bottom: -7%; width: 142%; aspect-ratio: 1; translate: -50% 0; transition: scale 420ms var(--ease-out); transform-origin: 50% 62%; }
@@ -283,36 +268,137 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
 .mir-frame .wood { stroke: var(--wine); stroke-width: 28; }
 .mir-frame .brass { stroke: var(--brass); stroke-width: 3; }
 .mir-frame .bulbs { stroke: #c98d97; stroke-width: 13; stroke-linecap: round; stroke-dasharray: 0 10; transition: stroke 240ms var(--ease-out); }
-.mir-door:focus-visible .bulbs { stroke: #fff6e3; }
-@media (hover: hover) and (pointer: fine) {
-  .mir article:hover .bulbs { stroke: #fff6e3; }
-  .mir-door:hover :is(.mir-bust, .mir-face) { scale: 1.05; }
-}
-@media (hover: none) { .mir-frame .bulbs { stroke: #fff6e3; } }
-.mir-say { width: 100%; max-width: 440px; }
-.mir-say h3 { margin: 0; font-size: var(--t-verdict); font-weight: 700; line-height: 1.2; letter-spacing: -0.04em; }
-.mir-say p { margin: var(--s2) 0 0; line-height: 1.65; letter-spacing: -0.015em; text-wrap: pretty; }
-.mir-jars, .mir-shades { display: flex; flex-wrap: wrap; align-items: center; width: 100%; max-width: 440px; }
-.mir-jars button { flex: 1; display: grid; place-items: center; min-width: 40px; min-height: 56px; padding: 0 3px; border: 0; background: none; }
-.mir-jars i { width: 100%; max-width: 56px; max-height: 56px; background-repeat: no-repeat; opacity: 0.22; transition: opacity 160ms var(--ease-out); }
-.mir-jars .on i { opacity: 1; }
-.mir-shades { gap: 0 var(--s3); }
-.mir-shades span { display: flex; }
-.mir-shades button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; }
-.mir-shades button::before { content: ''; width: 26px; height: 26px; border-radius: 50%; background: currentColor; }
-.mir-shades button[aria-pressed='true']::before { outline: 2px solid var(--ink); outline-offset: 3px; }
-.mir button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-ctl); }
-.mir .l-cta { width: 100%; max-width: 440px; }
-.mir-src { width: 100%; max-width: 440px; margin: 0; font-size: var(--t-note); line-height: 1.6; color: var(--muted); }
-.mir-src a { color: var(--ink); text-underline-offset: 3px; }
+.mir-frame[data-lit='true'] .bulbs { stroke: #fff6e3; }
 
 /* 선반 바로 아래에서, 지금 쌓인 것을 얼굴로 이어 보는 문 */
 .fol-door { display: flex; align-items: center; gap: var(--s3); min-height: 56px; margin-top: var(--s3); color: var(--ink); font-size: var(--t-body); line-height: 1.45; letter-spacing: -0.02em; text-decoration: none; }
 .landing .fol-door img { flex: none; width: 48px; height: 56px; object-fit: cover; border: 3px solid var(--wine); border-radius: 999px 999px 4px 4px; background: var(--glass-b); }
 .fol-door b { text-decoration: underline; text-underline-offset: 4px; }
 
+
+/* ---------- "하나만 고르면" (components/landing/Only.tsx): 지난 답은 줄을 긋고 마지막 답만 굵게 ---------- */
+.only-pick { display: block; max-width: 440px; margin-top: var(--s4); }
+.only-pick select { width: 100%; min-height: 44px; padding: 0 var(--s2); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; font-weight: 500; text-overflow: ellipsis; }
+.only-list { margin: var(--s4) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.only-list li { display: grid; grid-template-columns: 7em minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--s1) var(--s4); align-items: baseline; padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.only-list span, .only-list q { font-size: var(--t-sub); line-height: 1.55; color: var(--muted); }
+.only-list :is(b, s) { font-size: var(--t-name); font-weight: 700; line-height: 1.35; letter-spacing: -0.03em; }
+.only-list s { font-weight: 500; color: var(--muted); text-decoration-thickness: 1px; }
+.only-then { margin: var(--s4) 0 0; font-size: var(--t-name); font-weight: 600; line-height: 1.5; letter-spacing: -0.025em; }
+@media (max-width: 767px) { .only-list li { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- 할 수 있는 것 (components/landing/Can.tsx): 거울 하나와 다섯 줄 ---------- */
+.can { display: grid; grid-template: 'title title' auto 'mirror list' 1fr 'src src' auto / minmax(0, 400px) minmax(0, 1fr); align-items: center; gap: var(--s5) clamp(var(--s5), 8vw, 128px); }
+.can > h2 { grid-area: title; }
+.can-mirror { grid-area: mirror; position: relative; aspect-ratio: 400 / 480; border-bottom: 1px solid var(--ink); }
+.can-scene { position: absolute; inset: 0; opacity: 0; transition: opacity 280ms var(--ease-out); }
+.can-scene[data-on='true'] { opacity: 1; }
+.can-mirror .mir-bust { left: 46%; width: 132%; opacity: 0; transition: opacity 200ms linear; }
+.can-mirror .mir-bust:first-child, .can-pile[data-on='true'] .mir-bust { opacity: 1; }
+.can-pile[data-on='true'] .mir-bust { transition-delay: calc(400ms + var(--i) * 180ms); }
+.mir-face[data-near] { transition: transform 640ms var(--ease-in-out); transform-origin: 51% 71%; }
+.mir-face[data-near='true'] { transform: translateY(-14%) scale(1.75); }
+.can-lips svg { opacity: 0; }
+.can-lips svg:last-child { opacity: 1; }
+.can-lips[data-on='true'] svg { animation: can-pass 720ms linear calc(200ms + var(--i) * 460ms) both; }
+.can-lips[data-on='true'] svg:last-child { animation: can-in 260ms linear calc(200ms + var(--i) * 460ms) both; }
+.mir-face .can-how :is(path, circle) { filter: none; opacity: 1; mix-blend-mode: normal; }
+.mir-face .can-how path { fill: none; stroke: #fff; stroke-width: 12; stroke-linecap: round; stroke-dasharray: 1; }
+.can-how circle { fill: #fff; }
+.can-how[data-on='true'] path { animation: can-draw 620ms var(--ease-in-out) calc(240ms + var(--i) * 420ms) both; }
+.can-how[data-on='true'] circle { animation: can-in 160ms linear calc(200ms + var(--i) * 420ms) both; }
+.can-half .new { clip-path: inset(0 0 0 51%); }
+.can-half i { position: absolute; inset: 62% 0 20% 51%; border-left: 1.5px solid #fff; }
+.can-half[data-on='true'] .new { animation: can-wipe 900ms var(--ease-in-out) 420ms both; }
+.can-half[data-on='true'] i { animation: can-line 900ms var(--ease-in-out) 420ms both; }
+.can-vanity img { width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; }
+.can-vanity[data-on='true'] img { animation: can-back 1400ms var(--ease-out) both; }
+@keyframes can-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes can-pass { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+@keyframes can-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes can-wipe { from { clip-path: inset(0 0 0 64%); } }
+@keyframes can-line { from { transform: translateX(26.5%); } }
+@keyframes can-back { from { transform: scale(1.14); } }
+
+.can-list { grid-area: list; margin: 0; padding: 0; list-style: none; }
+.can-list li + li { border-top: 1px solid var(--line); }
+.can-list a { display: grid; gap: var(--s1); padding: var(--s4) 0; color: var(--muted); text-decoration: none; transition: color 200ms ease; }
+.can-list strong { font-size: var(--t-verdict); font-weight: 700; line-height: 1.25; letter-spacing: -0.035em; }
+.can-list a > * { transition: transform 240ms var(--ease-out); }
+.can-list span { font-size: var(--t-body); line-height: 1.55; letter-spacing: -0.01em; }
+.can-list li[data-on='true'] a { color: var(--ink); }
+.can-list li[data-on='true'] a > * { transform: translateX(12px); }
+.can-src { grid-area: src; margin: 0; font-size: var(--t-note); line-height: 1.6; color: var(--muted); }
+.can-src a { color: inherit; text-underline-offset: 3px; }
+
+/* ---------- 이번 주 발견 하나 (components/landing/Brief.tsx) ---------- */
+.brief ol { display: flex; flex-wrap: wrap; gap: var(--s4) clamp(var(--s4), 3vw, var(--s6)); margin: var(--s5) 0 0; padding: 0; list-style: none; }
+.brief li { display: grid; gap: var(--s1); }
+.brief :is(b, s) { position: relative; justify-self: start; font-size: var(--t-verdict); font-weight: 700; line-height: 1.3; letter-spacing: -0.04em; }
+.brief s { color: var(--muted); text-decoration: none; }
+.brief s::after { content: ''; position: absolute; left: -2px; right: -2px; top: 52%; height: 2px; background: currentColor; transform-origin: 0 50%; }
+.brief small { font-size: var(--t-note); color: var(--muted); }
+.brief [data-seen='wait'] li { opacity: 0; }
+.brief [data-seen='wait'] s::after { transform: scaleX(0); }
+.brief [data-seen='seen'] li { animation: rise 320ms var(--ease-out) calc(var(--i) * 260ms) both; }
+.brief [data-seen='seen'] s::after { animation: strike 240ms var(--ease-out) calc(220ms + var(--i) * 260ms) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes strike { from { transform: scaleX(0); } }
+.brief-go { margin: var(--s4) 0 var(--s2); }
+.brief-go a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 600; text-underline-offset: 4px; }
+.landing [data-seen='wait'] > .l-shelf li { opacity: 0; }
+.landing [data-seen='seen'] > .l-shelf li { animation: rise 320ms var(--ease-out) calc(var(--i) * 50ms) both; }
+
+/* 처음 한 번, 버튼이 '누르고 있는 것'임을 채워지다 마는 띠로 알려 줍니다 */
+.hold-go::after { content: ''; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.hold-go[data-fresh='true']::after { animation: hold-hint 1500ms var(--ease-in-out) 1200ms 2; }
+@keyframes hold-hint { 45%, 60% { transform: scaleX(0.16); } }
+
+/* ---------- /found ---------- */
+.found h1 { max-width: var(--l-max); margin: 0 auto; padding: var(--s6) var(--l-pad) 0; font-size: var(--t-name); font-weight: 600; letter-spacing: -0.02em; }
+.found h1 + .l-section { padding-top: var(--s3); }
+
 @media (max-width: 767px) {
-  .mir-pair { display: flex; gap: var(--s4); margin: var(--s4) calc(-1 * var(--l-pad)) 0; padding: 0 var(--l-pad); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--l-pad); }
-  .mir article { flex: 0 0 86%; align-content: start; grid-template-rows: none; gap: var(--s3); scroll-snap-align: start; }
-  .mir-shades { align-content: start; }
+  .can { grid-template: 'title' 'mirror' 'list' 'src' / minmax(0, 1fr); gap: var(--s4); }
+  .can-mirror { width: min(64%, 260px); margin: 0 auto; }
+  .can-list a { padding: var(--s3) 0; }
+  .can-list strong { font-size: var(--t-name); }
+  .can-list span { font-size: var(--t-sub); }
+}
+
+/* ---------- 누르면 쌓이는 얼굴 (components/landing/Hold.tsx) ---------- */
+.hold { display: grid; justify-items: center; }
+.hold > :not(.sr) { width: 100%; }
+.hold .fol-say { align-items: center; }
+.hold > :is(.fol-more, .fol-src) { max-width: 440px; }
+.hold .fol-n { white-space: nowrap; }
+.hold > .hold-mirror { position: relative; width: auto; height: clamp(360px, 40vw, 520px); aspect-ratio: 400 / 480; margin-top: var(--s4); border-bottom: 1px solid var(--ink); }
+.hold .mir-bust { left: 46%; width: 132%; opacity: 0; transition: opacity 200ms linear; }
+.hold .mir-bust[data-on='true'] { opacity: 1; }
+.hold .hold-now { margin-top: var(--s3); min-height: 1.6em; font-size: var(--t-body); text-align: center; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.hold-go { position: relative; overflow: hidden; max-width: 440px; min-height: 60px; margin-top: var(--s2); border: 0; border-radius: var(--r-ctl); background: var(--ink); color: var(--bg) !important; font-weight: 700 !important; font-size: var(--t-name) !important; letter-spacing: -0.02em; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 160ms var(--ease-out); }
+.hold-go[data-held='true'] { transform: scale(0.98); }
+.hold-go[data-done='true'] { min-height: 48px; border: 1px solid var(--line); background: none; color: var(--ink) !important; font-size: var(--t-body) !important; }
+.hold-go[data-done='true'] i { visibility: hidden; }
+.hold-go i { position: absolute; inset: 0; background: var(--accent); transform-origin: 0 50%; transition: scale 360ms linear; }
+.hold-go span { position: relative; z-index: 1; }
+.hold-own { max-width: 440px; margin-top: var(--s2); }
+.hold-own ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin: var(--s3) 0 0; padding: 0; list-style: none; }
+.hold-own li button { display: grid; width: 100%; min-height: 56px; padding: var(--s2) var(--s1); place-content: center; border: 1px solid var(--line); border-radius: 2px; background: var(--surface); font-size: var(--t-note); line-height: 1.35; text-align: center; }
+.hold-own li button[aria-pressed='true'] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.hold-own li b { font-size: var(--t-body); letter-spacing: -0.03em; }
+.hold-in { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--s2); font-weight: 600; text-underline-offset: 4px; }
+@media (max-width: 767px) {
+  .l-hero .hold { margin-top: 0; }
+  .l-hero-sub a { display: inline; white-space: nowrap; }
+  .hold { --t-num: 4.25rem; }
+  /* 제목부터 누르는 버튼까지 한 화면에 들어오게, 거울이 남는 높이를 씁니다 */
+  .hold > .hold-mirror { height: clamp(210px, calc(100svh - 470px), 400px); margin-top: var(--s2); }
+}
+
+/* 주소창까지 보이는 작은 휴대폰: 제목을 한 줄로 줄여 누르는 버튼을 한 화면에 넣습니다 */
+@media (max-width: 767px) and (max-height: 620px) {
+  .l-hero-title { font-size: var(--t-verdict); }
+  .l-hero-title br { display: none; }
+  .hold > .hold-mirror { height: 168px; }
 }

@@ -42,6 +42,7 @@
 
   /* 움직임: 나타나고 사라질 때 --ease-out, 아래 창은 --ease-drawer. 화면 조작은 300ms를 넘기지 않습니다. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* 화장대 가구: 벽은 장미, 서랍장은 와인, 손잡이는 황동 */

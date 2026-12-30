@@ -1,32 +1,26 @@
 /**
- * 첫 화면(/). 무엇을 하는 서비스인지, 어떻게 쓰는지, 이번 주 데이터에서 무엇을 찾았는지를 보여 주고 /vanity로 보냅니다.
+ * 첫 화면(/). 네 구역뿐입니다: 물음과 얼굴, 할 수 있는 것, 이번 주 발견 하나, 종류별 선반.
+ * 원문, 표, 답하는 방법은 /found에 있습니다. 여기에 구역을 더하지 말고 /found에 더하세요.
  * 글과 데이터는 모두 서버에서 그려 첫 HTML에 들어갑니다. 움직임은 ./Motion.tsx, landing.css에 있습니다.
  */
-import { CATEGORIES, CONCERN_LABEL, SKIN_LABEL } from '@/lib/config';
-import { genrankQuestionUrl, GENRANK_SITE } from '@/lib/genrank-links';
+import type { CSSProperties } from 'react';
+import { CATEGORIES } from '@/lib/config';
+import { GENRANK_SITE } from '@/lib/genrank-links';
 import { Logo } from '@/components/Logo';
-import { SAMPLE_PROFILE, checkSamples, demoSaved, questionCount, totalProducts, totalQuestions } from '@/lib/landing';
+import { questionCount } from '@/lib/landing';
 import { weekText } from '@/lib/week';
-import { followed, headline } from '@/lib/followed';
+import { followed } from '@/lib/followed';
 import { shortDate } from '@/lib/later';
 import { lipMirror } from '@/lib/mirrors';
-import { category, count, start } from '@/app/layers/start';
-import type { Catalog } from '@/lib/types';
-import rawCatalog from '@/data/catalog.json';
-import { VanityVisual, LandingMotion } from './Motion';
-import { Changed } from './Changed';
-import { Finding } from './Finding';
-import { Followed } from './Followed';
-import { Mirrors } from './Mirrors';
-import { FaceLinks } from '../face/FaceLinks';
+import { category, start } from '@/app/layers/start';
+import { LandingMotion, Seen } from './Motion';
+import { Brief } from './Brief';
+import { Can } from './Can';
+import { Hold } from './Hold';
 import { Spin3D, SpinCanvasMount } from './Spin3D';
 import { HomeChecker } from '../Checker';
-import { Evidence, QuoteList } from '../Quotes';
 
 export default function Landing() {
-  const examples = checkSamples();
-  const lead = headline(rawCatalog as Catalog);
-
   return (
     <LandingMotion>
       <div className="landing">
@@ -35,10 +29,8 @@ export default function Landing() {
             <Logo />
           </a>
           <nav aria-label="이 페이지">
-            <a href="#mirrors">얼굴에 발라 보기</a>
-            <a href="#changed">달라진 답</a>
-            <a href="#finding">이번 주 발견</a>
-            <a href="#answers">답하는 방법</a>
+            <a href="#can">할 수 있는 것</a>
+            <a href="/found">이번 주 발견</a>
             <a href="#shelf">종류별로 보기</a>
           </nav>
           <a className="l-cta small" href="/vanity">
@@ -55,93 +47,26 @@ export default function Landing() {
                 <br />
                 사도 될까요?
               </h1>
-              <p className="l-hero-sub">살 제품을 고르면, 집에 있는 화장품과 쓰임이 겹치는지 알려드려요.</p>
+              <p className="l-hero-sub">사기 전에, 집에 있는 것과 쓰임이 겹치는지 확인하세요. <a href="#check">살 제품 바로 넣기</a></p>
             </div>
-            <section className="l-check" aria-label="사기 전에 확인하기">
+            <section id="check" className="l-check" aria-label="사기 전에 확인하기">
               <HomeChecker />
             </section>
-            <Followed {...lead} />
+            <Hold {...start} category={category} />
           </section>
 
-          <Mirrors cream={{ ...start, category, count }} lip={lipMirror()} weeks={`${shortDate(followed.weeks[0])}~${shortDate(followed.weeks.at(-1)!)} 주 측정`} />
-          <FaceLinks />
-          <Changed />
-          <Finding start={lead.start.slug} />
-
-          {/* 실제 데이터로 나온 세 가지 답. 모두 접어 둡니다. */}
-          <section id="answers" className="l-section" aria-labelledby="answers-title">
-            <h2 id="answers-title" className="l-h2">
-              셋 중 하나로 답해요
-            </h2>
-            <p className="l-lead">
-              근거가 모자라면 억지로 고르지 않고 비교할 수 없다고 말해요. 성분과 사용감은 비교하지 않아요.
-            </p>
-            <div className="l-answers">
-              {examples.map((x) => (
-                <details key={x.item.productId + x.own.productId} className={`l-example ${x.result.verdict}`} name="answers">
-                  <summary>
-                    <span className="l-example-title">{x.result.title}</span>
-                    <span>
-                      가진 것 <strong>{x.own.name}</strong>, 살 것 <strong>{x.item.name}</strong>
-                    </span>
-                  </summary>
-                  <div className="l-example-body">
-                    <div>
-                      <p>{x.result.body}</p>
-                      {x.result.evidence && (
-                        <div className="l-example-counts">
-                          <Evidence item={x.item.name} result={x.result} />
-                        </div>
-                      )}
-                    </div>
-                    <div>
-                      <QuoteList file={x.quotes} items={x.quoted} folded={false} />
-                      {x.result.evidence && (
-                        <p className="l-example-src">
-                          <a href={`/q/${x.result.evidence.slug}`}>AI 답 모아 보기</a>{' '}
-                          <a href={genrankQuestionUrl(x.result.evidence.slug)} target="_blank" rel="noopener">
-                            GenRank.com 질문
-                          </a>
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </details>
-              ))}
-            </div>
-            <p className="l-note">
-              {weekText}, 출처{' '}
-              <a href={GENRANK_SITE} target="_blank" rel="noopener">
-                GenRank.com
-              </a>
-              . 이 서비스가 직접 계산한 실제 답이에요.
-            </p>
-          </section>
-
-          {/* 3D 화장대 */}
-          <section className="l-section l-stage" aria-labelledby="stage-title">
-            <div>
-              <h2 id="stage-title" className="l-h2">
-                가진 화장품을 올려 두면, 다음엔 바로 비교돼요
-              </h2>
-              <p className="l-lead">가입 없이 이 브라우저에만 저장해요.</p>
-            </div>
-            <VanityVisual saved={demoSaved()} chips={[`${SKIN_LABEL[SAMPLE_PROFILE.skin]} 피부`, `${CONCERN_LABEL[SAMPLE_PROFILE.concern]} 고민`]} />
-          </section>
+          <Can lip={lipMirror()} weeks={`${shortDate(followed.weeks[0])}~${shortDate(followed.weeks.at(-1)!)} 주 측정`} />
+          <Brief />
 
           {/* 종류별 선반 */}
           <section id="shelf" className="l-section" aria-labelledby="shelf-title">
-            <div>
-              <h2 id="shelf-title" className="l-h2">
-                사도 된다면, 종류별로 찾아보세요
-              </h2>
-              <p className="l-lead">
-                GenRank.com이 AI 6곳에 물은 질문 {totalQuestions}개와 분야 순위에서 제품 {totalProducts}개를 모았어요.
-              </p>
-            </div>
+            <h2 id="shelf-title" className="l-h2">
+              사도 된다면, 종류별로
+            </h2>
+            <Seen>
             <ul className="l-shelf">
-              {CATEGORIES.map((c) => (
-                <li key={c.id}>
+              {CATEGORIES.map((c, i) => (
+                <li key={c.id} style={{ '--i': i } as CSSProperties}>
                   <a href={`/c/${c.id}`} className="l-shelf-item" style={{ viewTransitionName: `product-${c.id}` }}>
                     <Spin3D category={c.id} src={`/landing/product-${c.id}.webp`} alt="" width={640} height={800} sizes="140px" />
                     <span className="l-shelf-name">{c.label}</span>
@@ -150,6 +75,7 @@ export default function Landing() {
                 </li>
               ))}
             </ul>
+            </Seen>
           </section>
         </main>
 
@@ -164,7 +90,10 @@ export default function Landing() {
           <p className="l-foot-links">
             <a href="/layers">얼굴에 쌓아 보기</a>
             <a href="/recommendBySkin">화장 입혀 보기</a>
+            <a href="/mirror">바르는 법 배우기</a>
+            <a href="/tone">내 피부 호수 재기</a>
             <a href="/vanity">내 화장대</a>
+            <a href="/found">이번 주 발견</a>
             {CATEGORIES.map((c) => (
               <a key={c.id} href={`/c/${c.id}`}>
                 {c.label}

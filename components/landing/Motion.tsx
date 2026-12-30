@@ -3,11 +3,8 @@
  * 랜딩의 움직이는 부분만 모은 클라이언트 컴포넌트입니다. 나머지는 서버에서 그립니다.
  * '동작 줄이기'를 켠 사용자에게는 모두 멈춘 상태로 보입니다(MotionConfig reducedMotion="user").
  */
-import Image from 'next/image';
 import { MotionConfig } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import Hero3D from './Hero3D';
-import type { SavedItem } from '@/lib/types';
 
 export function LandingMotion({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
@@ -46,22 +43,6 @@ export function Seen({ children, className }: { children: ReactNode; className?:
   return (
     <div ref={ref} className={className} data-seen={phase}>
       {children}
-    </div>
-  );
-}
-
-/** 3D 화장대. 3D가 준비되기 전과 휴대폰에서는 같은 구도의 그림을 보여 줍니다. */
-export function VanityVisual({ saved, chips }: { saved: SavedItem[]; chips: string[] }) {
-  return (
-    <div className="l-hero-frame">
-      <Image
-        src="/landing/hero.webp"
-        alt="벽 앞의 화장대. 거울 조명이 켜져 있고 유리 선반과 트레이에 화장품이 놓여 있어요."
-        width={1200}
-        height={1200}
-        sizes="(max-width: 767px) 92vw, 50vw"
-      />
-      <Hero3D saved={saved} chips={chips} />
     </div>
   );
 }

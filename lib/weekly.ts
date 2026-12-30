@@ -3,8 +3,6 @@ import raw from '@/data/weekly.json';
 import type { Weekly } from './types';
 
 export const weekly = raw as Weekly;
-/** 첫 화면에서 질문을 바꾸면 발견 구역도 같은 질문으로 바뀝니다 */
-export const QUESTION_EVENT = 'hangyeop:question';
 const key = (s: string) => s.toLowerCase().replace(/\s+/g, '');
 
 export const asked = (slug: string) => weekly.questions[slug];

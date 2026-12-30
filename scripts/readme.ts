@@ -13,6 +13,7 @@ import { josa } from '../lib/josa';
 import { shortDate } from '../lib/later';
 import { layers, spanText } from '../lib/layers';
 import { lipMirror } from '../lib/mirrors';
+import { only, thing } from '../lib/only';
 import { shortQ } from '../lib/recommend';
 import { percent, stay } from '../lib/stay';
 import type { Catalog } from '../lib/types';
@@ -32,6 +33,7 @@ const pairs = overlaps(catalog);
 
 const blocks: Record<string, string> = {
   발견: [
+    `- **${only.ai}가 "하나만 고르면"이라던 ${thing(catalog.questions[only.questions[0].slug].text)}, 8주 동안 ${only.questions[0].kinds}개.** ${only.questions[0].picks.map((p) => p.name.split(/\s+/)[0]).join(' → ')} (${shortDate(only.weeks[0])}~${shortDate(only.weeks.at(-1)!)} 주). 이 AI는 답 ${only.answers}편 중 ${only.said}편에서 "하나만 고르면"이라고 했고, 다른 AI ${only.others.ais}곳은 ${only.others.answers}편 중 ${only.others.said}편입니다([\`Only.tsx\`](components/landing/Only.tsx), 세는 규칙 [\`scripts/only.ts\`](scripts/only.ts)).`,
     `- **AI 말대로 산 ${categoryLabel(category)} ${count}${unitOf(category)}, 얼굴에 다 바르면 ${thick}.** ${start.ai}가 '${ask(start.slug)}'에 맨 먼저 꼽은 제품을 8주 동안 매번 샀을 때입니다. ${category === 'cream' ? '많이 바르는 사람도 다 쓰는 데' : '하루 한 번 얼굴에만 바르면'} ${spanText(layers(category, count).days)} 걸립니다([\`/layers\`](app/layers/page.tsx)).`,
     ...(lip ? [`- **8주 동안 맨 먼저 꼽힌 립은 ${lip.picks.length}개, 고를 색은 ${lip.colors}가지.** ${lip.ai}가 '${ask(lip.slug)}'에 꼽은 것 가운데 색을 확인한 립입니다. 색마다 얼굴에 입혀 봅니다([\`/recommendBySkin\`](app/recommendBySkin/page.tsx)).`] : []),
     `- **한 질문에 8주 동안 나온 화장품은 평균 ${average.total}개, 매주 나온 건 ${average.every}개입니다.** '${ask(lead.slug)}'은 ${asked(lead.slug).total}개 중 ${asked(lead.slug).every.length}개이고, ${lead.ai} 말대로 샀다면 ${categoryLabel(kind)}${josa(categoryLabel(kind), '이', '가')} ${pile}${unitOf(kind)} 쌓입니다.`,
