@@ -15,7 +15,7 @@ import { shortDate } from '@/lib/later';
 import { hasLayers, layers, mmText } from '@/lib/layers';
 import { studioUrl } from '@/lib/studio-url';
 import { shortQ } from '@/lib/recommend';
-import { asked, everyWeek, QUESTION_EVENT, weekly } from '@/lib/weekly';
+import { asked, everyWeek, weekly } from '@/lib/weekly';
 import { useSaved } from '@/lib/storage';
 import type { Candidate } from '@/lib/check';
 import type { Catalog } from '@/lib/types';
@@ -27,28 +27,88 @@ export type Pick = { slug: string; ai: string };
 const ask = (slug: string) => shortQ(catalog.questions[slug]?.text ?? slug);
 
 /** 이름표에 적을 짧은 이름. 앞 낱말이 같은 것이 또 있으면 한 낱말을 더 적습니다. */
-const tag = (name: string, all: string[]) => {
+export const tag = (name: string, all: string[]) => {
   const w = name.split(/\s+/);
   return all.filter((n) => n.split(/\s+/)[0] === w[0]).length > 1 ? w.slice(0, 2).join(' ') : w[0];
 };
 
+/** 쌓인 것 가운데 집에 있는 것을 눌렀을 때의 답. 첫 화면의 얼굴(Hold.tsx)과 질문별 주소의 선반이 함께 씁니다. */
+export function PileAnswer({ slug, ai, open, page }: { slug: string; ai: string; open: string; page?: boolean }) {
+  const [, setSaved] = useSaved();
+  const [sent, setSent] = useState('');
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = answer.current?.getBoundingClientRect();
+    if (box && box.bottom > window.innerHeight)
+      answer.current!.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [open]);
+
+  const run = findRun(slug, ai);
+  if (!run) return null;
+  const now = follow(run).steps.at(-1)!;
+  const category = questionCategory(slug);
+  const label = categoryLabel(category);
+  const mine = toProduct(catalog, open, category);
+  const next = now.name ? toProduct(catalog, now.name, category) : undefined;
+  const candidate: Candidate | null = next ? { productId: next.id, name: next.name, category: next.category } : null;
+  const result = mine && candidate && mine.id !== candidate.productId
+    ? checkPurchase(catalog, candidate, [{ productId: mine.id, name: mine.name, category: mine.category, status: 'own', savedAt: '' }], null)
+    : null;
+  const same = open === now.name || (!!mine && mine.id === next?.id);
+  const keep = () => {
+    // 이번 주 목록에 없는 제품은 이름만 저장합니다. 이때 확인기는 비교할 수 없다고 답하고, 다시 볼 날을 정하게 합니다
+    const have = mine ? { productId: mine.id, name: mine.name, category } : { productId: customId(category), name: open, category };
+    setSaved((prev) => addOwned(prev, have));
+    const target = candidate && candidate.productId !== mine?.id ? candidate.productId : null;
+    if (target && !page) window.location.hash = `check=${encodeURIComponent(target)}`;
+    else if (target) window.location.href = `/#check=${encodeURIComponent(target)}`;
+    else setSent('내 화장대에 넣었어요');
+  };
+
+  return (
+    <div className={`fol-answer ${result?.verdict ?? 'unsure'}`} ref={answer} role="status">
+      {result && now.name ? (
+        <>
+          <p className="fol-verdict">{result.title}</p>
+          <p>
+            <b>{open}</b> 제품이 집에 있다면, 이번 주에 {ai}가 맨 먼저 꼽은 <b>{now.name}</b> 제품을 살지에 대한 답이에요.
+          </p>
+          {result.evidence?.both != null && <Coats evidence={result.evidence} />}
+          {result.verdict === 'unsure' && <p>{result.body}</p>}
+          {mine!.name !== open && <p className="fol-as">이번 주 답에는 이름이 거의 같은 ‘{mine!.name}’ 제품이 있어, 그 제품으로 견줬어요.</p>}
+        </>
+      ) : (
+        <>
+          <p className="fol-verdict">{same ? '있는 것부터 쓰기' : '아직 비교할 수 없어요'}</p>
+          <p>
+            {same
+              ? `이번 주에도 ${ai}가 맨 먼저 꼽은 제품이 바로 이거예요. 집에 있다면 새로 살 것이 없어요.`
+              : !now.name
+                ? `이번 주에 ${ai}가 맨 먼저 꼽은 ${label} 제품을 확인하지 못했어요. 살 제품을 직접 찾아 견줘 보세요.`
+                : !next
+                  ? `이번 주에 맨 먼저 꼽힌 ‘${now.name}’ 제품은 견줄 만큼 AI 답이 모이지 않았어요. 살 제품을 직접 찾아 견줘 보세요.`
+                  : `${open} 제품은 지난 답에는 있었지만 이번 주 답에는 없어요. 같은 질문의 답이었던 것은 맞지만 지금은 견줄 근거가 모자라요. 집에 있다면 다 쓸 무렵에 다시 물어보세요.`}
+          </p>
+        </>
+      )}
+      <button className="btn primary" onClick={keep}>
+        {candidate && !same ? '이거 있어요. 언제 다시 볼지 정하기' : '이거 있어요. 내 화장대에 넣기'}
+      </button>
+      {sent && <p>{sent}</p>}
+    </div>
+  );
+}
+
 export function Followed({ start, other, page }: { start: Pick; /** 늘 같은 제품만 나온 반대 예 */ other?: Pick; /** 질문별 주소에서 열렸는지 */ page?: boolean }) {
   const [at, setAt] = useState(start);
   const [open, setOpen] = useState<string | null>(null);
-  const [saved, setSaved] = useSaved();
   const [sent, setSent] = useState('');
-  const answer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!page) return;
     const ai = new URLSearchParams(window.location.hash.slice(1)).get('ai');
     if (ai && ais.includes(ai)) setAt((p) => ({ ...p, ai }));
   }, [page]);
-  useEffect(() => {
-    const box = open && answer.current?.getBoundingClientRect();
-    if (box && box.bottom > window.innerHeight)
-      answer.current!.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }, [open]);
 
   const run = findRun(at.slug, at.ai);
   if (!run) return null;
@@ -64,7 +124,6 @@ export function Followed({ start, other, page }: { start: Pick; /** 늘 같은 �
     setAt((p) => ({ ...p, ...next }));
     setOpen(null);
     setSent('');
-    if (next.slug) window.dispatchEvent(new CustomEvent(QUESTION_EVENT, { detail: next.slug }));
   };
   const share = async () => {
     const url = `${window.location.origin}/if/${at.slug}#ai=${encodeURIComponent(at.ai)}`;
@@ -90,24 +149,6 @@ export function Followed({ start, other, page }: { start: Pick; /** 늘 같은 �
   // 4개부터 두 줄로 겹쳐 놓습니다
   const cut = bought.length > 3 ? Math.floor(bought.length / 2) : 0;
   const rows = [bought.slice(0, cut), bought.slice(cut)].filter((r) => r.length);
-
-  const mine = open ? toProduct(catalog, open, category) : undefined;
-  const next = now.name ? toProduct(catalog, now.name, category) : undefined;
-  const candidate: Candidate | null = next ? { productId: next.id, name: next.name, category: next.category } : null;
-  const result = mine && candidate && mine.id !== candidate.productId
-    ? checkPurchase(catalog, candidate, [{ productId: mine.id, name: mine.name, category: mine.category, status: 'own', savedAt: '' }], null)
-    : null;
-  const same = !!open && (open === now.name || (!!mine && mine.id === next?.id));
-  const keep = () => {
-    if (!open) return;
-    // 이번 주 목록에 없는 제품은 이름만 저장합니다. 이때 확인기는 비교할 수 없다고 답하고, 다시 볼 날을 정하게 합니다
-    const have = mine ? { productId: mine.id, name: mine.name, category } : { productId: customId(category), name: open, category };
-    setSaved((prev) => addOwned(prev, have));
-    const target = candidate && candidate.productId !== mine?.id ? candidate.productId : null;
-    if (target && !page) window.location.hash = `check=${encodeURIComponent(target)}`;
-    else if (target) window.location.href = `/#check=${encodeURIComponent(target)}`;
-    else setSent('내 화장대에 넣었어요');
-  };
 
   return (
     <section className="fol" aria-label="AI 말대로 샀더라면">
@@ -166,35 +207,7 @@ export function Followed({ start, other, page }: { start: Pick; /** 늘 같은 �
       </div>
 
       {open ? (
-        <div className={`fol-answer ${result?.verdict ?? 'unsure'}`} ref={answer} role="status">
-          {result && now.name ? (
-            <>
-              <p className="fol-verdict">{result.title}</p>
-              <p>
-                <b>{open}</b> 제품이 집에 있다면, 이번 주에 {at.ai}가 맨 먼저 꼽은 <b>{now.name}</b> 제품을 살지에 대한 답이에요.
-              </p>
-              {result.evidence?.both != null && <Coats evidence={result.evidence} />}
-              {result.verdict === 'unsure' && <p>{result.body}</p>}
-              {mine!.name !== open && <p className="fol-as">이번 주 답에는 이름이 거의 같은 ‘{mine!.name}’ 제품이 있어, 그 제품으로 견줬어요.</p>}
-            </>
-          ) : (
-            <>
-              <p className="fol-verdict">{same ? '있는 것부터 쓰기' : '아직 비교할 수 없어요'}</p>
-              <p>
-                {same
-                  ? `이번 주에도 ${at.ai}가 맨 먼저 꼽은 제품이 바로 이거예요. 집에 있다면 새로 살 것이 없어요.`
-                  : !now.name
-                    ? `이번 주에 ${at.ai}가 맨 먼저 꼽은 ${label} 제품을 확인하지 못했어요. 살 제품을 직접 찾아 견줘 보세요.`
-                    : !next
-                      ? `이번 주에 맨 먼저 꼽힌 ‘${now.name}’ 제품은 견줄 만큼 AI 답이 모이지 않았어요. 살 제품을 직접 찾아 견줘 보세요.`
-                      : `${open} 제품은 지난 답에는 있었지만 이번 주 답에는 없어요. 같은 질문의 답이었던 것은 맞지만 지금은 견줄 근거가 모자라요. 집에 있다면 다 쓸 무렵에 다시 물어보세요.`}
-              </p>
-            </>
-          )}
-          <button className="btn primary" onClick={keep}>
-            {candidate && !same ? '이거 있어요. 언제 다시 볼지 정하기' : '이거 있어요. 내 화장대에 넣기'}
-          </button>
-        </div>
+        <PileAnswer slug={at.slug} ai={at.ai} open={open} page={page} />
       ) : (
         <p className="fol-hint">{bought.length > 1 ? '이 중에 집에 있는 게 있나요? 눌러 보세요.' : lost ? '확인된 주에는 모두 같은 제품이었어요.' : '8주 내내 같은 제품이었어요. 더 살 것이 없어요.'}</p>
       )}

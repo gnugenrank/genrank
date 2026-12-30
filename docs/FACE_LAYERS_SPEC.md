@@ -12,7 +12,7 @@
 |---|---|
 | `Followed.tsx`, `/if/[slug]`에 문장 넣기 | `app/layers/page.tsx`, `components/layers/Layers.tsx` |
 | `components/landing/FaceLayers.tsx` | `components/layers/FaceScene.tsx` |
-| `public/landing/face-1~5.webp` | `public/layers/face-1~6.webp` |
+| `public/landing/face-1~5.webp` | `public/layers/face-1~6.webp`. 첫 화면의 맨얼굴 `face-0.webp`는 같은 장면에서 크림만 숨기고 찍음 |
 | `scripts/harness.mjs`에 확인 더하기 | `node scripts/face/check.mjs` (빌드한 뒤 실행) |
 | 겹마다 메시 하나 | 메시 하나를 두껍게 하고, 높이에 따라 두 색을 번갈아 칠함 |
 

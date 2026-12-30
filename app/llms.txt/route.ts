@@ -3,6 +3,7 @@ import rawCatalog from '@/data/catalog.json';
 import { overlaps } from '@/lib/check';
 import { CATEGORIES } from '@/lib/config';
 import { SITE } from '@/lib/site';
+import { only, thing } from '@/lib/only';
 import { average, weekly } from '@/lib/weekly';
 import type { Catalog } from '@/lib/types';
 
@@ -20,6 +21,7 @@ export function GET() {
     '',
     '## 8주 기록에서 찾은 것',
     '',
+    `- ${only.ai}는 답 ${only.answers}편 중 ${only.said}편에서 "하나만 고르면"이라고 했고, 그 하나는 ${thing(catalog.questions[only.questions[0].slug].text)} 질문에서 8주 동안 ${only.questions[0].kinds}개였습니다 (${only.weeks[0]}~${only.weeks.at(-1)} 주).`,
     `- 한 질문에 AI ${weekly.ais}곳이 8주 동안 꼽은 화장품은 평균 ${average.total}개이고, 매주 나온 것은 평균 ${average.every}개입니다 (질문 ${average.questions}개, ${weekly.weeks[0]}~${weekly.weeks.at(-1)} 주). 매주 나온다고 더 좋은 제품이라는 뜻은 아닙니다.`,
     '',
     '## 이번 주 같은 종류끼리 겹치는 비율',
@@ -30,6 +32,7 @@ export function GET() {
     '',
     '## 페이지',
     '',
+    `- [이번 주 발견과 답하는 방법](${SITE}/found)`,
     `- [사기 전에 확인하기](${SITE}/vanity)`,
     `- [AI 말대로 산 크림을 얼굴에 다 바르면 몇 mm인지 보기](${SITE}/layers)`,
     `- [AI가 꼽은 립, 베이스, 아이를 얼굴에 입혀 보기](${SITE}/recommendBySkin)`,

@@ -4,6 +4,7 @@
  *   data/history.json  모든 제품의 기록. 새 주가 나오면 한 주만 더합니다 (화면에서는 읽지 않음)
  *   data/stay.json     화면이 읽는 작은 파일: 이번 주 제품의 기록과, 'AI 몇 곳이 꼽으면 다음 주에도 남는지'
  *   data/followed.json  AI마다 질문마다 맨 먼저 꼽은 제품을 주별로 적은 파일. 'AI 말대로 샀더라면'(lib/followed.ts)이 읽습니다
+ *   data/only.json     "하나만 고르면"이라던 그 하나가 주마다 무엇이었는지 (scripts/only.ts)
  *   data/weekly.json   8주 동안 나온 제품 수와 지난주와 달라진 판정 (scripts/weekly.ts)
  *
  * 추천이 바뀐 것과 측정 방식이 바뀐 것을 섞지 않으려고 이렇게 셉니다.
@@ -18,16 +19,18 @@ import { getQuestionWeek, type ResultsRes } from '../lib/genrank-api';
 import { addDays } from '../lib/usage';
 import type { Catalog, Followed, Stay, StayRate } from '../lib/types';
 import { displayName, excluded, norm, questionKeeps } from './clean';
+import { buildOnly, readOnly, type Said } from './only';
 import { buildWeekly } from './weekly';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const FULL = resolve(ROOT, 'data/history.json');
 const SMALL = resolve(ROOT, 'data/stay.json');
 const FOLLOWED = resolve(ROOT, 'data/followed.json');
+const ONLY = resolve(ROOT, 'data/only.json');
 const WEEKLY = resolve(ROOT, 'data/weekly.json');
 export const WEEKS = 8;
 
-type Week = Record<string, { /** 답한 AI (비트) */ ok: number; /** 제품 이름 → 꼽은 AI (비트) */ picks: Record<string, number>; /** AI 순번 → 답에서 맨 먼저 꼽은 제품. 순서가 없으면 빠짐 */ first?: Record<number, string[]> }>;
+type Week = Record<string, { /** 답한 AI (비트) */ ok: number; /** 제품 이름 → 꼽은 AI (비트) */ picks: Record<string, number>; /** AI 순번 → 답에서 맨 먼저 꼽은 제품. 순서가 없으면 빠짐 */ first?: Record<number, string[]>; /** AI 순번 → "하나만 고르면"이라고 말한 답 */ only?: Record<number, Said> }>;
 export type History = { models: string[]; names?: Record<string, string>; weeks: Record<string, Week> };
 
 const bits = (n: number) => n.toString(2).replace(/0/g, '').length;
@@ -37,13 +40,15 @@ function readWeek(models: string[], names: Record<string, string>, rows: (Result
   for (const r of rows) {
     if (!r?.responses) continue;
     const slug = r.question.slug;
-    const row = (out[slug] = { ok: 0, picks: {} as Record<string, number>, first: {} as Record<number, string[]> });
+    const row = (out[slug] = { ok: 0, picks: {} as Record<string, number>, first: {} as Record<number, string[]>, only: {} as Record<number, Said> });
     for (const m of r.models) names[m.model_id] = m.name;
     for (const a of r.responses) {
       if (a.status !== 'ok') continue;
       if (!models.includes(a.model_id)) models.push(a.model_id);
       const bit = 1 << models.indexOf(a.model_id);
       row.ok |= bit;
+      const said = readOnly(a.response_text ?? '', a.entities.filter((e) => questionKeeps(slug, e.name) && !excluded(e.id, e.name, questionCategory(slug))).map((e) => displayName(e.id, e.name)));
+      if (said) row.only[models.indexOf(a.model_id)] = said;
       for (const e of a.entities) {
         if (!questionKeeps(slug, e.name) || excluded(e.id, e.name, questionCategory(slug))) continue;
         const key = norm(displayName(e.id, e.name));
@@ -81,7 +86,7 @@ export async function updateHistory(catalog: Catalog, offline: boolean) {
   const weeks = Array.from({ length: WEEKS }, (_, i) => addDays(catalog.weekStart, -7 * (WEEKS - 1 - i)));
   const history: History = { models: old.models, names: old.names ?? {}, weeks: {} };
   for (const week of weeks) {
-    if (old.weeks[week] && week !== catalog.weekStart && Object.values(old.weeks[week]).every((q) => q.first)) {
+    if (old.weeks[week] && week !== catalog.weekStart && Object.values(old.weeks[week]).every((q) => q.first && q.only)) {
       history.weeks[week] = old.weeks[week];
       continue;
     }
@@ -138,10 +143,13 @@ export async function updateHistory(catalog: Catalog, offline: boolean) {
   writeFileSync(FOLLOWED, JSON.stringify(followed) + '\n');
   const weekly = buildWeekly(history, weeks, steady, catalog);
   writeFileSync(WEEKLY, JSON.stringify(weekly) + '\n');
+  const only = buildOnly(history, weeks, steady, Object.keys(catalog.questions));
+  writeFileSync(ONLY, JSON.stringify(only) + '\n');
   writeFileSync(FULL, JSON.stringify(history) + '\n');
   writeFileSync(SMALL, JSON.stringify(stay) + '\n');
   console.log(`  ${weeks[0]}~${catalog.weekStart}, 같은 AI ${stay.models.length}곳`);
   for (const r of stay.next) console.log(`  AI ${r.ai}곳${r.ai === 3 ? ' 이상' : ''}: 다음 주에도 ${r.stayed}/${r.from} (${Math.round((100 * r.stayed) / r.from)}%)`);
+  console.log(`  "하나만 고르면": ${only.ai} ${only.answers}편 중 ${only.said}편, 나머지 ${only.others.answers}편 중 ${only.others.said}편`);
   console.log(`  지난주와 답이 달라진 예 ${weekly.changes.length}개${weekly.changes.length ? '' : ' (바뀐 짝이 없거나 답한 AI가 달라 화면에서 뺍니다)'}`);
   return stay;
 }

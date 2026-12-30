@@ -144,6 +144,18 @@ export type Followed = {
   runs: { slug: string; ai: string; first: string[][] }[];
 };
 
+/** data/only.json (scripts/only.ts): "하나만 고르면"이라고 가장 자주 말한 AI와, 그 하나가 주마다 무엇이었는지 */
+export type Only = {
+  weeks: string[];
+  ai: string;
+  /** 그 말을 한 답 수와 전체 답 수 */
+  said: number;
+  answers: number;
+  others: { ais: number; said: number; answers: number };
+  /** 어느 제품인지 분명한 주만 적습니다. kinds는 서로 다른 제품 수 */
+  questions: { slug: string; picks: { week: string; name: string; q: string }[]; kinds: number }[];
+};
+
 /** 한 주의 판정과, 그 질문에서 살 것과 가진 것을 꼽은 AI 수 */
 type WeekVerdict = { verdict: 'use' | 'buy' | 'unsure'; title: string; item: number; own: number };
 /** 지난주와 이번 주에 판정이 달라진 제품 짝 */

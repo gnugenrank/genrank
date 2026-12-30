@@ -9,26 +9,9 @@ import type { Catalog, Category, Profile, SavedItem } from './types';
 
 const catalog = rawCatalog as Catalog;
 
-/** 예시로 쓰는 프로필: 건성, 수분 부족 */
-export const SAMPLE_PROFILE: Profile = { skin: 'dry', concern: 'water', first: 'fit' };
-
 /** 종류별로 GenRank에서 읽는 질문 수 */
 export function questionCount(c: Category) {
   return new Set([...FIT_RULES[c].map((r) => r.slug), ...(VALUE_SLUGS[c] ? [VALUE_SLUGS[c]!] : [])]).size;
-}
-
-export const totalQuestions = Object.keys(catalog.questions).length;
-export const totalProducts = Object.keys(catalog.products).length;
-
-/** 히어로 3D 화장대에 올려 둘 예시 제품: 예시 프로필의 맞춤 1위를 종류마다 하나씩 (트레이는 6칸) */
-export function demoSaved(): SavedItem[] {
-  const order: Category[] = ['serum', 'cream', 'toner', 'lip', 'sun', 'cleansing'];
-  const out: SavedItem[] = [];
-  for (const category of order) {
-    const r = recommend(catalog, category, 'fit', SAMPLE_PROFILE).items[0];
-    if (r) out.push({ productId: r.productId, name: r.name, category, status: 'want', savedAt: '2026-12-20T00:00:00.000Z' });
-  }
-  return out;
 }
 
 /** 실제 데이터로 만든 판단 예시, 답마다 하나씩: 겹치는 짝, 쓰임이 다른 짝, 근거가 모자라 비교하지 못하는 짝 */

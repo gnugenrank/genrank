@@ -11,7 +11,7 @@ export function ExampleCard({ sample }: { sample: ReturnType<typeof checkSamples
       <p className="chk-sample-title">{result.title}</p>
       <Counts item={item.name} own={own.name} evidence={result.evidence} />
       <p className="chk-sample-q">
-        둘 다 ‘{result.evidence.text}’의 답이에요. <a href="/#answers">AI가 한 말 보기</a>
+        둘 다 ‘{result.evidence.text}’의 답이에요. <a href="/found#answers">AI가 한 말 보기</a>
       </p>
       <p className="chk-sample-next">다음 할 일: 가진 것을 다 쓸 무렵으로 다시 볼 날 정하기</p>
     </div>

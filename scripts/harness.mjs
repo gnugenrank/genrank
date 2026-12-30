@@ -120,6 +120,7 @@ const pct = (r) => Math.round((100 * r.stayed) / r.from);
 }
 
 /* '샀더라면' 숫자: lib/followed.ts를 쓰지 않고, 이름이 완전히 같을 때만 같은 제품으로 다시 셉니다 */
+const only = json('data/only.json');
 const followed = json('data/followed.json');
 {
   const k = (x) => x.toLowerCase().replace(/\s+/g, '');
@@ -164,7 +165,7 @@ if (!REMOTE) {
 }
 const weekText = (() => { const [, m, d] = catalog.weekStart.split('-').map(Number); return `${m}월 ${d}일 주 측정`; })();
 const meta = [];
-for (const path of ['/', '/layers', '/recommendBySkin', '/vanity', '/c/sun', '/q/sunscreens-sensitive-skin-ko', '/if/beauty-moisturizer-best-general-3']) {
+for (const path of ['/', '/found', '/layers', '/recommendBySkin', '/vanity', '/c/sun', '/q/sunscreens-sensitive-skin-ko', '/if/beauty-moisturizer-best-general-3']) {
   const res = await fetch(BASE + path);
   const html = await res.text();
   const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
@@ -176,12 +177,18 @@ for (const path of ['/', '/layers', '/recommendBySkin', '/vanity', '/c/sun', '/q
   check('첫 HTML', `${path} 빈말 없음`, !banned, banned?.join(', '));
   if (path === '/vanity') check('첫 HTML', '/vanity 판정 예시와 다음 할 일', text.includes('있는 것부터 쓰기') && text.includes('다시 볼 날'));
   if (path === '/') {
-    check('첫 HTML', '/ 거울 두 개가 두 페이지로 이어짐', text.includes('얼굴에 발라 보세요') && /href="\/layers#jars=\d/.test(html) && /href="\/recommendBySkin/.test(html) && /약 \d+mm/.test(text));
-    check('첫 HTML', '/ 판정과 다음 할 일', text.includes('있는 것부터 쓰기') && text.includes('다시 볼 날'));
+    check('첫 HTML', '/ 얼굴에 쌓은 두께가 있고 화장 거울로 이어짐', /href="\/recommendBySkin/.test(html) && /약 \d+mm/.test(text));
+    check('첫 HTML', '/ 할 수 있는 것 다섯 가지로 가는 링크', ['/layers', '/recommendBySkin', '/mirror', '/tone', '/vanity'].every((x) => new RegExp(`class="can-list".*href="${x}["#]`).test(html)));
+    check('첫 HTML', '/ 발견 하나와 나머지로 가는 링크', only.questions[0].picks.every((x) => text.includes(x.name.split(/\s+/)[0])) && html.includes('href="/found"'));
+    check('첫 HTML', '/ 구역은 넷 이하', (html.match(/<h[12][ >]/g) ?? []).length <= 4, (html.match(/<h[12][ >]/g) ?? []).length);
     check('첫 HTML', '/ 샀더라면 결과와 한계', /8주 동안 매번 샀다면/.test(text) && text.includes('실제 구매 기록이 아니라') && /평균 \d\.\d개/.test(text));
-    check('첫 HTML', '/ 8주 동안 나온 제품 수', text.includes(`평균 ${many}개, 매주 나온 건 ${few}개`));
-    check('첫 HTML', '/ 지난주와 달라진 답', !weekly.changes.length || (text.includes('지난주와 답이 달라졌어요') && weekly.changes.every((c) => text.includes(catalog.products[c.itemId].name) && html.includes(`/q/${c.slug}"`))));
-    check('첫 HTML', '/ 발견의 숫자가 자료와 같음', stay.next.every((r) => text.includes(`${pct(r)}%`) && text.includes(`${r.from.toLocaleString()}번 중 ${r.stayed.toLocaleString()}번`)));
+  }
+  if (path === '/found') {
+    check('첫 HTML', '/found "하나만 고르면" 발견이 자료와 같음', text.includes(`답 ${only.answers}편 가운데 ${only.said}편`) && only.questions[0].picks.every((x) => text.includes(x.name)));
+    check('첫 HTML', '/found 판정과 다음 할 일', text.includes('있는 것부터 쓰기') && text.includes('다시 볼 날'));
+    check('첫 HTML', '/found 8주 동안 나온 제품 수', text.includes(`평균 ${many}개, 매주 나온 건 ${few}개`));
+    check('첫 HTML', '/found 지난주와 달라진 답', !weekly.changes.length || (text.includes('지난주와 답이 달라졌어요') && weekly.changes.every((c) => text.includes(catalog.products[c.itemId].name) && html.includes(`/q/${c.slug}"`))));
+    check('첫 HTML', '/found 발견의 숫자가 자료와 같음', stay.next.every((r) => text.includes(`${pct(r)}%`) && text.includes(`${r.from.toLocaleString()}번 중 ${r.stayed.toLocaleString()}번`)));
   }
 }
 check('첫 HTML', '페이지마다 제목, 설명, 공유 그림이 다름', [0, 1, 2].every((i) => meta.every((m) => m[i]) && new Set(meta.map((m) => m[i])).size === meta.length), JSON.stringify([0, 1, 2].map((i) => new Set(meta.map((m) => m[i])).size)));
@@ -276,38 +283,50 @@ await Promise.all([
     check('눌러 보기', '화면 오류 없음', !p.errors.length, p.errors[0]);
     await p.close();
   }),
-  flow('샀더라면: 가진 것 누르기 → 판정 → 확인으로 이어짐', async () => {
+  flow('샀더라면: 누르고 있기 → 가진 것 누르기 → 판정 → 확인으로 이어짐', async () => {
     const p = await page('/');
-    const fold = await p.ev(`(()=>{const b=q=>Math.round(document.querySelector(q).getBoundingClientRect().bottom);return {num:b('.fol-n'),shelf:b('.fol-shelf'),hint:b('.fol-hint'),input:b('.l-check .chk-input')}})()`);
-    metrics['첫 화면 선반 아래쪽'] = fold.shelf;
-    metrics['첫 화면 입력칸 아래쪽'] = fold.input;
-    // 심사평("8주 기록을 거쳐야 제품 선택에 이른다")에 따라 입력칸을 선반 위로 옮겨, 기준도 입력칸 먼저로 바꿨습니다
-    check('첫 화면', '390px에서 입력칸이 제목 바로 아래 (320px 안)', fold.input <= 320 && fold.input < fold.num, `${fold.input}px`);
-    check('첫 화면', '390px에서 쌓인 수와 선반이 844px 안', fold.shelf <= 844, `${fold.shelf}px`);
-    const picked = await p.ev("[...document.querySelectorAll('.fol select')].filter(e=>{const c=document.createElement('canvas').getContext('2d');const s=getComputedStyle(e);c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;return Math.max(...[...e.options].map(o=>c.measureText(o.text).width))>e.clientWidth-36}).length");
-    check('첫 화면', '390px에서 어떤 질문을 골라도 글자가 잘리지 않음', !picked, `${picked}칸`);
-    const cut = await p.ev("[...document.querySelectorAll('.fol-tag b')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent).join()");
-    check('첫 화면', '이름표가 잘리지 않음', !cut, cut);
+    const at = await p.ev("(()=>{const b=q=>Math.round(document.querySelector(q).getBoundingClientRect().bottom);const r=document.querySelector('.hold-go').getBoundingClientRect();return {go:b('.hold-go'),x:r.x+r.width/2,y:r.y+r.height/2}})()");
+    metrics['첫 화면 누르는 버튼 아래쪽'] = at.go;
+    // 첫 화면의 주인공을 입력칸에서 '누르면 쌓이는 얼굴'로 바꿔, 기준도 버튼이 한 화면에 들어오는지로 바꿨습니다
+    check('첫 화면', '390px에서 제목, 얼굴, 버튼이 844px 안', at.go <= 844, `${at.go}px`);
     await p.shot('m-first');
-    const said = () => p.ev("document.querySelector('#finding .evr-say p').textContent");
-    const first = await said();
-    await p.ev("(()=>{const e=document.querySelectorAll('.fol select')[1];Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'sunscreens-ko');e.dispatchEvent(new Event('change',{bubbles:true}))})()");
-    await z(150);
-    const next = await said();
-    const sun = weekly.questions['sunscreens-ko'];
-    check('눌러 보기', '질문을 바꾸면 발견도 그 질문의 수로 바뀜', next !== first && next.includes(`${sun.total}개`) && next.includes(`${sun.every.length}개`) && (await p.ev("document.querySelectorAll('.evr-wall i').length")) === sun.total, next);
+    const mm = () => p.ev("+document.querySelector('.hold .fol-n b').textContent");
+    const mouse = (type) => p.c('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
+    const zero = await mm();
+    await mouse('mousePressed');
+    await z(900);
+    await mouse('mouseReleased');
+    const mid = await mm();
+    await z(700);
+    check('눌러 보기', '누르는 동안만 쌓이고 떼면 멈춤', zero === 0 && mid > 0 && mid === (await mm()), `${zero} → ${mid}mm`);
+    await mouse('mousePressed');
+    const full = await p.until("!!document.querySelector('.hold-own')");
+    await mouse('mouseReleased');
+    const cream = await p.ev("document.querySelectorAll('.hold-own li').length");
+    check('눌러 보기', '다 지나면 두께가 따로 센 값과 같음', full && (await mm()) === Math.round((cream * 500) / json('data/face.json').faceCm2), `${cream}통 ${await mm()}mm`);
+    await p.shot('m-hold');
     await p.c('Page.reload');
-    await p.until("!!document.querySelector('.fol-shelf button')");
+    await p.until("!!document.querySelector('.hold-go')");
     await z(500);
     if (weekly.changes.length) {
+      await p.c('Page.navigate', { url: `${BASE}/found` });
+      await p.until("!!document.querySelector('#changed')");
+      await z(500);
       await p.tap('이 제품 확인하기', '#changed');
       check('눌러 보기', '달라진 답에서 확인으로 이어짐', await p.until(`document.querySelector('.l-check .chk-item')?.textContent.includes(${JSON.stringify(catalog.products[weekly.changes[0].itemId].name)})`));
+      await p.c('Page.navigate', { url: `${BASE}/` });
+      await z(300);
       await p.c('Page.reload');
-      await p.until("!!document.querySelector('.fol-shelf button')");
+      await p.until("!!document.querySelector('.hold-go')");
       await z(500);
     }
-    await p.ev("document.querySelectorAll('.fol-shelf button')[1].click()");
-    check('눌러 보기', '누른 자리에서 판정이 열림', await p.until("!!document.querySelector('.fol-answer .fol-verdict')"));
+    // 화면 읽기 프로그램처럼 한 번 누르면 끝까지 갑니다
+    await p.ev("document.querySelector('.hold-go').click()");
+    await p.until("!!document.querySelector('.hold-own li button')");
+    // docs/SUBMISSION.md의 '써 보는 순서'에 적은 제품을 그대로 누릅니다
+    const named = /집에 있는 게 있나요\?'에서 '([^']+)'/.exec(read('docs/SUBMISSION.md'))?.[1];
+    await p.tap(named, '.hold-own');
+    check('제출 설명', '적힌 제품을 누르면 판정이 열림', await p.until("!!document.querySelector('.fol-answer .fol-verdict')"), named);
     const bar = await p.ev(`(()=>{const a=document.querySelector('.fol-answer .coats');if(!a)return null;const w=a.querySelector('.coats-area').clientWidth,o=a.querySelector('.own').getBoundingClientRect(),n=a.querySelector('.new').getBoundingClientRect();return {over:(o.right-n.left)/w,both:+getComputedStyle(a).getPropertyValue('--both')/+getComputedStyle(a).getPropertyValue('--total')}})()`);
     check('디자인', '겹친 폭이 둘 다 꼽은 AI 수와 같음', bar && Math.abs(bar.over - bar.both) < 0.02, JSON.stringify(bar));
     await z(300);
@@ -326,44 +345,52 @@ await Promise.all([
     await p.c('Page.reload');
     await z(800);
     await p.ev('scrollTo(0,0)');
-    check('눌러 보기', '샀더라면에서 저장한 제품이 다음에 맨 위에', await p.until("!!document.querySelector('.chk-waiting')"));
+    check('제출 설명', '저장하고 다시 오면 맨 위에 있음', await p.until("!!document.querySelector('.chk-waiting')"));
     await p.shot('m-pile-return');
     check('눌러 보기', '샀더라면 화면 오류 없음', !p.errors.length, p.errors[0]);
     await p.close();
   }),
-  flow('모든 질문과 AI를 골라도 깨지지 않음', async () => {
-    const p = await page('/', { width: 360 });
-    const bad = await p.ev(`(async()=>{const out=[];let total=0,dead=0;const [a,q]=document.querySelectorAll('.fol select');const set=(e,v)=>{Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,v);e.dispatchEvent(new Event('change',{bubbles:true}))};
-      const ais=[...a.options].map(o=>o.value),qs=[...q.options].map(o=>o.value);
-      for(const s of qs)for(const m of ais){set(q,s);await new Promise(r=>setTimeout(r));set(a,m);await new Promise(r=>setTimeout(r));
-        const n=+document.querySelector('.fol-n b').textContent,k=document.querySelectorAll('.fol-shelf li').length;const box=document.querySelector('.fol-shelf').getBoundingClientRect();
-        const spill=[...document.querySelectorAll('.fol-shelf button')].some(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth||r.top<box.top-30});
-        const hit=[...document.querySelectorAll('.fol-shelf ul')].some(u=>{const r=[...u.querySelectorAll('.fol-tag')].map(e=>e.getBoundingClientRect());return r.some((x,i)=>i&&x.left<r[i-1].right-1)});
-        for(const e of document.querySelectorAll('.fol-shelf button')){const g=!!e.querySelector('.gone');e.click();await new Promise(r=>setTimeout(r));const t=document.querySelector('.fol-answer')?.textContent??'';total++;if(t.includes('비교할 수 없어요'))dead++;if(!t.includes('이거 있어요')||(g&&t.includes('있는 것부터')))out.push(m+' '+s+' 안내 없음')}
-        if(n!==k||spill||hit)out.push(m+' '+s+(spill?' 넘침':'')+(hit?' 이름표 겹침':'')+n)}window.__dead=dead+'/'+total;return out})()`);
-    metrics['눌러도 비교할 수 없는 제품'] = await p.ev('window.__dead');
-    check('화면', '질문과 AI 105가지 모두 선반 안에 들어감', !bad.length, `${bad.length}개: ${bad.slice(0, 5).join(' / ')}`);
+  // 질문마다 주소가 달라 (/if/{질문}) 셋으로 나눠 함께 엽니다
+  ...[0, 1, 2].map((part) => flow(`모든 질문과 AI를 골라도 깨지지 않음 ${part + 1}/3`, async () => {
+    const slugs = [...new Set(followed.runs.map((r) => r.slug))].filter((_, i) => i % 3 === part);
+    const bad = [];
+    for (const s of slugs) {
+      const p = await page(`/if/${s}`, { width: 360 });
+      bad.push(...(await p.ev(`(async()=>{const out=[];const a=document.querySelector('.fol select');const tick=()=>new Promise(r=>setTimeout(r));
+        for(const m of [...a.options].map(o=>o.value)){Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(a,m);a.dispatchEvent(new Event('change',{bubbles:true}));await tick();
+          const n=+document.querySelector('.fol-n b').textContent,k=document.querySelectorAll('.fol-shelf li').length,box=document.querySelector('.fol-shelf').getBoundingClientRect();
+          const spill=[...document.querySelectorAll('.fol-shelf button')].some(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth||r.top<box.top-30});
+          const hit=[...document.querySelectorAll('.fol-shelf ul')].some(u=>{const r=[...u.querySelectorAll('.fol-tag')].map(e=>e.getBoundingClientRect());return r.some((x,i)=>i&&x.left<r[i-1].right-1)});
+          for(const e of document.querySelectorAll('.fol-shelf button')){const g=!!e.querySelector('.gone');e.click();await tick();const t=document.querySelector('.fol-answer')?.textContent??'';if(!t.includes('이거 있어요')||(g&&t.includes('있는 것부터')))out.push(m+' ${s} 안내 없음')}
+          if(n!==k||spill||hit)out.push(m+' ${s}'+(spill?' 넘침':'')+(hit?' 이름표 겹침':'')+n)}return out})()`)));
+      await p.close();
+    }
+    check('화면', `질문 ${slugs.length}개의 모든 AI가 선반 안에 들어감 (${part + 1}/3)`, slugs.length && !bad.length, `${bad.length}개: ${bad.slice(0, 5).join(' / ')}`);
+  })),
+  flow('"하나만 고르면": 질문을 바꾸면 그 질문의 말이 나옴', async () => {
+    const p = await page('/found');
+    const last = only.questions.at(-1);
+    await p.ev(`(()=>{const e=document.querySelector('#only select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,${JSON.stringify(last.slug)});e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    await z(150);
+    const got = await p.ev("[...document.querySelectorAll('.only-list li')].map(e=>e.textContent)");
+    check('눌러 보기', '"하나만 고르면": 고른 질문의 원문이 주별로 나옴', got.length === last.picks.length && last.picks.every((x, i) => got[i].includes(x.name) && got[i].includes(x.q)), last.slug);
     await p.close();
   }),
-  flow('거울: 고른 그대로 안으로 들어감', async () => {
-    const p = await page('/');
-    const jars = (await p.ev("document.querySelectorAll('.mir-jars button').length"));
-    check('눌러 보기', '거울: 통 수를 고르는 칸이 6개', jars === 6, jars);
-    const mm = () => p.ev("document.querySelector('.mir-say h3').textContent");
-    await p.tap('3', '.mir-jars');
-    const three = await mm();
-    check('눌러 보기', '거울: 통 수를 바꾸면 두께와 얼굴이 바뀜', three === `약 ${Math.round((3 * 500) / json('data/face.json').faceCm2)}mm` && (await p.ev("decodeURIComponent(document.querySelector('.mir-bust').currentSrc||document.querySelector('.mir-bust').src).includes('face-3')")), three);
-    await p.shot('m-mirror');
-    await p.ev("document.querySelector('.mir-door').click()");
-    check('눌러 보기', '거울: 고른 통 수로 /layers가 열림', await p.until(`location.pathname==='/layers'&&!!document.querySelector('main')&&${TEXT}.includes('${three}')&&!document.querySelector('[data-stage=shelf]')`));
-    await p.close();
-    const q = await page('/');
-    const last = await q.ev("(()=>{const b=[...document.querySelectorAll('.mir-shades button')].at(-1);if(!b)return null;b.click();return b.getAttribute('aria-label')})()");
-    if (last) {
-      await z(200);
-      await q.ev("document.querySelectorAll('.mir-door')[1].click()");
-      const [name, shade] = [last.slice(0, last.lastIndexOf(', ')), last.slice(last.lastIndexOf(', ') + 2)];
-      check('눌러 보기', '거울: 고른 립과 색으로 화장 거울이 열림', await q.until(`location.pathname==='/recommendBySkin'&&document.querySelector('[data-text=detail]')?.textContent.includes(${JSON.stringify(shade)})&&document.querySelector('[data-products]').textContent.includes(${JSON.stringify(name)})`), last);
+  flow('할 수 있는 것: 줄마다 거울이 바뀌고, 립은 그대로 안으로 들어감', async () => {
+    const q = await page('/', { width: 1440, height: 900 });
+    const seen = [];
+    for (let i = 0; i < 5; i++) {
+      await q.ev(`document.querySelectorAll('.can-list a')[${i}].focus()`);
+      await z(700);
+      const on = await q.ev("[...document.querySelectorAll('.can-scene')].filter(e=>e.dataset.on==='true').map(e=>e.className).join('+')");
+      seen.push(`${on}|${await q.ev("[...document.querySelectorAll('.can-list li')].findIndex(e=>e.dataset.on==='true')")}`);
+    }
+    check('눌러 보기', '할 수 있는 것: 다섯 줄이 저마다 다른 장면', new Set(seen).size === 5 && seen.every((x, i) => x.endsWith(`|${i}`)), seen.join(' / '));
+    const href = await q.ev("document.querySelector('.can-list a[href^=\"/recommendBySkin\"]').getAttribute('href')");
+    const shade = new URLSearchParams(href.split('#')[1]).get('shade');
+    if (shade) {
+      await q.ev("document.querySelector('.can-list a[href^=\"/recommendBySkin\"]').click()");
+      check('눌러 보기', '거울: 보던 립과 색으로 화장 거울이 열림', await q.until(`location.pathname==='/recommendBySkin'&&document.querySelector('[data-text=detail]')?.textContent.includes(${JSON.stringify(shade)})`), shade);
       check('눌러 보기', '화장 거울 화면 오류 없음', !q.errors.length, q.errors[0]);
     }
     await q.close();
@@ -412,14 +439,14 @@ await Promise.all([
       await p.close();
     }),
   ),
-  flow('제출 설명의 써 보는 순서', async () => {
+  flow('살 제품을 직접 넣기: 판정 → 미루기 → 다시 오기 → 다 썼어요', async () => {
     const p = await page('/');
     await p.ev("document.querySelector('.l-check input').focus()");
     await p.c('Input.insertText', { text: '자작나무' });
     await p.tap('라운드랩 자작나무 수분 선크림', '.chk-results');
     await p.tap('닥터지 그린 마일드 업 선 플러스', '.chk-step');
     const title = (t) => p.until(`document.querySelector('.chk-title')?.textContent.includes('${t}')`);
-    check('제출 설명', '2. 있는 것부터 쓰기가 나옴', await title('있는 것부터 쓰기'));
+    check('직접 넣기', '있는 것부터 쓰기가 나옴', await title('있는 것부터 쓰기'));
     await p.tap('다시 볼 날 정하기', '.l-check');
     await p.tap('한두 달 전', '.later');
     await p.tap('절반쯤', '.later');
@@ -427,10 +454,10 @@ await Promise.all([
     await p.until("!!document.querySelector('.later.saved')");
     await p.c('Page.reload');
     await z(800);
-    check('제출 설명', '4. 미뤄 둔 제품이 맨 위에 있음', await p.until("document.querySelector('.chk-waiting')?.textContent.includes('라운드랩 자작나무')"));
+    check('직접 넣기', '미뤄 둔 제품이 맨 위에 있음', await p.until("document.querySelector('.chk-waiting')?.textContent.includes('라운드랩 자작나무')"));
     await p.tap('라운드랩 자작나무', '.chk-waiting');
     await p.tap('다 썼어요', '.chk-owned');
-    check('제출 설명', '5. 다 쓰면 사도 돼요로 바뀜', await title('사도 돼요'));
+    check('직접 넣기', '다 쓰면 사도 돼요로 바뀜', await title('사도 돼요'));
     await p.close();
   }),
   flow('화면을 그리다 난 오류', async () => {
@@ -483,7 +510,7 @@ await Promise.all([
     }
     await p.close();
   })),
-  ...[['/', 390], ['/vanity', 390], ['/c/sun', 390], ['/', 360], ['/', 1440], ['/', 1024], ['/layers', 390], ['/recommendBySkin', 360], ['/recommendBySkin', 390], ['/recommendBySkin', 1440], ['/vanity', 1440], ['/if/beauty-moisturizer-best-general-3', 390]].map(([path, width]) =>
+  ...[['/', 390], ['/found', 390], ['/found', 1440], ['/vanity', 390], ['/c/sun', 390], ['/', 360], ['/', 1440], ['/', 1024], ['/layers', 390], ['/recommendBySkin', 360], ['/recommendBySkin', 390], ['/recommendBySkin', 1440], ['/vanity', 1440], ['/if/beauty-moisturizer-best-general-3', 390]].map(([path, width]) =>
     flow(`${path} ${width}px`, async () => {
       const p = await page(path, { width, height: width < 768 ? 844 : 900 });
       const m = await p.ev(`(()=>{
