@@ -69,6 +69,10 @@ export const view = `
   <a data-source hidden target="_blank" rel="noreferrer"></a>
   <a data-chip-source hidden target="_blank" rel="noreferrer">발색 원본 이미지 ↗</a>
   <details>
+    <summary>색을 잰 값 보기</summary>
+    <small data-text="numbers"></small>
+  </details>
+  <details>
     <summary>질문과 추천 근거 보기</summary>
     <div data-evidence></div>
     <small>GenRank에서 해당 AI가 첫 번째로 꼽은 제품이에요. 공동 추천은 첫 제품을 적용해요. 추천 제품에 호수가 없으면 한 겹에서 참고 호수를 선택해요. 참고색은 실제 발색과 다를 수 있어요. 발색표에서 찍은 색은 같은 제품의 다른 주차에도 적용돼요.</small>

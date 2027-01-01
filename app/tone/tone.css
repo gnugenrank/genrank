@@ -2,16 +2,18 @@
 .tone-main { max-width: 1080px; margin: 0 auto; padding: var(--s5) var(--l-pad) var(--s6); }
 .tone-main h1 { margin: 0 0 var(--s3); font-size: var(--t-verdict); line-height: 1.25; letter-spacing: -0.04em; }
 .tone-main h2 { margin: var(--s6) 0 var(--s3); font-size: var(--t-name); }
-.tone-lead { margin: 0 0 var(--s5); max-width: 40em; line-height: 1.7; color: var(--muted); }
+.tone-main .band { margin-bottom: var(--s5); }
+.tone-lead { margin: 0; max-width: 40em; line-height: 1.7; color: var(--muted); }
 .tone-main a { color: var(--ink); text-underline-offset: 3px; }
 
 .tone-tabs { display: flex; gap: var(--s2); margin-bottom: var(--s4); }
 .tone .btn { min-height: 44px; }
-.tone .btn[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: transparent; }
+.tone .btn[aria-pressed='true'] { background: var(--room); color: var(--on-room); border-color: var(--ink); font-weight: 700; }
 .tone-grid { display: grid; gap: var(--s5); }
 @media (min-width: 860px) { .tone-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
 
-.tone-stage canvas { display: block; width: 100%; height: auto; border-radius: var(--r-card); background: var(--sunk); touch-action: manipulation; }
+.tone-stage canvas { display: block; width: 100%; height: auto; border-radius: 20px; background: var(--room-soft); touch-action: manipulation; }
+.tone-stage canvas[hidden] { display: none; }
 .tone-stage canvas.picking { cursor: crosshair; outline: 2px solid var(--accent); outline-offset: -2px; }
 .tone-stage canvas.adjusting { touch-action: none; cursor: grab; }
 .tone-adjust { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s2); }
@@ -20,7 +22,7 @@
 .tone-spots { display: inline-flex; flex-wrap: wrap; gap: var(--s1); }
 .tone-stage canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tone-save .btn { min-height: 44px; }
-.tone-empty { display: grid; place-items: center; min-height: 240px; padding: var(--s4); border: 1px dashed var(--line); border-radius: var(--r-card); text-align: center; color: var(--muted); line-height: 1.6; }
+.tone-empty { display: grid; place-items: center; min-height: 240px; padding: var(--s4); border-radius: 20px; background: var(--room-soft); text-align: center; color: var(--ink); line-height: 1.6; }
 .tone-empty p { margin: 0; max-width: 24em; }
 .tone-sides { display: flex; justify-content: space-between; margin: var(--s2) 0 0; font-size: var(--t-note); color: var(--muted); }
 .tone-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }

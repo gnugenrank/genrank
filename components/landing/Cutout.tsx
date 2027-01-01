@@ -33,7 +33,7 @@ export function cutoutBackground(c: Category) {
   };
 }
 
-export function Cutout({ category, sizes, priority }: { category: Category; sizes: string; priority?: boolean }) {
+export function Cutout({ category, sizes, priority, eager }: { category: Category; sizes: string; priority?: boolean; /** 첫 화면에 바로 보이는 그림이면 기다리지 않고 받습니다 */ eager?: boolean }) {
   const [l, t, r, b] = BOX[category];
   const w = r - l;
   const h = b - t;
@@ -46,6 +46,7 @@ export function Cutout({ category, sizes, priority }: { category: Category; size
         height={H}
         sizes={sizes}
         priority={priority}
+        loading={eager ? 'eager' : undefined}
         style={{ width: `${(W / w) * 100}%`, left: `${(-l / w) * 100}%`, top: `${(-t / h) * 100}%` }}
       />
     </span>

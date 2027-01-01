@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 export default function Found() {
   const examples = checkSamples();
   return (
-    <div className="landing">
+    <div className="landing band-page room-butter">
       <header className="l-nav">
         <a href="/" className="l-brand" aria-label="한 겹 처음 화면">
           <Logo />

@@ -6,7 +6,7 @@
   letter-spacing: -.025em;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  accent-color: var(--accent);
+  accent-color: var(--ink);
 }
 .studio header, .studio [data-row], .studio label, .studio [data-products] div {
   display:flex; align-items:center; gap:10px;
@@ -16,7 +16,9 @@
   justify-content:space-between; color:var(--muted); font-size:14px;
 }
 .studio header a {color:var(--ink);font-size:25px;font-weight:850;text-decoration:none;letter-spacing:-.08em}
-.studio h1 {font-size:clamp(30px,4vw,52px);line-height:1.15;letter-spacing:-.055em;margin:36px 0 12px}
+.studio :global(.band) {margin:20px 0 28px;overflow:hidden}
+.studio :global(.band) p {margin:0}
+.studio h1 {font-size:clamp(30px,4vw,52px);line-height:1.15;letter-spacing:-.055em;margin:0 0 12px}
 .studio p {margin:0 0 24px;color:var(--muted);line-height:1.55}
 .studio skin-studio {display:grid;grid-template-columns:1.1fr 1fr;gap:5%;align-items:start}
 .studio section {min-width:0}
@@ -33,19 +35,20 @@
 .studio [data-box] span:last-child {right:14px;left:auto}
 .studio h2 {font-size:21px;letter-spacing:-.045em;margin:0;flex:1}
 .studio small,.studio [role=status] {display:block;color:var(--muted);font-size:14px;line-height:1.55;margin:6px 0}
-.studio [role=status] {color:var(--accent-soft-ink);font-weight:600}
+.studio [role=status] {color:var(--ink);font-weight:600}
 .studio button,.studio select {
   min-height:42px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--surface);
   color:var(--ink);font:inherit;font-size:14px;font-weight:600;letter-spacing:-.03em;padding:0 10px;cursor:pointer
 }
-.studio button:hover {border-color:var(--accent)}
+.studio button:hover {border-color:var(--ink)}
 .studio button:disabled {opacity:.45;cursor:default}
-.studio [data-action=match] {width:100%;color:var(--accent-soft-ink);background:var(--accent-soft);border:0;margin:6px 0}
+.studio [data-action=match] {width:100%;color:var(--ink);background:var(--room-soft);border:0;margin:6px 0}
 .studio [data-row] {margin:10px 0;gap:6px}
 .studio [data-row] button {flex:1;padding:0 3px}
 .studio [data-row] [data-action=upload] {flex:2}
 .studio [data-row] [data-action=play] {flex:0 0 84px}
-.studio [data-row] [aria-pressed=true],.studio [data-action=upload],.studio [data-action=save] {color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.studio [data-row] [aria-pressed=true] {color:var(--on-room);background:var(--room);border-color:var(--ink)}
+.studio [data-row] [data-action=upload],.studio [data-action=save] {color:var(--bg);background:var(--ink);border-color:transparent}
 .studio select {width:100%;margin:8px 0;padding-right:22px;text-overflow:ellipsis}
 .studio label {margin:14px 0;font-size:14px;font-weight:650}
 .studio input[type=range] {flex:1;min-width:0;height:30px;cursor:ew-resize}
@@ -58,7 +61,7 @@
   display:grid;grid-template-columns:32px 52px 1fr 22px;align-items:center;text-align:left;gap:6px;
   min-height:54px;flex:1;border-color:transparent;font-weight:500
 }
-.studio [data-products] button[aria-pressed=true] {background:var(--accent-soft);color:var(--accent-soft-ink)}
+.studio [data-products] button[aria-pressed=true] {background:var(--room-soft);color:var(--ink)}
 .studio [data-products] img {width:32px;height:46px;object-fit:contain}
 .studio [data-products] button::after,.studio [data-chips] button[aria-label]::after,.studio [data-tones] span::before {
   content:'';display:block;background:var(--shade);border-radius:50%;width:22px;height:22px;margin:auto
@@ -68,30 +71,31 @@
 .studio [data-chips] button[aria-pressed=true]::after {outline:2px solid var(--ink);outline-offset:2px}
 .studio details {border-top:1px solid var(--line);margin-top:14px;font-size:14px}
 .studio summary {cursor:pointer;line-height:44px;font-weight:650}
-.studio details a {display:block;color:var(--accent-soft-ink);min-height:44px;padding:11px 0}
-.studio [data-source],.studio [data-chip-source] {color:var(--accent-soft-ink);font-size:14px;margin-right:12px}
+.studio details a {display:block;color:var(--ink);min-height:44px;padding:11px 0}
+.studio [data-source],.studio [data-chip-source] {color:var(--ink);font-size:14px;margin-right:12px}
 .studio [data-chips] {flex-wrap:wrap}
 .studio [data-chips] button[aria-label] {flex:0 0 40px}
+.studio [data-chips] button:not([aria-label]) {min-width:64px;white-space:nowrap}
 .studio [hidden] {display:none}
 .studio [data-compare] {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
-.studio [data-compare] button,.studio [data-action=similar] {background:var(--accent-soft);color:var(--accent-soft-ink)}
+.studio [data-compare] button,.studio [data-action=similar] {background:var(--room-soft);color:var(--ink)}
 .studio [data-compare] select {padding:0 4px;font-size:13px}
 .studio [data-versus] div {display:grid;grid-template-columns:1fr 32px 1fr;gap:6px;align-items:center;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line)}
 .studio [data-versus] a {color:var(--ink);text-decoration:none}
 .studio [data-versus] a:last-child {text-align:right}
-.studio [data-versus] strong {text-align:center;color:var(--accent-soft-ink)}
+.studio [data-versus] strong {text-align:center;color:var(--ink)}
 .studio [data-versus] i {display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px}
 .studio [data-action=similar] {width:100%}
 .studio [name=cheek] {flex:1;min-width:0}
 .studio [data-picker]:not([hidden]) {position:fixed;inset:0;z-index:50;background:var(--surface);display:grid;place-content:center;justify-items:center;padding:12px;gap:12px}
 .studio [data-picker] canvas {max-width:92vw;max-height:70svh;cursor:crosshair}
 .studio [data-row] [data-action=tone] {flex:1.6}
-.studio [data-tones] span {flex:1;padding:14px 0;text-align:center;color:white;text-shadow:0 1px 4px #222;border-radius:8px}
+.studio [data-tones] span {flex:1;padding:14px 0;text-align:center;border-radius:8px}
 .studio [data-tones] span::before {width:70%;height:26px;margin-bottom:8px}
 @media(max-width:760px) {
   .studio {padding:0 clamp(16px,5vw,24px) 48px;max-width:540px}
-  .studio header {height:50px}
-  .studio h1 {margin:20px 0 8px;font-size:clamp(30px,8.2vw,42px);letter-spacing:-.045em}
+  .studio header {height:56px;border-bottom:0}
+  .studio h1 {margin:0 0 8px;font-size:clamp(30px,8.2vw,42px);letter-spacing:-.045em}
   .studio p {font-size:15px;line-height:1.55;margin-bottom:16px}
   .studio skin-studio {display:block}
   .studio [data-panel=mirror] {display:contents}
@@ -106,13 +110,14 @@
   .studio [data-compare] select {min-width:0}
   .studio [data-panel=controls] {margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
   .studio [data-versus] div {grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);line-height:1.5}
-  .studio [data-finding] strong {font-size:17px;line-height:1.35;color:var(--accent-soft-ink)}
+  .studio [data-finding] strong {font-size:17px;line-height:1.35;color:var(--ink)}
   .studio [data-finding] p {line-height:1.55}
   .studio [data-compare] button {padding-inline:8px}
 }
 
 /* 첫 HTML에 들어가는 8주 기록. 거울(위쪽)과 같은 자료입니다 */
-.studio header a.next {display:inline-flex;align-items:center;min-height:44px;font-size:var(--t-sub);font-weight:500;letter-spacing:-.02em;text-decoration:underline;text-underline-offset:3px}
+.studio header a.next {display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:var(--r-ctl);background:var(--ink);color:var(--bg);font-size:var(--t-sub);font-weight:600;letter-spacing:-.01em}
+.studio header a.next:hover {background:color-mix(in oklab,var(--ink) 84%,var(--bg))}
 .studio [data-box] {view-transition-name:mirror-makeup}
 .studio .record {margin-top:56px;padding-top:32px;border-top:1px solid var(--ink)}
 .record h2 {font-size:var(--t-verdict);margin-bottom:8px}
@@ -125,10 +130,10 @@
 .record li {display:grid;grid-template-columns:11em minmax(0,1fr) 17em;gap:4px 20px;padding:10px 0;line-height:1.5}
 .record li span {color:var(--muted)}
 .record li small {margin:0}
-.studio [data-finding] {padding:14px 16px;margin-bottom:12px;background:var(--accent-soft);border-radius:var(--r-card)}
+.studio [data-finding] {--muted:color-mix(in oklab,var(--ink) 78%,var(--bg));padding:14px 16px;margin-bottom:12px;background:var(--room-soft);border-radius:var(--r-card)}
 .studio [data-finding] p {margin:4px 0;font-size:14px}
 .studio [data-finding] [data-row] {margin:8px 0 0}
-.studio [data-action=tryFinding] {background:var(--accent);color:var(--accent-ink)}
+.studio [data-action=tryFinding] {background:var(--ink);color:var(--bg)}
 .studio [data-finding-sources] a {display:block;min-height:40px}
 .studio [data-share-pair] label {flex:1;min-width:0;display:grid;gap:4px}
 .studio [data-share-pair] input {width:100%;min-width:0}
@@ -190,7 +195,7 @@
   .studio [data-photo-actions] button {padding:4px;white-space:normal}
   .studio [data-finding] {padding:16px;margin-bottom:16px}
   .studio [data-finding] strong {display:block;font-size:18px;line-height:1.34;letter-spacing:-.025em}
-  .studio [data-finding] p {margin:6px 0 12px;color:var(--accent-soft-ink)}
+  .studio [data-finding] p {margin:6px 0 12px;color:var(--ink)}
   .studio [data-finding-swatches] {column-gap:10px}
   .studio [data-finding-swatches] > div {grid-template-columns:18px minmax(0,1fr);padding:9px 0;border-block-start:1px solid var(--line)}
   .studio [data-finding-swatches] strong {font-size:14px;font-weight:650;letter-spacing:inherit}

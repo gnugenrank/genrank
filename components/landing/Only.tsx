@@ -23,6 +23,7 @@ export function Only() {
   const still = only.questions.filter((q) => q.kinds === 1).length;
   return (
     <section id="only" className="l-section" aria-labelledby="only-title">
+      <div className="band tint butter">
       <h2 id="only-title" className="l-h2">
         AI가 “하나만 고르면”이라던 {what}, {turned(now)}
       </h2>
@@ -39,6 +40,7 @@ export function Only() {
           ))}
         </select>
       </label>
+      </div>
       <ol className="only-list" aria-live="polite">
         {now.picks.map((p, i) => {
           const last = i === now.picks.length - 1;

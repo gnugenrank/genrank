@@ -66,6 +66,10 @@ export default function ToneLab({ products: saved, live = [] }: { products: Shad
   const stream = useRef<MediaStream | null>(null);
   const [phase, setPhase] = useState<'start' | 'live' | 'busy' | 'shot'>('start');
   const [mode, setMode] = useState<Mode>('lip');
+  // 첫 화면의 '내 피부 호수 재기'로 들어오면(#base) 베이스부터 엽니다
+  useEffect(() => {
+    if (window.location.hash === '#base') setMode('base');
+  }, []);
   const [choice, setChoice] = useState(START);
   const [shot, setShot] = useState<Shot | null>(null);
   const [white, setWhite] = useState<Lin | null>(null);

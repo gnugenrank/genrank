@@ -30,16 +30,18 @@ export default function RecommendBySkin() {
   const runs = followed.runs.filter(({ slug }) => /^beauty-(lip|base-makeup|eye-makeup)-/.test(slug))
     .map(run => ({ ...run, question: questions[run.slug]?.text ?? run.slug, url: genrankQuestionUrl(run.slug) }));
   return (
-    <main className={styles.studio}>
-      <header><a href="/" aria-label="한 겹 처음 화면"><Logo /></a><a className={styles.next} href="/layers">옆 거울: 크림 쌓아 보기</a></header>
+    <main className={`${styles.studio} band-page room-coral`}>
+      <header><a href="/" aria-label="한 겹 처음 화면"><Logo /></a><a className={styles.next} href="/">사기 전에 확인하기</a></header>
+      <div className="band tint coral">
       <aside aria-hidden>
         {(['base', 'eye', 'lip'] as const).map((category, i) =>
           <Spin3D key={category} category={category} src={`/landing/product-${category}.webp`}
             alt="" width={90} height={120} sizes="90px" roll={(i-1)*9} />)}
       </aside>
       <SpinCanvasMount />
-      <h1>AI 말대로 화장했다면?</h1>
-      <p>AI가 {followed.weeks.length}주 동안 고른 색을 같은 얼굴에 입혀 보세요.</p>
+      <h1>화장 입혀 보기</h1>
+      <p>AI 말대로 화장했다면? AI가 {followed.weeks.length}주 동안 고른 색을 같은 얼굴에 입혀 보세요.</p>
+      </div>
       {createElement('skin-studio', { 'data-history': JSON.stringify({ weeks: followed.weeks, runs,
         saved: {...lips, ...cosmetics}, supported: runs.flatMap(r=>r.first.flat()).filter((name,i,list)=>list.indexOf(name)===i&&resolver.find(name)) }) },
         <p>거울을 준비하고 있어요. 사진은 기기 안에서만 처리해요.</p>)}
@@ -65,7 +67,7 @@ export default function RecommendBySkin() {
           </details>
         ))}
         <p>
-          <a href="/">사기 전에, 가진 것과 쓰임이 겹치는지 확인하기</a>
+          <a href="/layers">옆 거울: 크림 쌓아 보기</a>
         </p>
       </section>
       <Script src="/recommendBySkin/studio.mjs" type="module" strategy="afterInteractive" />

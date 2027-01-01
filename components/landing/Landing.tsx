@@ -1,67 +1,60 @@
 /**
- * 첫 화면(/). 네 구역뿐입니다: 물음과 얼굴, 할 수 있는 것, 이번 주 발견 하나, 종류별 선반.
+ * 첫 화면(/). 첫 구역 하나에 판정과 핵심 기능 네 가지가 모두 보입니다. 그 아래는 쌓이는 얼굴, 이번 주 발견 한 문장, 종류별 선반뿐입니다.
  * 원문, 표, 답하는 방법은 /found에 있습니다. 여기에 구역을 더하지 말고 /found에 더하세요.
  * 글과 데이터는 모두 서버에서 그려 첫 HTML에 들어갑니다. 움직임은 ./Motion.tsx, landing.css에 있습니다.
  */
 import type { CSSProperties } from 'react';
+import rawCatalog from '@/data/catalog.json';
 import { CATEGORIES } from '@/lib/config';
 import { GENRANK_SITE } from '@/lib/genrank-links';
 import { Logo } from '@/components/Logo';
-import { questionCount } from '@/lib/landing';
 import { weekText } from '@/lib/week';
-import { followed } from '@/lib/followed';
-import { shortDate } from '@/lib/later';
 import { lipMirror } from '@/lib/mirrors';
 import { category, start } from '@/app/layers/start';
 import { LandingMotion, Seen } from './Motion';
+import { Ask } from './Ask';
 import { Brief } from './Brief';
 import { Can } from './Can';
-import { Hold } from './Hold';
 import { Spin3D, SpinCanvasMount } from './Spin3D';
-import { HomeChecker } from '../Checker';
+
+/** 미뤄 둔 제품은 브라우저에만 있어 늦게 나옵니다. 그 한 줄의 자리를 그리기 전에 비워 두어, 아래 내용이 밀리지 않게 합니다. 한 줄이 나오면 Ask가 지웁니다 */
+const ROOM = `try{if((JSON.parse(localStorage.getItem('vanity.later.v1'))||[]).length){var s=document.createElement('style');s.id='wait-room';s.textContent=".home .chk:not(:has(.chk-waiting))::before{content:'';height:44px}@media (max-width:767px) and (min-height:701px){.home .can-list a{height:max(clamp(146px,17.4svh,184px),9.1rem)!important}}";document.head.appendChild(s)}}catch(e){}`;
+const products = Object.values(rawCatalog.products);
 
 export default function Landing() {
   return (
     <LandingMotion>
-      <div className="landing">
+      <div className="landing home">
+        <script dangerouslySetInnerHTML={{ __html: ROOM }} />
+        <a className="skip" href="#can">
+          네 가지 기능으로 건너뛰기
+        </a>
         <header className="l-nav">
           <a href="/" className="l-brand" aria-label="한 겹 처음 화면">
             <Logo />
           </a>
           <nav aria-label="이 페이지">
-            <a href="#can">할 수 있는 것</a>
             <a href="/found">이번 주 발견</a>
             <a href="#shelf">종류별로 보기</a>
           </nav>
           <a className="l-cta small" href="/vanity">
-            화장대 열기
+            내 화장대
           </a>
         </header>
 
         <main>
-          {/* 히어로 */}
-          <section className="l-hero">
-            <div className="l-hero-copy">
-              <h1 className="l-hero-title">
-                이 화장품,
-                <br />
-                사도 될까요?
-              </h1>
-              <p className="l-hero-sub">사기 전에, 집에 있는 것과 쓰임이 겹치는지 확인하세요. <a href="#check">살 제품 바로 넣기</a></p>
-            </div>
-            <section id="check" className="l-check" aria-label="사기 전에 확인하기">
-              <HomeChecker />
-            </section>
-            <Hold {...start} category={category} />
-          </section>
-
-          <Can lip={lipMirror()} weeks={`${shortDate(followed.weeks[0])}~${shortDate(followed.weeks.at(-1)!)} 주 측정`} />
+          <Ask start={{ ...start, category }} doors={<Can lip={lipMirror()} />}>
+            <h1 className="l-hero-title">
+              이 화장품, <br />
+              사도 될까요?
+            </h1>
+          </Ask>
           <Brief />
 
           {/* 종류별 선반 */}
           <section id="shelf" className="l-section" aria-labelledby="shelf-title">
             <h2 id="shelf-title" className="l-h2">
-              사도 된다면, 종류별로
+              종류별로 AI가 꼽은 화장품
             </h2>
             <Seen>
             <ul className="l-shelf">
@@ -70,7 +63,7 @@ export default function Landing() {
                   <a href={`/c/${c.id}`} className="l-shelf-item" style={{ viewTransitionName: `product-${c.id}` }}>
                     <Spin3D category={c.id} src={`/landing/product-${c.id}.webp`} alt="" width={640} height={800} sizes="140px" />
                     <span className="l-shelf-name">{c.label}</span>
-                    <span className="l-shelf-n">질문 {questionCount(c.id)}개</span>
+                    <span className="l-shelf-n">제품 {products.filter((p) => p.category === c.id).length}개</span>
                   </a>
                 </li>
               ))}
@@ -85,13 +78,13 @@ export default function Landing() {
             <a href={GENRANK_SITE} target="_blank" rel="noopener">
               GenRank.com
             </a>
-            , {weekText}. GenRank의 AI 답변 데이터를 바탕으로 이 서비스가 정한 규칙으로 고른 결과이며, GenRank의 공식 추천이 아니에요.
+            , {weekText}. GenRank의 AI 답변 데이터를 바탕으로 이 서비스가 정한 규칙으로 고른 결과이며, GenRank의 공식 추천이 아니에요. 얼굴은 예시이고, 립과 베이스 색은 제조사 제품 페이지에서 뽑은 참고색이에요.
           </p>
           <p className="l-foot-links">
             <a href="/layers">얼굴에 쌓아 보기</a>
             <a href="/recommendBySkin">화장 입혀 보기</a>
             <a href="/mirror">바르는 법 배우기</a>
-            <a href="/tone">내 피부 호수 재기</a>
+            <a href="/tone#base">내 피부 호수 재기</a>
             <a href="/vanity">내 화장대</a>
             <a href="/found">이번 주 발견</a>
             {CATEGORIES.map((c) => (

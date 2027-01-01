@@ -183,20 +183,24 @@ function init(root) {
     draw()
     const base=info.base
     say('baseMatch',base.unavailable?'베이스 호수를 확인할 수 없어 피부에 적용하지 않았어요.':
-      '베이스 '+base.label+' · 피부와의 색차 ΔE76 '+deltaE(skin.value,base.color).toFixed(1)+
+      '베이스 '+base.label+
       (overrides['base:'+products.base]?' · 직접 선택':' · 확인한 호수 중 가장 가까운 색'))
     const similar=find('[data-action=similar]')
     const pair=active==='cheek'||!enabled[active]?null:closestPair(weeks.map((_,i)=>({i,name:productsAt(i)[active],info:palette(i).info[active]})))
     similar.hidden=!pair
     say('duplicate','')
+    const numbers=[skin.value.toUpperCase()+', RGB '+rgb(skin.value).join(' / ')]
+    if(!base.unavailable)numbers.push('피부와 베이스의 색 차이 ΔE76 '+deltaE(skin.value,base.color).toFixed(1))
     if(pair){
       const {first,second,distance}=pair
-      similar.textContent='가장 가까운 '+names[active]+' 두 제품 좌우 비교 · ΔE '+distance.toFixed(1)
-      say('duplicate',first.name+' / '+second.name+' · '+(distance<6?'선택된 색이 비슷해요. 구매 전 비교해 보세요.':'두 제품의 색차가 6 이상이에요.')+' 화면 색상 기준으로 제형과 지속력은 비교하지 않아요.')
+      similar.textContent='색이 가장 비슷한 '+names[active]+' 두 제품 좌우 비교'
+      numbers.push('두 '+names[active]+'의 색 차이 ΔE76 '+distance.toFixed(1))
+      say('duplicate',first.name+' / '+second.name+' · '+(distance<6?'선택된 색이 비슷해요. 구매 전 비교해 보세요.':'두 색은 눈에 띄게 달라요.')+' 화면 색상 기준으로 제형과 지속력은 비교하지 않아요.')
       similar.onclick=()=>{week=second.i;left.value='week:'+first.i;compareMode()}
     }
     const [l,a,b]=lab(skin.value)
-    say('rgb',skin.value.toUpperCase()+' · RGB '+rgb(skin.value).join(' / ')+' · '+(l<45?'어두운':l>70?'밝은':'중간')+' 밝기 · '+(b>a?'노란빛':'붉은빛'))
+    say('numbers',numbers.join(' · ')+'. ΔE76은 숫자가 작을수록 비슷한 색이고, 6보다 작으면 비슷하다고 봐요.')
+    say('rgb',(l<45?'어두운':l>70?'밝은':'중간')+' 밝기 · '+(b>a?'노란빛':'붉은빛'))
     find('output').textContent=power.value+'%'
     say('week',weeks[week].slice(5).replace('-','.')+' 주의 추천')
     for(const [key,index] of [['styles',style],['weeks',week]]) {
@@ -214,7 +218,7 @@ function init(root) {
     match.textContent=match.disabled?'립 발색표에서 색을 찍거나 농도를 확인하세요':weeks[index].slice(5)+' 주 · '+productsAt(index).lip+' 입어 보기'
     say('match',match.disabled?'':'내 피부와 스타일로 정한 목표색 '+ideal+'에 예상 색이 가장 가까운 립이에요. 같은 거리면 최근 주를 골라요.')
     match.onclick=()=>{stop();week=index;active='lip';enabled.lip=controls.lip.check.checked=true;update()}
-    say('summary',count?'립 추천 '+lipWeeks.length+'주 · 제품 '+count+'개 · 비교 가능 '+lipWeeks.filter(canMatch).length+'주 · 예상 색 '+groups(lipWeeks.filter(canMatch).map(i=>palette(i).swatch))+'그룹 (ΔE76 < 6)':'이 AI의 립 추천 기록이 없어요.')
+    say('summary',count?'립 추천 '+lipWeeks.length+'주 · 제품 '+count+'개 · 비교 가능 '+lipWeeks.filter(canMatch).length+'주 · 예상 색 '+groups(lipWeeks.filter(canMatch).map(i=>palette(i).swatch))+'가지':'이 AI의 립 추천 기록이 없어요.')
     for(const k of keys){
       const {btn,link,check}=controls[k]
       btn.lastChild.textContent=products[k]?products[k]+' · '+(enabled[k]?info[k].label:'꺼짐'):'이번 주 기록 없음'
@@ -270,7 +274,9 @@ function init(root) {
       const el=document.createElement('span')
       el.style.background=tone
       el.style.setProperty('--shade',blend(tone,colors.lip,alpha.lip))
-      el.textContent=i===1?'내 피부':'비교 '+i
+      const [r,g,b]=rgb(tone)
+      el.style.color=r*0.299+g*0.587+b*0.114>130?'#161616':'#ffffff'
+      el.textContent=['밝은 피부','내 피부','어두운 피부'][i]
       return el
     }))
   }
@@ -516,12 +522,13 @@ function init(root) {
     }
     link.hash=params.toString()
     row('finding').hidden=false
-    say('finding',run.ai+'가 꼽은 립 '+total+'개 중 '+covered+'개를 비교했어요. 가장 가까운 두 호수의 화면 색차는 '+distance.toFixed(1)+' ΔE예요.')
+    say('finding',run.ai+'가 꼽은 립 '+total+'개 중 '+covered+'개의 색을 견줬어요. 가장 가까운 두 색은 화면에서 '+(distance<6?'비슷해 보여요.':'눈에 띄게 달라요.'))
     row('finding-swatches').append(
       lipSwatch(weeks[first.i].slice(5)+' 주',first.name,first.info),
       lipSwatch(weeks[second.i].slice(5)+' 주',second.name,second.info)
     )
     const sources=row('finding-sources')
+    sources.append('두 색의 차이 ΔE '+distance.toFixed(1)+' ')
     for(const [label,url] of [
       [weeks[first.i]+' · '+first.info.label,first.info.image||first.info.url],
       [weeks[second.i]+' · '+second.info.label,second.info.image||second.info.url],

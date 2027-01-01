@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function LayersPage() {
   const five = layers('sun', 5);
   return (
-    <div className="landing">
+    <div className="landing band-page room-sky">
       <header className="l-nav">
         <a href="/" className="l-brand" aria-label="한 겹 처음 화면">
           <Logo />
@@ -31,7 +31,10 @@ export default function LayersPage() {
         </a>
       </header>
       <main className={css.main}>
-        <h1>AI 말대로 산 크림, 얼굴에 다 바르면 몇 mm일까요?</h1>
+        <div className="band tint sky">
+          <h1>얼굴에 쌓아 보기</h1>
+          <p>AI 말대로 산 크림, 얼굴에 다 바르면 몇 mm일까요?</p>
+        </div>
         <Layers start={start} />
 
         <h2>선크림은 어디에 바르느냐로 달라져요</h2>

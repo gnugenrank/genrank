@@ -7,7 +7,7 @@ import { CONCERN_LABEL, FIRST_LABEL, SKIN_LABEL, categoryLabel } from '@/lib/con
 import { compareSummary, EVENING, insight, MORNING, routine } from '@/lib/insights';
 import type { Shared } from '@/lib/share';
 import type { Catalog, Category, Profile, SavedItem } from '@/lib/types';
-import { ProductArt, productTone } from './art/ProductArt';
+import { ProductArt, artStyle } from './art/ProductArt';
 
 const catalog = rawCatalog as Catalog;
 type HeadingRef = React.RefObject<HTMLHeadingElement | null>;
@@ -22,7 +22,7 @@ function Heading({ headingRef, children }: { headingRef: HeadingRef; children: R
 
 function Thumb({ category, id, size = 30 }: { category: Category; id: string; size?: number }) {
   return (
-    <div className="rec-thumb" style={{ ['--tone' as string]: productTone(category, id) }}>
+    <div className="rec-thumb" style={artStyle(category, id)}>
       <ProductArt category={category} id={id} size={size} />
     </div>
   );

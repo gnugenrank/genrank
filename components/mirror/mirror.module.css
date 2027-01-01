@@ -13,7 +13,8 @@
 .routines { display: grid; grid-auto-rows: 1fr; gap: var(--s3); margin: var(--s5) 0 0; padding: 0; list-style: none; }
 .routines button {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--s1) var(--s3); width: 100%; height: 100%; padding: var(--s4);
-  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); text-align: left;
+  --muted: color-mix(in oklab, var(--ink) 78%, var(--bg));
+  border: 1px solid transparent; border-radius: 20px; background: var(--room-soft); text-align: left;
   transition: transform 160ms var(--ease-out), border-color 150ms ease;
 }
 .routines button:hover { border-color: var(--ink); }
@@ -21,6 +22,12 @@
 .routines b { font-size: var(--t-name); letter-spacing: -0.025em; }
 .routines small { grid-area: 1 / 2; align-self: center; font-size: var(--t-note); color: var(--muted); }
 .routines span { grid-column: 1 / -1; font-size: var(--t-sub); color: var(--muted); }
+/* 첫 화면의 타일과 같은 크림색 면, 같은 얼굴 */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); align-items: center; gap: var(--s4); overflow: hidden; padding-block: 0 !important; }
+.hero > div { padding-block: var(--s5); }
+.face { container-type: size; position: relative; align-self: end; height: clamp(190px, 44vw, 300px); }
+.hero + .routines { margin-top: var(--s4); }
+@media (max-width: 480px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 0; } .hero > div { padding-bottom: var(--s3); } }
 .promise { margin: var(--s4) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
 .promise li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .actions { display: grid; gap: var(--s2); margin-top: var(--s5); }
@@ -76,12 +83,12 @@
 .steps::-webkit-scrollbar { display: none; }
 .steps ol { display: flex; gap: var(--s1); margin: 0; padding: 2px; list-style: none; }
 .steps button { min-height: 44px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); color: var(--ink); font-size: var(--t-sub); white-space: nowrap; }
-.steps [aria-current] { border-color: var(--ink); background: var(--ink); color: var(--bg); font-weight: 700; }
+.steps [aria-current] { border-color: var(--ink); background: var(--room); color: var(--on-room); font-weight: 700; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s1); margin-bottom: var(--s2); }
 .views { flex: 1 1 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 240px; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
 .views button { min-height: 44px; padding: 0 var(--s1); border: 0; white-space: nowrap; background: var(--bg); color: var(--muted); font-size: var(--t-sub); }
 .views button + button { border-left: 1px solid var(--line); }
-.views [aria-pressed='true'] { background: var(--sunk); color: var(--ink); font-weight: 700; }
+.views [aria-pressed='true'] { background: var(--room); color: var(--on-room); font-weight: 700; }
 .views button:focus-visible { outline-offset: -3px; }
 .check { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; font-size: var(--t-sub); cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--ink); }

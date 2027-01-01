@@ -14,6 +14,8 @@ const LEFT: [Left, string][] = [['little', '거의 다 썼어요'], ['half', '�
 const backUrl = (id: string) => `${window.location.origin}/#check=${encodeURIComponent(id)}`;
 
 type Props = {
+  /** 편 채로 시작할지 */
+  start?: boolean;
   item: Omit<Later, 'due' | 'week' | 'verdict'>;
   result: CheckResult;
   today: string;
@@ -24,11 +26,11 @@ type Props = {
   onFinish: () => void;
 };
 
-export function Postpone({ item, result, today, week, later, onSave, onCancel, onFinish }: Props) {
+export function Postpone({ start = false, item, result, today, week, later, onSave, onCancel, onFinish }: Props) {
   const id = useId();
   const own = result.own;
   const known = own && parseYmd(own.openedAt) && own.openedAt! <= today ? daysBetween(own.openedAt!, today) : null;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(start);
   const [used, setUsed] = useState<number | null>(known);
   const [left, setLeft] = useState<Left | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
@@ -44,6 +46,8 @@ export function Postpone({ item, result, today, week, later, onSave, onCancel, o
   });
   const go = (next: boolean) => {
     moved.current = true;
+    // 날짜를 바꿀 때는 정해 둔 날에서 시작합니다
+    if (next && later && later.due > today) setTyped(later.due);
     setOpen(next);
   };
 
@@ -107,8 +111,8 @@ export function Postpone({ item, result, today, week, later, onSave, onCancel, o
   if (!open)
     return (
       <div ref={root}>
-        <button className="btn primary later-open" data-start onClick={() => go(true)}>
-          <HourglassMedium size={18} weight="bold" aria-hidden /> 미루고 다시 볼 날 정하기
+        <button className={`btn ${unsure ? '' : 'primary'} later-open`} data-start onClick={() => go(true)}>
+          <HourglassMedium size={18} weight="bold" aria-hidden /> {unsure ? '나중에 다시 보기' : '다 쓸 때쯤 다시 보기'}
         </button>
       </div>
     );
@@ -122,7 +126,7 @@ export function Postpone({ item, result, today, week, later, onSave, onCancel, o
         <>
           {known === null && (
             <fieldset>
-              <legend>가진 제품, 언제 열었어요?</legend>
+              <legend>가진 ‘{own.name}’, 언제 열었어요?</legend>
               {OPENED_ABOUT.map((o) => (
                 <button key={o.days} aria-pressed={used === o.days} onClick={() => { setUsed(o.days); setTyped(null); }}>
                   {o.label}
@@ -131,7 +135,7 @@ export function Postpone({ item, result, today, week, later, onSave, onCancel, o
             </fieldset>
           )}
           <fieldset>
-            <legend>얼마나 남았어요?</legend>
+            <legend>{known === null ? '얼마나 남았어요?' : `가진 ‘${own.name}’, 얼마나 남았어요?`}</legend>
             {LEFT.map(([v, label]) => (
               <button key={v} aria-pressed={left === v} onClick={() => { setLeft(v); setTyped(null); }}>
                 {label}
@@ -150,7 +154,7 @@ export function Postpone({ item, result, today, week, later, onSave, onCancel, o
         ) : plan ? (
           '다 쓸 때를 어림하기에는 아직 일러요. 한 달 뒤에 다시 볼게요.'
         ) : unsure ? (
-          '다음 측정이 나올 무렵이에요. AI 답이 더 모이면 비교할 수 있을지도 몰라요.'
+          '다음 측정이 나올 무렵이에요. 그때의 AI 답으로 다시 비교해 드려요.'
         ) : (
           '위의 두 가지를 고르면 다 쓸 무렵에 맞춰 드려요. 날짜를 바로 골라도 돼요.'
         )}
@@ -161,7 +165,7 @@ export function Postpone({ item, result, today, week, later, onSave, onCancel, o
           <input id={`${id}-d`} type="date" min={addDays(today, 1)} value={due} onChange={(e) => setTyped(e.target.value)} />
         </label>
         <button
-          className="btn primary"
+          className={`btn ${unsure ? '' : 'primary'}`}
           disabled={!valid}
           onClick={() => {
             onSave(due);
