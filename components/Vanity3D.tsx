@@ -82,10 +82,11 @@ function useEnvironment(intensity: number) {
 }
 
 const PALETTE = {
-  light: { wall: '#8c2b41', niche: '#f4dfd3', flute: '#7d1f37', marble: '#ffffff', tray: '#7d1f37' },
-  dark: { wall: '#4a1826', niche: '#8a5a58', flute: '#4a1424', marble: '#b9aeae', tray: '#4a1424' },
+  light: { wall: '#dccac4', niche: '#efe7e1', flute: '#dccac4', marble: '#ffffff', tray: '#d3c2ba', rim: '#e6dad4' },
+  dark: { wall: '#3b3130', niche: '#6e625e', flute: '#3b3130', marble: '#b5adaa', tray: '#4a3e3b', rim: '#4a3e3b' },
 };
-const BRASS = { color: '#d3a466', metalness: 1, roughness: 0.27 };
+/** 무광 샴페인색 금속: 선반 테두리, 손잡이, 트레이 */
+const METAL = { color: '#c9b8a6', metalness: 0.55, roughness: 0.5 };
 
 function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
@@ -137,7 +138,7 @@ const softDot = (rgb: string) =>
   });
 
 function useSoftTextures() {
-  const t = useMemo(() => ({ shadow: softDot('70,28,30'), glow: softDot('255,226,190') }), []);
+  const t = useMemo(() => ({ shadow: softDot('84,64,56'), glow: softDot('255,240,222') }), []);
   useEffect(() => () => Object.values(t).forEach((x) => x.dispose()), [t]);
   return t;
 }
@@ -161,9 +162,9 @@ function useVanity(dark: boolean, mobile: boolean) {
       // 데스크톱에서는 안내 문구가 손잡이와 겹쳐 숨깁니다. 아래 서랍 버튼에 손잡이가 있습니다
       if (mesh.name === 'drawer_handle') mesh.visible = mobile;
       if (name === 'mat_silver' || name === 'mat_mirror_rim') {
-        mesh.material = new THREE.MeshStandardMaterial({ name, ...BRASS });
+        mesh.material = new THREE.MeshStandardMaterial({ name, ...METAL });
       } else if (name === 'mat_slab_edge') {
-        mesh.material = new THREE.MeshStandardMaterial({ name, ...BRASS });
+        mesh.material = new THREE.MeshStandardMaterial({ name, ...METAL });
       } else if (name === 'mat_glass_shelf') {
         mesh.material = new THREE.MeshPhysicalMaterial({
           name,
@@ -179,7 +180,7 @@ function useVanity(dark: boolean, mobile: boolean) {
       } else if (name === 'mat_mirror') {
         mesh.material = new THREE.MeshStandardMaterial({ name, color: dark ? '#a8989b' : '#f6efec', metalness: dark ? 0.85 : 0.45, roughness: 0.16 });
       } else if (name === 'mat_mirror_light') {
-        const mat = new THREE.MeshStandardMaterial({ name, color: '#fff1e2', emissive: new THREE.Color('#ffd2a8'), emissiveIntensity: 0.2 });
+        const mat = new THREE.MeshStandardMaterial({ name, color: '#fff1e2', emissive: new THREE.Color('#ffe9d2'), emissiveIntensity: 0.2 });
         mesh.material = mat;
         halo = mat;
         mesh.castShadow = false;
@@ -534,7 +535,7 @@ function Tracker({ mirror, overlay, hidden }: { mirror: THREE.Vector3; overlay: 
   return null;
 }
 
-/** 선반의 황동 테두리와 선반 아래 간접 조명 */
+/** 선반의 금속 테두리와 선반 아래 간접 조명 */
 function ShelfTrim({ glow, dark }: { glow: THREE.Texture; dark: boolean }) {
   return (
     <>
@@ -542,12 +543,12 @@ function ShelfTrim({ glow, dark }: { glow: THREE.Texture; dark: boolean }) {
         <group key={top} position={[0.27, top, 0]}>
           <mesh position={[0, -0.009, 0.151]}>
             <boxGeometry args={[0.426, 0.007, 0.004]} />
-            <meshStandardMaterial {...BRASS} />
+            <meshStandardMaterial {...METAL} />
           </mesh>
           {/* 제품 뒤 벽을 밝히는 빛. 제품이 배경에서 떠 보입니다 */}
           <mesh position={[0, 0.085, 0.002]} scale={[0.56, 0.27, 1]}>
             <planeGeometry />
-            <meshBasicMaterial map={glow} transparent opacity={dark ? 0.34 : 0.45} depthWrite={false} toneMapped={false} />
+            <meshBasicMaterial map={glow} transparent opacity={dark ? 0.2 : 0.18} depthWrite={false} toneMapped={false} />
           </mesh>
         </group>
       ))}
@@ -570,8 +571,8 @@ function pillShape(r: number) {
   return s;
 }
 
-const BULB_OFF = new THREE.Color('#c99a8c');
-const BULB_ON = new THREE.Color('#fff6e2');
+const BULB_OFF = new THREE.Color('#dcc8be');
+const BULB_ON = new THREE.Color('#fffaf0');
 
 /** 거울 둘레의 전구. 평소에는 은은하고, 화장대를 쓰기 시작하면 아래에서부터 차례로 켜집니다. */
 function MirrorBulbs({ lit, start, pulse, dark, reduced, glow }: { /** 처음 밝기 */ start: number; /** 바뀔 때마다 전구가 아래에서부터 다시 켜집니다 */ pulse: string | null; lit: boolean; dark: boolean; reduced: boolean; glow: THREE.Texture }) {
@@ -608,14 +609,14 @@ function MirrorBulbs({ lit, start, pulse, dark, reduced, glow }: { /** 처음 �
       const v = level.current[i];
       (bulbs.current[i]?.material as THREE.MeshBasicMaterial | undefined)?.color.lerpColors(BULB_OFF, BULB_ON, v);
       const h = halos.current[i]?.material as THREE.MeshBasicMaterial | undefined;
-      if (h) h.opacity = v * 0.8;
+      if (h) h.opacity = v * (dark ? 0.35 : 0.2);
     });
   });
 
   return (
     <group position={[PILL.x, PILL.y, 0]}>
       <mesh geometry={plate} position-z={0.006} castShadow receiveShadow>
-        <meshStandardMaterial color={dark ? PALETTE.dark.flute : PALETTE.light.flute} roughness={0.3} />
+        <meshStandardMaterial color={dark ? PALETTE.dark.rim : PALETTE.light.rim} roughness={0.3} />
       </mesh>
       {spots.map((s, i) => (
         <group key={i} position={[s.x, s.y, 0.034]}>
@@ -624,7 +625,7 @@ function MirrorBulbs({ lit, start, pulse, dark, reduced, glow }: { /** 처음 �
               bulbs.current[i] = m;
             }}
           >
-            <sphereGeometry args={[0.0105, 20, 14]} />
+            <sphereGeometry args={[0.008, 20, 14]} />
             <meshBasicMaterial color={BULB_OFF} toneMapped={false} />
           </mesh>
           <mesh
@@ -632,7 +633,7 @@ function MirrorBulbs({ lit, start, pulse, dark, reduced, glow }: { /** 처음 �
               halos.current[i] = m;
             }}
             position-z={0.012}
-            scale={0.075}
+            scale={0.055}
           >
             <planeGeometry />
             <meshBasicMaterial map={glow} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
@@ -643,18 +644,18 @@ function MirrorBulbs({ lit, start, pulse, dark, reduced, glow }: { /** 처음 �
   );
 }
 
-/** 트레이의 황동 테두리와, 아직 비어 있는 자리 표시 */
+/** 트레이의 금속 테두리와, 아직 비어 있는 자리 표시 */
 function TrayTrim({ slots, filled }: { slots: THREE.Vector3[]; filled: number }) {
   return (
     <>
       <mesh position={[0.02, 0.912, 0.25]} rotation-x={-Math.PI / 2} scale={[1, 0.55, 1]}>
         <torusGeometry args={[0.24, 0.004, 12, 96]} />
-        <meshStandardMaterial {...BRASS} />
+        <meshStandardMaterial {...METAL} />
       </mesh>
       {slots.slice(filled).map((p, i) => (
         <mesh key={i} position={[p.x, p.y + 0.001, p.z]} rotation-x={-Math.PI / 2}>
           <ringGeometry args={[0.026, 0.0285, 40]} />
-          <meshStandardMaterial {...BRASS} />
+          <meshStandardMaterial {...METAL} />
         </mesh>
       ))}
     </>
@@ -775,7 +776,7 @@ function Scene({ answer, glow, intro = false, items, focus, view, saved, current
   }, [onReady]);
   useFrame((_, dt) => {
     if (!halo) return;
-    const target = lit ? (dark ? 2.2 : 2.8) : 0.15;
+    const target = lit ? (dark ? 1.1 : 1.4) : 0.15;
     halo.emissiveIntensity += (target - halo.emissiveIntensity) * ease(reduced, dt, 4);
   });
 

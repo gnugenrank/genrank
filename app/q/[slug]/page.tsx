@@ -10,7 +10,7 @@ import type { Catalog } from '@/lib/types';
 import { readQuotes } from '@/lib/quotes.server';
 import { QuoteList, aiName } from '@/components/Quotes';
 import { isStale, weekText } from '@/components/Report';
-import { ProductArt, productTone } from '@/components/art/ProductArt';
+import { ProductArt, artStyle, roomOf } from '@/components/art/ProductArt';
 
 const catalog = rawCatalog as Catalog;
 
@@ -40,10 +40,13 @@ export default async function QuestionPage({ params }: { params: Promise<{ slug:
   const quotes = readQuotes(slug);
 
   return (
-    <div className="app qpage" data-ready>
+    <div className={`app qpage band-page room-${roomOf(category)}`} data-ready>
       <header className="top">
         <a className="brand" href="/">
           <Logo />
+        </a>
+        <a className="btn primary top-go" href="/">
+          사기 전에 확인하기
         </a>
       </header>
       <script
@@ -58,6 +61,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ slug:
         })}
       />
       <main className="qmain">
+        <div className={`band tint ${roomOf(category)} qhead`}>
         <p className="crumbs">
           <a href="/">한 겹</a> / <a href={`/c/${category}`}>{label}</a>
         </p>
@@ -66,6 +70,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ slug:
           이 질문을 AI {aiTotal}곳에 물었을 때 꼽힌 제품이에요. 여러 AI가 함께 꼽을수록 위에 놓았어요.{' '}
           <span className="week">출처: GenRank.com, {weekText}</span>
         </p>
+        </div>
         {isStale() && <p className="warn">이 데이터는 {catalog.weekStart} 주 측정이에요. 새 주 데이터로 아직 갱신되지 않았어요.</p>}
         {items.length ? (
           <ol className="qitems">
@@ -73,7 +78,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ slug:
               const p = catalog.products[i.productId];
               return (
                 <li key={i.productId} className={i.aiCount >= MIN_AI ? '' : 'weak'}>
-                  <span className="finding-art" style={{ ['--tone' as string]: productTone(category, i.productId) }}>
+                  <span className="finding-art" style={artStyle(category, i.productId)}>
                     <ProductArt category={category} id={i.productId} size={26} />
                   </span>
                   <div>

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { Cutout, cutoutRatio } from '../landing/Cutout';
 import type { Category } from '@/lib/types';
 
@@ -35,6 +35,12 @@ function hash(s: string) {
 }
 
 export const productTone = (category: Category, id = '') => TONES[category][hash(id) % 3];
+
+/** 종류마다 정한 바탕색. 첫 화면 선반의 순서와 같습니다 */
+const ROOMS: Record<Category, string> = { cleansing: 'sky', toner: 'coral', serum: 'butter', cream: 'lilac', sun: 'sky', base: 'coral', eye: 'butter', lip: 'lilac' };
+export const roomOf = (category: Category) => ROOMS[category];
+/** 제품 그림을 담는 칸의 색 */
+export const artStyle = (category: Category, id = '') => ({ '--tone': productTone(category, id), '--room': `var(--${ROOMS[category]})` }) as CSSProperties;
 
 type Shape = { d?: string; x?: number; y?: number; w?: number; h?: number; r?: number; role: 'body' | 'cap' | 'metal' | 'label' };
 

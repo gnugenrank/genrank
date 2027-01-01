@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import catalog from '../data/catalog.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
-import { addOwned, checkPurchase, customItem, overlaps, ownSuggestions, recheck, sameLine, searchProducts, topProducts } from '../lib/check';
+import { addOwned, checkPurchase, customItem, hasName, overlaps, ownSuggestions, recheck, sameLine, searchProducts, topProducts } from '../lib/check';
 import { CATEGORY_IDS } from '../lib/config';
 import { decodeShare, encodeShare } from '../lib/share';
 import type { Catalog, Category, QuoteFile, SavedItem } from '../lib/types';
@@ -44,6 +44,29 @@ is(run('C', [own('W')]), 'unsure', 'faint'); // 가진 제품의 쓰임을 모�
 is(run('C', [own('A'), own('W')]), 'unsure', 'faint'); // 하나라도 모르면 마찬가지
 assert.equal(run('A', [own('C')]).ownEvidence!.slug, 'q2');
 
+// 가격을 묻는 질문은 겹친다는 근거도, 다르다는 근거도 아님
+const PRICE = 'beauty-serum-transactional-general';
+const priced: Catalog = { ...fake, products: { ...fake.products, G: P('G'), H: P('H') }, questions: { ...fake.questions, [PRICE]: Q(PRICE, [['G', 4, [0, 1, 2, 3]], ['H', 3, [1, 2, 3]], ['C', 3, [0, 1, 2]]]) } };
+const at = (id: string, o: string) => checkPurchase(priced, cand(id), [own(o)], null);
+is(at('G', 'H'), 'unsure', 'price');
+assert.equal(at('G', 'H').change, 'buy'); // 살 제품의 쓰임을 모르면 살 제품을 바꿔야 함
+is(at('C', 'G'), 'unsure', 'price');
+assert.equal(at('C', 'G').change, 'own'); // 살 제품의 쓰임을 알면 가진 쪽을 바꿔야 함
+is(checkPurchase(priced, cand('A'), [own('B')], null), 'use', 'covered');
+assert.equal(run('A', [own('B')]).body, '‘q1’에 AI 6곳 중 2곳이 두 제품을 함께 꼽았어요. 그래서 쓰임이 겹쳐요.');
+// 함께 꼽은 AI가 2곳보다 적으면 겹친다고 단정하지 않고, 몇 곳인지 밝힘
+assert.match(run('A', [own('W')]).body, /함께 꼽은 AI는 없어서.*근거는 약해요/);
+const apart: Catalog = { ...fake, questions: { q3: Q('q3', [['A', 2, [0, 1]], ['B', 2, [2, 3]], ['C', 2, [1, 4]]]) } };
+const split = (o: string) => checkPurchase(apart, cand('A'), [own(o)], null);
+is(split('B'), 'use', 'weak');
+assert.match(split('B').body, /함께 꼽은 AI는 없어서/);
+is(split('C'), 'use', 'weak');
+assert.match(split('C').body, /함께 꼽은 AI는 6곳 중 1곳이라/);
+// 쓰임을 묻지 않는 질문(‘가장 좋은 선크림은?’)에만 나온 제품은 쓰임이 다르다고 하지 않음
+const general: Catalog = { ...fake, questions: { ...fake.questions, 'sunscreens-ko': Q('sunscreens-ko', [['N', 4, [0, 1, 2, 3]]]) } };
+is(checkPurchase(general, cand('A'), [own('N')], null), 'unsure', 'faint');
+assert.equal(checkPurchase(general, cand('N'), [own('A')], null).change, 'buy');
+
 // 이름이 거의 같으면 질문이 달라도 사라고 하지 않음
 assert.ok(sameLine('닥터지 레드 블레미쉬 클리어 수딩 크림', '닥터지 레드 블레미쉬 클리어 수딩 크림 EX'));
 assert.ok(sameLine('나드 약산성 버블', '부케가르니 나드 약산성 버블 클렌징폼'));
@@ -68,6 +91,9 @@ assert.equal(on([own('B')], '2026-12-24').timing, undefined);
 const two = addOwned([{ ...own('custom:serum'), openedAt: '2026-12-01' }], customItem('serum'));
 assert.deepEqual(two.map((s) => [s.productId, s.openedAt]), [['custom:serum:2', undefined], ['custom:serum', '2026-12-01']]);
 assert.equal(addOwned(two, customItem('serum'))[0].productId, 'custom:serum:3');
+// 적어 준 이름은 번호가 붙어도 남음
+const named = addOwned(two, customItem('serum', 1, ' 설화수 윤조 '))[0];
+assert.deepEqual([named.productId, named.name, hasName(named), hasName(two[0])], ['custom:serum:3', '설화수 윤조', true, false]);
 assert.equal(addOwned([{ ...own('B'), openedAt: '2026-12-01' }], cand('B'))[0].openedAt, '2026-12-01');
 
 // 다 쓰면 답이 바뀌고, 지난 기록과 견줘 알려 줌
@@ -125,6 +151,7 @@ for (const [a, b] of [['닥터지 레드 블레미쉬 클리어 수딩 크림', 
 const name = topProducts(c, 'cream', 1)[0].name;
 assert.equal(searchProducts(c, name)[0]?.name, name);
 assert.deepEqual(searchProducts(c, '없는제품이름zzz'), []);
+assert.ok(searchProducts(c, '크림').every((p) => p.category === 'cream')); // 종류를 부르면 선크림보다 크림이 먼저
 // 다르게 적어도 찾음: 썬/선, 영문 브랜드, 종류를 부르는 말
 assert.deepEqual(searchProducts(c, '썬크림'), searchProducts(c, '선크림'));
 assert.ok(searchProducts(c, '썬크림').length > 0);

@@ -37,7 +37,7 @@ export default async function IfPage({ params }: { params: Promise<{ slug: strin
   const label = categoryLabel(category);
   const list = bySlug(slug);
   return (
-    <div className="landing">
+    <div className="landing band-page room-sky">
       <header className="l-nav">
         <a href="/" className="l-brand" aria-label="한 겹 처음 화면">
           <Logo />
@@ -47,7 +47,9 @@ export default async function IfPage({ params }: { params: Promise<{ slug: strin
         </a>
       </header>
       <main className="if-main">
-        <h1>‘{shortQ(q.text)}’</h1>
+        <div className="band tint sky">
+          <h1>‘{shortQ(q.text)}’</h1>
+        </div>
         <Followed start={{ slug, ai: list[0].ai }} page />
         <h2>AI마다 쌓인 {label}</h2>
         <ul className="if-list">

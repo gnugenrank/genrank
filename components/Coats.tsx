@@ -6,6 +6,37 @@
 import type { CSSProperties } from 'react';
 import type { CheckResult } from '@/lib/check';
 
+/** 판정의 이유 한 문장. 함께 꼽은 AI 수만 굵게 적습니다. */
+export function Because({ result }: { result: CheckResult }) {
+  const text = result.body;
+  const n = (result.reason === 'covered' || result.reason === 'weak') && result.evidence?.both ? `${result.evidence.both}곳` : null;
+  const at = n ? text.indexOf(`중 ${n}`) + 2 : 0;
+  return n ? (
+    <>
+      {text.slice(0, at)}
+      <b>{n}</b>
+      {text.slice(at + n.length)}
+    </>
+  ) : (
+    <>{text}</>
+  );
+}
+
+/** 판정 제목 옆에 두는 작은 자국. 폭의 비율은 아래의 큰 자국과 같고, 아래에 겹친 AI 수를 적습니다. */
+export function CoatsMark({ evidence }: { evidence: Ev }) {
+  const { aiTotal, candidate, own, both } = evidence;
+  if (own == null || !both) return null;
+  return (
+    <span className="coats-mark" style={{ '--total': aiTotal, '--own': own, '--new': candidate, '--from': own - both } as CSSProperties} aria-hidden>
+      <span>
+        <i className="own" />
+        <i className="new" />
+      </span>
+      겹침 {both}곳
+    </span>
+  );
+}
+
 type Ev = Pick<NonNullable<CheckResult['evidence']>, 'aiTotal' | 'candidate' | 'own' | 'both'>;
 
 export function Coats({ evidence }: { evidence: Ev }) {

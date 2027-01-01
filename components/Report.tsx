@@ -11,7 +11,7 @@ import { isStale, weekText } from '@/lib/week';
 import { overlaps } from '@/lib/check';
 export { isStale, weekText };
 import type { Catalog, Category } from '@/lib/types';
-import { ProductArt, productTone } from './art/ProductArt';
+import { ProductArt, artStyle } from './art/ProductArt';
 
 const catalog = rawCatalog as Catalog;
 
@@ -24,7 +24,7 @@ function Discovery({ d, category }: { d: DiscoveryView; category: Category }) {
   const p = catalog.products[d.productId];
   return (
     <li className="finding">
-      <span className="finding-art" style={{ ['--tone' as string]: productTone(category, d.productId) }}>
+      <span className="finding-art" style={artStyle(category, d.productId)}>
         <ProductArt category={category} id={d.productId} size={30} />
       </span>
       <div>

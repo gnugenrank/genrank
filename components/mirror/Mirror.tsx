@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FaceLandmarker } from '@mediapipe/tasks-vision';
+import { HowFace } from '@/components/HowFace';
 import { Logo } from '@/components/Logo';
 import { PROBLEM, closeStream, isInApp, openCamera, openLandmarker, type Problem } from '@/lib/mirror/camera';
 import { DRAWING, DRAWN, drawFace, drawGuide } from '@/lib/mirror/draw';
@@ -240,11 +241,16 @@ export function Mirror() {
     cam === 'asking' ? '카메라 사용을 허용해 주세요' : cam === 'loading' ? '얼굴을 찾을 준비를 하고 있어요' : cam === 'on' && !seen ? '얼굴을 가운데 선에 맞춰 주세요' : '';
 
   return (
-    <div className={`app ${css.page} ${stage === 'guide' ? css.guiding : ''}`}>
+    <div className={`app band-page room-butter ${css.page} ${stage === 'guide' ? css.guiding : ''}`}>
       <header className={`top ${css.top}`}>
         <a className="brand" href="/" aria-label="한 겹 처음 화면">
           <Logo />
         </a>
+        {stage === 'pick' && (
+          <a className="btn primary top-go" href="/">
+            사기 전에 확인하기
+          </a>
+        )}
         {stage !== 'pick' && !(stage === 'guide' && last) && (
           <button type="button" className={`btn ${css.press}`} onClick={toPick}>
             루틴 고르기
@@ -254,10 +260,17 @@ export function Mirror() {
 
       {stage === 'pick' && (
         <main className={css.main}>
-          <h1 ref={title} tabIndex={-1} className={css.title}>
-            거울 보며 배우기
-          </h1>
-          <p className={css.lead}>바를 곳과 방향을 얼굴 위에 보여 드려요. 무엇부터 해 볼까요?</p>
+          <div className={`band tint butter ${css.hero}`}>
+            <div>
+              <h1 ref={title} tabIndex={-1} className={css.title}>
+                바르는 법 배우기
+              </h1>
+              <p className={css.lead}>거울을 보면서, 내 얼굴 위에 표시된 곳을 따라 발라요. 무엇부터 해 볼까요?</p>
+            </div>
+            <span className={css.face} aria-hidden>
+              <HowFace sizes="320px" />
+            </span>
+          </div>
           <ul className={css.routines}>
             {ROUTINES.map((r) => (
               <li key={r.id}>

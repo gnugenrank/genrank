@@ -16,7 +16,7 @@ export default function NotFound() {
         <h1>없는 페이지예요</h1>
         <p className="lead">주소가 바뀌었거나 잘못 적힌 것 같아요. 살 화장품이 있다면 여기서 바로 확인해 보세요.</p>
         <p>
-          <a className="btn primary" href="/vanity">
+          <a className="btn primary" href="/">
             사기 전에 확인하기
           </a>
         </p>

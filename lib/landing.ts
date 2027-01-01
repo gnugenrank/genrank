@@ -9,11 +9,6 @@ import type { Catalog, Category, Profile, SavedItem } from './types';
 
 const catalog = rawCatalog as Catalog;
 
-/** 종류별로 GenRank에서 읽는 질문 수 */
-export function questionCount(c: Category) {
-  return new Set([...FIT_RULES[c].map((r) => r.slug), ...(VALUE_SLUGS[c] ? [VALUE_SLUGS[c]!] : [])]).size;
-}
-
 /** 실제 데이터로 만든 판단 예시, 답마다 하나씩: 겹치는 짝, 쓰임이 다른 짝, 근거가 모자라 비교하지 못하는 짝 */
 export function checkSamples() {
   const find = (order: Category[], reason: 'covered' | 'different' | 'thin') => {

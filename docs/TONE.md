@@ -128,7 +128,7 @@ GenRank 데이터에는 호수와 색 정보가 없습니다. 그래서 다음 �
 
 - **사진은 기기 안에서만 다루고 저장하거나 보내지 않습니다.** 얼굴 메시 모델(MediaPipe Face Landmarker 0.10.35)은 이 사이트의 `public/mediapipe` 파일을 `/layers`와 같이 써서, 밖으로 나가는 요청이 없습니다.
 - 글, 재는 방법, 한계, 이번 주 AI가 꼽은 립·베이스 제품과 GenRank.com 링크는 서버에서 그려 첫 HTML에 들어 있습니다.
-- `/tone`은 `sitemap.xml`과 `llms.txt`에 들어가고, 공유 그림(`app/tone/opengraph-image.tsx`)이 따로 있습니다. 첫 화면에서는 '거울 앞에서 할 수 있는 다섯 가지'(`components/landing/Can.tsx`)로 들어갑니다. 머리줄 메뉴에 링크를 늘리면 768~1000px에서 메뉴가 두 줄로 꺾여서 뺐습니다(기존 화면을 고친 곳은 `Landing.tsx`의 두 줄).
+- `/tone`은 `sitemap.xml`과 `llms.txt`에 들어가고, 공유 그림(`app/tone/opengraph-image.tsx`)이 따로 있습니다. 첫 화면에서는 핵심 기능 타일 네 개 가운데 '내 피부 호수 재기'(`components/landing/Can.tsx`)로 들어갑니다. 머리줄 메뉴에 링크를 늘리면 768~1000px에서 메뉴가 두 줄로 꺾여서 뺐습니다(기존 화면을 고친 곳은 `Landing.tsx`의 두 줄).
 
 ## 6-1. 백테스트 (`/tone/backtest`)
 

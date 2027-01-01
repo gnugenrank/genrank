@@ -75,7 +75,7 @@ function Head({ face, tops, still, start, onLayer, drag }: Omit<Props, 'onLost'>
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float high;\nvarying float vHigh;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHigh = high;');
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>\nuniform float uTops[${MAX_LAYERS}];\nvarying float vHigh;`)
-        .replace('#include <color_fragment>', `#include <color_fragment>\nif (vHigh < 0.02) discard;\nfloat n = 0.0;\nfor (int i = 0; i < ${MAX_LAYERS}; i++) n += step(uTops[i] + 0.01, vHigh);\ndiffuseColor.rgb = mix(vec3(1.0, 0.985, 0.955), vec3(0.80, 0.68, 0.54), mod(n, 2.0));`);
+        .replace('#include <color_fragment>', `#include <color_fragment>\nif (vHigh < 0.02) discard;\nfloat n = 0.0;\nfor (int i = 0; i < ${MAX_LAYERS}; i++) n += step(uTops[i] + 0.01, vHigh);\ndiffuseColor.rgb = mix(vec3(1.0, 0.985, 0.955), vec3(0.93, 0.90, 0.85), mod(n, 2.0));`);
     };
     return { cream, material, plaster: new THREE.MeshStandardMaterial({ color: '#a89d95', roughness: 0.85, side: THREE.DoubleSide }) };
   }, [face]);

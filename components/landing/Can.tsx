@@ -1,151 +1,144 @@
-'use client';
 /**
- * 무엇을 할 수 있는지 한 구역으로 보여 줍니다. 줄마다 거울 속 얼굴이 그 기능의 실제 모습으로 바뀝니다.
- * 화면에 들어오면 한 바퀴만 보여 주고 멈춥니다. 손을 대거나 '동작 줄이기'를 켜면 저절로 넘어가지 않습니다.
- * 기능을 더할 때는 ROWS에 한 줄, 거울 안에 장면 하나를 넣습니다.
+ * 핵심 기능 네 가지. 기능마다 색이 다른 타일 하나이고, 글은 위, 그 기능을 쓴 모습은 아래에 있습니다. 타일 전체가 링크입니다.
+ * 첫 화면 안에 네 개가 모두 들어와야 하므로 더하지 않습니다. 움직임은 타일에 손을 댔을 때만 있습니다(landing.css).
  */
 import Image from 'next/image';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { genrankQuestionUrl } from '@/lib/genrank-links';
+import type { CSSProperties, ReactNode } from 'react';
+import cosmetics from '@/app/recommendBySkin/_lip/cosmetics.json';
+import { category, count } from '@/app/layers/start';
+import { HowFace } from '@/components/HowFace';
+import { Cutout, cutoutRatio } from './Cutout';
+import { categoryLabel } from '@/lib/config';
 import type { LipMirror } from '@/lib/mirrors';
 import { studioUrl } from '@/lib/studio-url';
-import { MirrorFrame } from './MirrorFrame';
 
-/** 한 장면을 보여 주는 시간(ms) */
-const STAY = 2600;
 /** /recommendBySkin의 기본 얼굴(sample.png)에서 입술 자리. models.mjs의 geometry('female')와 같은 점입니다 */
 const LIPS = 'M397 684L440 678L485 669L510 673L535 669L581 676L624 681L588 713L552 739L511 748L470 740L434 715Z';
-/** 얼굴 안쪽에서 바깥쪽으로 바르는 방향. 같은 얼굴 위의 점입니다 */
-const STROKES = ['M470 262Q400 232 318 272', 'M550 262Q620 232 702 272', 'M420 590Q345 588 272 500', 'M602 590Q677 588 750 500', 'M462 800Q385 785 300 672', 'M560 800Q637 785 722 672'];
 
-const Lips = ({ color, className, i }: { color: string; className?: string; i?: number }) => (
-  <svg className={className} viewBox="0 0 1000 1000" style={{ color, '--i': i } as CSSProperties}>
+const Lips = ({ color, className }: { color: string; className?: string }) => (
+  <svg className={className} viewBox="0 0 1000 1000" style={{ color }}>
     <path d={LIPS} />
     <path d={LIPS} />
   </svg>
 );
+const Face = ({ zoom, children }: { zoom: string; children: ReactNode }) => (
+  <span className={`door-disc door-face ${zoom}`}>
+    <span>
+      <Image src="/landing/face.webp" alt="" width={1000} height={1000} sizes="(max-width: 767px) 90vw, 760px" loading="eager" />
+      {children}
+    </span>
+  </span>
+);
+/** 산 만큼 쌓인 통. 아래 줄부터 채우고, 위로 갈수록 하나씩 줄어듭니다. /layers를 열면 같은 통이 놓여 있습니다 */
+function Pile({ n }: { n: number }) {
+  const rows: number[] = [];
+  let wide = 1;
+  while ((wide * (wide + 1)) / 2 < n) wide++;
+  for (let left = n; left > 0; wide--) {
+    rows.unshift(Math.min(wide, left));
+    left -= wide;
+  }
+  return (
+    <span className="door-pile" style={{ '--ratio': cutoutRatio(category), '--wide': Math.max(...rows), '--rows': rows.length } as CSSProperties}>
+      {rows.map((k, i) => (
+        <span key={i}>
+          {Array.from({ length: k }, (_, j) => (
+            <Cutout key={j} category={category} sizes="140px" eager />
+          ))}
+        </span>
+      ))}
+    </span>
+  );
+}
+/** 호수가 숫자로 적힌 베이스 가운데 가장 여러 단계인 제품에서 밝은 것부터 어두운 것까지 다섯 색 */
+const base = Object.values(cosmetics as Record<string, { shades: { label: string; color: string }[] }>)
+  .map((p) => p.shades.filter((s) => /^\d\d[A-Z]/.test(s.label)))
+  .sort((a, b) => b.length - a.length)[0];
+const card = base?.length > 1 ? [0, 0.25, 0.5, 0.75, 1].map((n) => base[Math.round(n * (base.length - 1))]) : [];
+/** 색이 얼마나 튀는지: 가장 센 빛과 가장 약한 빛의 차이 */
+const vivid = (hex: string) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return Math.max(...c) - Math.min(...c);
+};
 
-export function Can({ lip, weeks }: { lip: LipMirror | null; weeks: string }) {
-  const [at, setAt] = useState(0);
-  const touched = useRef(false);
-  const mirror = useRef<HTMLDivElement>(null);
+export function Can({ lip }: { lip: LipMirror | null }) {
   const pick = lip?.picks[lip.start.pick];
   const shade = pick?.shades[lip!.start.shade];
-  const shades = lip?.picks.flatMap((p) => p.shades.map((s) => s.color)) ?? [];
-  // 서로 다른 색 셋을 지나 처음 고른 색에서 멈춥니다
-  const tour = [0, 0.4, 0.75].map((n) => shades[Math.floor(n * shades.length)]).filter(Boolean).concat(shade?.color ?? []);
-  // 반반 비교는 차이가 보이게, 고른 색에서 가장 먼 색을 옆에 둡니다
-  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const far = (hex: string) => (shade ? Math.hypot(...rgb(hex).map((v, i) => v - rgb(shade.color)[i])) : 0);
-  const other = [...shades].sort((a, b) => far(b) - far(a))[0];
+  // 실제 립 색 가운데 차분한 절반에서 골라, 견본이 입술보다 먼저 보이지 않게 합니다
+  const all = [...new Set(lip?.picks.flatMap((p) => p.shades.map((s) => s.color)))].sort((a, b) => vivid(a) - vivid(b));
+  const shades = all.slice(0, Math.ceil(all.length / 2));
+  const chips = [0, 0.25, 0.5, 0.75].map((n) => shades[Math.floor(n * shades.length)]).filter(Boolean);
 
-  const ROWS = [
-    { href: '/layers', title: '얼굴에 쌓아 보기', say: '크림을 다 바르면 얼굴에 몇 mm인지 봐요.' },
+  const DOORS = [
     {
+      color: 'sky',
+      href: '/layers',
+      title: '얼굴에 쌓아 보기',
+      say: `산 ${categoryLabel(category)}, 얼굴에 몇 mm?`,
+      scene: <Pile n={Math.min(count, 6)} />,
+    },
+    {
+      color: 'coral',
       href: studioUrl(lip && pick ? { ai: lip.ai, slug: lip.slug, lip: pick.name, shade: shade?.label } : {}),
       title: '화장 입혀 보기',
-      say: lip ? `AI가 꼽은 립 ${lip.picks.length}개, 색 ${lip.colors}가지를 발라 봐요.` : 'AI가 꼽은 립, 베이스, 아이를 발라 봐요.',
-    },
-    { href: '/mirror', title: '바르는 법 배우기', say: '카메라 속 내 얼굴에 바를 곳과 방향을 그려 줘요.' },
-    { href: '/tone', title: '내 피부 호수 재기', say: '사진으로 호수를 재고, 가진 색과 살 색을 반씩 견줘요.' },
-    { href: '/vanity', title: '내 화장대 만들기', say: '가진 것을 올려 두면, 다 쓸 무렵 다시 볼 날을 알려 줘요.' },
-  ];
-  const last = ROWS.length;
-
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        clearInterval(timer);
-        if (!e.isIntersecting || touched.current) return;
-        let n = 0;
-        timer = setInterval(() => {
-          n++;
-          if (touched.current || n >= last) clearInterval(timer);
-          if (!touched.current) setAt(n % last);
-        }, STAY);
-      },
-      { threshold: 0.6 },
-    );
-    io.observe(mirror.current!);
-    return () => {
-      io.disconnect();
-      clearInterval(timer);
-    };
-  }, [last]);
-  const show = (i: number) => {
-    touched.current = true;
-    setAt(i);
-  };
-
-  return (
-    <section id="can" className="l-section can" aria-labelledby="can-title">
-      <h2 id="can-title" className="l-h2">
-        거울 앞에서 할 수 있는 다섯 가지
-      </h2>
-      <div className="can-mirror" ref={mirror} aria-hidden>
-        <span className="mir-glass">
-          <span className="can-scene can-pile" data-on={at === 0}>
-            {Array.from({ length: 7 }, (_, i) => (
-              <Image key={i} className="mir-bust" src={`/layers/face-${i}.webp`} alt="" width={840} height={840} sizes="(max-width: 767px) 80vw, 460px" style={{ '--i': i } as CSSProperties} />
+      say: 'AI가 꼽은 색을 얼굴에',
+      scene: (
+        <>
+          <Face zoom="wear">{shade && <Lips color={shade.color} />}</Face>
+          <span className="door-chips">
+            {chips.map((c) => (
+              <i key={c} style={{ background: c }} />
             ))}
           </span>
-          <span className="can-scene" data-on={at >= 1 && at <= 3}>
-            <span className="mir-face" data-near={at === 3}>
-              <Image src="/recommendBySkin/sample.png" alt="" width={1254} height={1254} sizes="(max-width: 767px) 110vw, 620px" />
-              <span className="can-scene can-lips" data-on={at === 1}>
-                {tour.map((color, i) => (
-                  <Lips key={i} color={color} i={i} />
-                ))}
-              </span>
-              <span className="can-scene can-how" data-on={at === 2}>
-                <svg viewBox="0 0 1000 1000">
-                  {STROKES.map((d, i) => {
-                    const [x, y] = d.slice(1).split(/[ Q]/);
-                    return (
-                      <g key={d} style={{ '--i': i >> 1 } as CSSProperties}>
-                        <circle cx={x} cy={y} r="13" />
-                        <path pathLength={1} d={d} />
-                      </g>
-                    );
-                  })}
-                </svg>
-              </span>
-              <span className="can-scene can-half" data-on={at === 3}>
-                {other && <Lips color={other} />}
-                {shade && <Lips className="new" color={shade.color} />}
-                <i />
-              </span>
-            </span>
-          </span>
-          <span className="can-scene can-vanity" data-on={at === 4}>
-            <Image src="/landing/hero.webp" alt="" width={1200} height={1200} sizes="(max-width: 767px) 80vw, 460px" />
-          </span>
+        </>
+      ),
+    },
+    {
+      color: 'butter',
+      href: '/mirror',
+      title: '바르는 법 배우기',
+      say: '내 얼굴에 바를 곳을 표시',
+      scene: <HowFace sizes="(max-width: 767px) 90vw, 760px" />,
+    },
+    {
+      color: 'lilac',
+      href: '/tone#base',
+      title: '내 피부 호수 재기',
+      say: '사진으로 내 호수 찾기',
+      scene: (
+        <span className="door-card">
+          {card.map((h, i) => (
+            <i key={h.label} style={{ background: h.color }}>
+              {(i === 0 || i === card.length - 1) && `${parseInt(h.label, 10)}호`}
+            </i>
+          ))}
         </span>
-        <MirrorFrame lit />
-      </div>
+      ),
+    },
+  ];
+
+  return (
+    <section id="can" className="can" aria-labelledby="can-title">
+      <h2 id="can-title" className="sr">
+        할 수 있는 네 가지
+      </h2>
       <ul className="can-list">
-        {ROWS.map((r, i) => (
-          <li key={r.title} data-on={at === i}>
-            <a href={r.href} onPointerEnter={() => show(i)} onFocus={() => show(i)}>
-              <strong>{r.title}</strong>
-              <span>{r.say}</span>
+        {DOORS.map((d) => (
+          <li key={d.title}>
+            <a href={d.href} className={`tint ${d.color}`}>
+              <strong>{d.title}</strong>
+              <span className="door-say">{d.say}</span>
+              <span className="door-art" aria-hidden>
+                {d.scene}
+              </span>
             </a>
           </li>
         ))}
       </ul>
-      <p className="can-src">
-        얼굴은 예시이고, 색은 제조사 제품 페이지에서 뽑은 참고색이에요.
-        {lip && (
-          <>
-            {' '}
-            립은 {weeks},{' '}
-            <a href={genrankQuestionUrl(lip.slug)} target="_blank" rel="noopener">
-              GenRank.com 질문
-            </a>
-          </>
-        )}
+      {/* 휴대폰에서는 머리에 자리가 없어 여기에 둡니다 */}
+      <p className="can-more">
+        <a href="/found">이번 주 발견</a>
+        <a href="#shelf">종류별로 보기</a>
       </p>
     </section>
   );

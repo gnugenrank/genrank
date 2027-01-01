@@ -15,9 +15,10 @@ export type CheckReason =
   | 'self' // 살 제품을 이미 가지고 있음
   | 'twin' // 가진 제품과 이름이 거의 같음 (같은 제품이거나 같은 라인)
   | 'empty' // 이 종류를 하나도 가지고 있지 않음
+  | 'price' // 가격을 묻는 질문에서만 함께 꼽혀, 쓰임이 겹치는지 알 수 없음
   | 'thin' // 살 제품을 AI 2곳 이상이 함께 꼽은 질문이 없음
-  | 'covered' // 같은 질문에서 두 제품 모두 AI 2곳 이상이 꼽음
-  | 'weak' // 같은 질문이지만 둘 중 하나는 AI 1곳만 꼽음
+  | 'covered' // 같은 질문에서 AI 2곳 이상이 두 제품을 함께 꼽음
+  | 'weak' // 같은 질문의 답이지만 둘을 함께 꼽은 AI가 1곳이거나 없음
   | 'expired' // 가진 제품의 권장 사용 기간이 모두 지남
   | 'unknown' // 가진 제품이 이번 주 AI 답에 없어 비교할 수 없음
   | 'faint' // 가진 제품이 무엇에 꼽히는지 알 수 없어 쓰임을 견줄 수 없음
@@ -30,6 +31,8 @@ export type CheckResult = {
   body: string;
   /** 판단에 쓴 가진 제품 */
   own?: SavedItem;
+  /** 비교할 수 없을 때, 어느 쪽을 바꿔야 답할 수 있는지 */
+  change?: 'buy' | 'own';
   /** 판단에 쓴 질문과 두 제품을 꼽은 AI 수 */
   evidence?: { slug: string; text: string; aiTotal: number; candidate: number; own: number | null; /** 두 제품을 모두 꼽은 AI 수. 견줄 수 없으면 null */ both: number | null };
   /** 쓰임이 다를 때: 가진 제품이 꼽힌 질문 */
@@ -40,14 +43,17 @@ export type CheckResult = {
   caution?: string;
 };
 
-/** 목록에 없는 제품은 종류만 기록합니다. */
+/** 목록에 없는 제품은 종류와, 적어 준 이름이 있으면 그 이름만 기록합니다. */
 export const customId = (c: Category, n = 1) => `custom:${c}${n > 1 ? `:${n}` : ''}`;
 export const isCustom = (id: string) => id.startsWith('custom:');
-export const customItem = (c: Category, n = 1): Candidate => ({ productId: customId(c, n), name: `목록에 없는 ${categoryLabel(c)}${n > 1 ? ` ${n}` : ''}`, category: c });
+const NO_NAME = '목록에 없는 ';
+export const customItem = (c: Category, n = 1, name = ''): Candidate => ({ productId: customId(c, n), name: name.trim().slice(0, 40) || `${NO_NAME}${categoryLabel(c)}${n > 1 ? ` ${n}` : ''}`, category: c });
+/** 이름을 알아 쇼핑 검색을 할 수 있는지 */
+export const hasName = (x: Candidate) => !isCustom(x.productId) || !x.name.startsWith(NO_NAME);
 /** 가진 것에 넣기. 목록에 없는 제품은 번호를 붙여 먼저 넣은 것(과 그 개봉일)을 덮어쓰지 않습니다. */
 export function addOwned(saved: SavedItem[], x: Candidate): SavedItem[] {
   let item = x;
-  if (isCustom(x.productId)) for (let n = 1; saved.some((s) => s.productId === item.productId); n++) item = customItem(x.category, n + 1);
+  if (isCustom(x.productId)) for (let n = 1; saved.some((s) => s.productId === item.productId); n++) item = customItem(x.category, n + 1, hasName(x) ? x.name : '');
   const before = saved.find((s) => s.productId === item.productId);
   return [
     { ...before, productId: item.productId, name: item.name, category: item.category, status: 'own', savedAt: new Date().toISOString() },
@@ -75,8 +81,12 @@ export function sameLine(a: string, b: string) {
   return short.length >= 2 && short.join('').length >= 5 && short.every((w) => all.includes(w));
 }
 
-/** 가성비를 묻는 질문은 쓰임이 아니라 가격을 묻습니다. '쓰임이 다르다'의 근거로 쓰지 않습니다. */
-const PRICE_SLUGS = new Set(Object.values(VALUE_SLUGS).filter((s) => s !== null));
+/** 가성비를 묻는 질문은 쓰임이 아니라 가격을 묻습니다. 쓰임이 겹친다거나 다르다는 근거로 쓰지 않습니다. */
+const PRICE_SLUGS: ReadonlySet<string> = new Set(Object.values(VALUE_SLUGS).filter((s) => s !== null));
+/** ‘가장 좋은 선크림은?’처럼 어떤 쓰임인지 묻지 않는 질문. 이 질문에만 나온 제품은 쓰임을 모르므로 다르다는 근거로 쓰지 않습니다. */
+const GENERAL_SLUGS: ReadonlySet<string> = new Set(['sunscreens-ko']);
+/** 제품의 쓰임을 알려 주는 질문인지 */
+const tellsUse = (slug: string) => !PRICE_SLUGS.has(slug) && !GENERAL_SLUGS.has(slug);
 
 type Hit = { slug: string; text: string; aiCount: number; aiTotal: number; by: number[] };
 
@@ -145,7 +155,7 @@ function judge(catalog: Catalog, x: Candidate, saved: SavedItem[], profile: Prof
       title: '사도 돼요',
       body: `내 화장대에 ${label} 종류가 아직 없어요. 겹치는 제품이 없어요.`,
       evidence: alone(strong.find((h) => h.slug === fitSlug) ?? strong[0]),
-      caution: strong.length ? notMine : '다만 이번 주 답에서 이 제품을 AI 2곳 이상이 함께 꼽은 질문은 없었어요.',
+      caution: strong.length ? notMine : isCustom(x.productId) ? '이번 주 목록에 없는 제품이라, AI가 꼽았는지는 확인하지 못했어요.' : '다만 이번 주 답에서 이 제품을 AI 2곳 이상이 함께 꼽은 질문은 없었어요.',
     };
 
   const thin = (): CheckResult => {
@@ -154,19 +164,22 @@ function judge(catalog: Catalog, x: Candidate, saved: SavedItem[], profile: Prof
     return {
       verdict: 'unsure',
       reason: 'thin',
+      change: 'buy',
       own: owned[0],
       title: '아직 비교할 수 없어요',
       body: isCustom(x.productId)
         ? `어떤 제품인지 몰라서 가진 ${label} 제품과 쓰임을 견주지 못했어요.`
         : seen
-          ? `이 제품은 ‘${seen.text}’ 질문에서 AI 1곳만 꼽았어요. 가진 ${label} 제품과 쓰임이 겹치는지 말하기에는 근거가 모자라요.`
-          : `이 제품은 분야 순위에는 있지만 이번 주에 모은 AI 답에는 없었어요. 가진 ${label} 제품과 쓰임을 견줄 근거가 없어요.`,
+          ? `살 제품은 ‘${seen.text}’ 질문에서 AI 1곳만 꼽았어요. 가진 ${label} 제품과 쓰임이 겹치는지 말하기에는 근거가 모자라요.`
+          : `살 제품은 분야 순위에는 있지만 이번 주에 모은 AI 답에는 없었어요. 가진 ${label} 제품과 쓰임을 견줄 근거가 없어요.`,
       evidence: alone(seen),
       caution: `급하지 않다면 가진 ${label} 제품을 먼저 쓰는 쪽이 안전해요.`,
     };
   };
 
   let best: { own: SavedItem; h: Hit; /** 둘 중 적은 쪽 */ n: number; ownN: number; both: number } | null = null;
+  /** 가격을 묻는 질문에서 함께 꼽힌 것 */
+  let price: { own: SavedItem; h: Hit } | null = null;
   const unknown: SavedItem[] = [];
   for (const o of owned) {
     const mine = hits(catalog, o.productId);
@@ -175,23 +188,43 @@ function judge(catalog: Catalog, x: Candidate, saved: SavedItem[], profile: Prof
       const m = mine.find((y) => y.slug === h.slug);
       // 둘 다 AI 1곳뿐이면 우연히 함께 나왔을 수 있어 근거로 쓰지 않습니다
       if (!m || Math.max(m.aiCount, h.aiCount) < MIN_AI) continue;
+      if (PRICE_SLUGS.has(h.slug)) {
+        price ??= { own: o, h };
+        continue;
+      }
       const n = Math.min(m.aiCount, h.aiCount);
       const both = m.by.filter((i) => h.by.includes(i)).length;
-      if (!best || n > best.n || (n === best.n && (both > best.both || (both === best.both && h.aiCount > best.h.aiCount)))) best = { own: o, h, n, ownN: m.aiCount, both };
+      // 함께 꼽은 AI가 많은 질문이 가장 센 근거입니다
+      if (!best || both > best.both || (both === best.both && (n > best.n || (n === best.n && h.aiCount > best.h.aiCount)))) best = { own: o, h, n, ownN: m.aiCount, both };
     }
   }
   if (best)
     return {
       verdict: 'use',
-      reason: best.n >= MIN_AI ? 'covered' : 'weak',
+      reason: best.both >= MIN_AI ? 'covered' : 'weak',
       own: best.own,
       title: '있는 것부터 쓰기',
       body:
-        best.n >= MIN_AI
-          ? `AI에게 ‘${best.h.text}’ 질문을 하면 두 제품이 함께 나와요. 둘 다 AI 2곳 이상이 꼽아서 쓰임이 겹친다고 봐요.`
-          : `AI에게 ‘${best.h.text}’ 질문을 하면 두 제품이 함께 나와요. 다만 ${best.ownN < MIN_AI ? '가진' : '살'} 제품을 꼽은 AI는 1곳이라, 겹친다는 근거는 약해요.`,
+        best.both >= MIN_AI
+          ? `‘${best.h.text}’에 AI ${best.h.aiTotal}곳 중 ${best.both}곳이 두 제품을 함께 꼽았어요. 그래서 쓰임이 겹쳐요.`
+          : best.both
+            ? `‘${best.h.text}’에 두 제품을 함께 꼽은 AI는 ${best.h.aiTotal}곳 중 1곳이라, 겹친다는 근거는 약해요.`
+            : `둘 다 ‘${best.h.text}’의 답이지만, 함께 꼽은 AI는 없어서 겹친다는 근거는 약해요.`,
       evidence: { slug: best.h.slug, text: best.h.text, aiTotal: best.h.aiTotal, candidate: best.h.aiCount, own: best.ownN, both: best.both },
-      caution: best.n >= MIN_AI ? undefined : '가진 것과 쓰임이 다르다고 느낀다면 사도 괜찮아요.',
+      caution: best.both >= MIN_AI ? undefined : '가진 것과 쓰임이 다르다고 느낀다면 사도 괜찮아요.',
+    };
+
+  const uses = strong.filter((s) => tellsUse(s.slug));
+  if (price)
+    return {
+      verdict: 'unsure',
+      reason: 'price',
+      own: price.own,
+      change: uses.length ? 'own' : 'buy',
+      title: '아직 비교할 수 없어요',
+      body: `두 제품은 ‘${price.h.text}’ 질문에 함께 나왔어요. 가격을 묻는 질문이라, 쓰임이 겹치는지는 알 수 없어요.`,
+      evidence: alone(price.h),
+      caution: '용기에 적힌 용도가 가진 것과 다르다면 사도 괜찮아요.',
     };
 
   if (!strong.length) return thin();
@@ -200,28 +233,29 @@ function judge(catalog: Catalog, x: Candidate, saved: SavedItem[], profile: Prof
     return {
       verdict: 'unsure',
       reason: 'unknown',
+      change: 'own',
       own: unknown[0],
       title: '아직 비교할 수 없어요',
       body: `${label} 종류를 이미 가지고 있어요. 가진 제품이 이번 주 AI 답에 없어서 쓰임까지는 비교하지 못했어요.`,
       evidence: alone(strong[0]),
-      caution: `이 제품은 ‘${strong[0].text}’ 질문의 답이에요. 가진 것과 쓰임이 다르다면 사도 괜찮아요.`,
+      caution: `살 제품은 ‘${strong[0].text}’ 질문의 답이에요. 가진 것과 쓰임이 다르다면 사도 괜찮아요.`,
     };
 
   // 쓰임이 다르다고 말하려면, 두 제품이 저마다 어떤 쓰임으로 꼽혔는지 모두 알아야 합니다
-  const uses = strong.filter((s) => !PRICE_SLUGS.has(s.slug));
   const h = uses.find((s) => s.slug === fitSlug) ?? uses[0];
-  const mineAt = owned.map((o) => ({ o, at: hits(catalog, o.productId).find((s) => s.aiCount >= MIN_AI && !PRICE_SLUGS.has(s.slug)) }));
+  const mineAt = owned.map((o) => ({ o, at: hits(catalog, o.productId).find((s) => s.aiCount >= MIN_AI && tellsUse(s.slug)) }));
   const blind = mineAt.find((m) => !m.at);
   if (!h || blind) {
     const own = blind?.o ?? owned[0];
     return {
       verdict: 'unsure',
       reason: 'faint',
+      change: h ? 'own' : 'buy',
       own,
       title: '아직 비교할 수 없어요',
       body: h
-        ? `이 제품은 ‘${h.text}’ 질문에서 꼽혔지만, 가진 제품은 어떤 쓰임으로 꼽히는지 알 만큼 AI 답이 모이지 않았어요.`
-        : `이 제품은 가격을 묻는 질문에서만 꼽혀서, 가진 제품과 쓰임이 다른지 알 수 없어요.`,
+        ? `살 제품은 ‘${h.text}’의 답이지만, 가진 제품은 쓰임을 알 만큼 AI 답이 모이지 않았어요.`
+        : `살 제품은 ‘${strong[0].text}’처럼 쓰임을 묻지 않는 질문에서만 꼽혀서, 가진 제품과 쓰임이 다른지 알 수 없어요.`,
       evidence: alone(h ?? strong[0]),
       caution: '용기에 적힌 용도가 가진 것과 다르다면 사도 괜찮아요.',
     };
@@ -264,7 +298,7 @@ const fold = (text: string) => BRAND_RE.reduce((s, [re, ko]) => s.replace(re, ko
 
 /**
  * 이름으로 제품 찾기. 띄어쓰기, 대소문자, 영문 브랜드, '썬/선' 표기를 가리지 않고, 낱말이 모두 맞으면 찾습니다.
- * '선크림'처럼 종류를 부르는 말은 이름에 없어도 맞은 것으로 보되, 이름에 있는 제품을 앞에 둡니다.
+ * '크림'처럼 종류를 부르는 말이면 그 종류를 먼저, 그 안에서는 이름에 있는 제품을 앞에 둡니다.
  */
 export function searchProducts(catalog: Catalog, text: string, category?: Category, limit = 6): Candidate[] {
   const words = fold(text).split(/\s+/).filter(Boolean);
@@ -275,9 +309,9 @@ export function searchProducts(catalog: Catalog, text: string, category?: Catego
       if (category && p.category !== category) return [];
       const name = fold(p.name).replace(/\s+/g, '');
       if (!words.every((w) => name.includes(w) || KIND_WORDS[p.category].includes(w))) return [];
-      return [{ productId: p.id, name: p.name, category: p.category, n: score(p.id), named: words.filter((w) => name.includes(w)).length }];
+      return [{ productId: p.id, name: p.name, category: p.category, n: score(p.id), kind: words.filter((w) => KIND_WORDS[p.category].includes(w)).length, named: words.filter((w) => name.includes(w)).length }];
     })
-    .sort((a, b) => b.named - a.named || b.n - a.n || a.name.localeCompare(b.name, 'ko'))
+    .sort((a, b) => b.kind - a.kind || b.named - a.named || b.n - a.n || a.name.localeCompare(b.name, 'ko'))
     .slice(0, limit)
     .map(({ n: _n, named: _named, ...p }) => p);
 }
@@ -304,7 +338,7 @@ export function ownSuggestions(catalog: Catalog, item: Candidate, limit = 3): Ca
 export type Overlap = { category: Category; label: string; pairs: number; shared: number; ratio: number; questions: string[] };
 
 /**
- * 이번 주 발견: 같은 종류에서 AI 2곳 이상이 꼽은 제품을 두 개씩 짝지었을 때, 같은 질문의 답인 짝이 얼마나 되는지.
+ * 이번 주 발견: 같은 종류에서 AI 2곳 이상이 꼽은 제품을 두 개씩 짝지었을 때, 같은 질문의 답인 짝이 얼마나 되는지. 가격을 묻는 질문은 세지 않습니다.
  * 비율이 높은 종류일수록 두 번째로 사는 제품이 이미 가진 것과 겹치기 쉽습니다.
  */
 export function overlaps(catalog: Catalog): Overlap[] {
@@ -313,7 +347,7 @@ export function overlaps(catalog: Catalog): Overlap[] {
     const questions = new Set<string>();
     for (const q of Object.values(catalog.questions))
       for (const i of q.items) {
-        if (i.aiCount < MIN_AI || catalog.products[i.productId]?.category !== c.id) continue;
+        if (PRICE_SLUGS.has(q.slug) || i.aiCount < MIN_AI || catalog.products[i.productId]?.category !== c.id) continue;
         questions.add(q.slug);
         jobs.set(i.productId, (jobs.get(i.productId) ?? new Set()).add(q.slug));
       }

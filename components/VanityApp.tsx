@@ -32,7 +32,7 @@ import {
 import { recommend } from '@/lib/recommend';
 import { useProfile, useSaved } from '@/lib/storage';
 import type { Catalog, Category, Concern, First, Help, Profile, SavedItem, Skin, Tab } from '@/lib/types';
-import { ProductArt, productTone } from './art/ProductArt';
+import { ProductArt, artStyle } from './art/ProductArt';
 import { Compare, Routine, SharedVanity } from './Features';
 import { Checker } from './Checker';
 import { Opened } from './Opened';
@@ -711,7 +711,7 @@ function ShelfChips({
             className={item ? 'filled' : ''}
             aria-pressed={current === c}
             onClick={(e) => onPick(c, e.currentTarget)}
-            style={{ ['--tone' as string]: productTone(c, item?.productId ?? c) }}
+            style={artStyle(c, item?.productId ?? c)}
           >
             <ProductArt category={c} id={item?.productId ?? c} size={18} ghost={!item} />
             {categoryLabel(c)}
@@ -752,7 +752,7 @@ function Etagere({
                 className={`shelf-item ${item ? 'filled' : ''}`}
                 aria-pressed={current === c}
                 onClick={(e) => onPick(c, e.currentTarget)}
-                style={{ ['--tone' as string]: productTone(c, item?.productId ?? c) }}
+                style={artStyle(c, item?.productId ?? c)}
               >
                 <span className="shelf-art">
                   <ProductArt category={c} id={item?.productId ?? c} size={30} ghost={!item} />
@@ -852,7 +852,7 @@ function Recommendations({
   return (
     <>
       <div className="panel-head">
-        <motion.div key={category} className="panel-art" style={{ viewTransitionName: `product-${category}` }} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={spring}>
+        <motion.div key={category} className="panel-art" style={{ ...artStyle(category, category), viewTransitionName: `product-${category}` }} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={spring}>
           <ProductArt category={category} id={category} size={28} />
         </motion.div>
         <div>
@@ -911,7 +911,7 @@ function Recommendations({
                   const check = checkPurchase(catalog, candidate, saved, profile, todayLocal());
                   return (
                     <li key={r.productId} className="rec">
-                      <div className="rec-thumb" style={{ ['--tone' as string]: productTone(category, r.productId) }}>
+                      <div className="rec-thumb" style={artStyle(category, r.productId)}>
                         <ProductArt category={category} id={r.productId} size={34} />
                       </div>
                       <div className="rec-body">
@@ -1195,13 +1195,13 @@ function SavedList({
                       disabled={!picked.includes(s.productId) && chosen.length >= 3}
                       onChange={() => togglePick(s.productId)}
                     />
-                    <span className="rec-thumb" style={{ ['--tone' as string]: productTone(s.category, s.productId) }}>
+                    <span className="rec-thumb" style={artStyle(s.category, s.productId)}>
                       <ProductArt category={s.category} id={s.productId} size={30} />
                     </span>
                     <span className="sr">{s.name} 비교에 넣기</span>
                   </label>
                 ) : (
-                  <div className="rec-thumb" style={{ ['--tone' as string]: productTone(s.category, s.productId) }}>
+                  <div className="rec-thumb" style={artStyle(s.category, s.productId)}>
                     <ProductArt category={s.category} id={s.productId} size={30} />
                   </div>
                 )}

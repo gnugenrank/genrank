@@ -1,6 +1,6 @@
 'use client';
 /**
- * 첫 화면의 주인공. 버튼을 누르고 있으면 8주가 지나며, AI가 맨 먼저 꼽은 크림이 산 만큼 얼굴에 쌓입니다.
+ * 첫 구역 바로 아래. 맨 얼굴에서 시작합니다. 버튼을 누르고 있으면 8주가 지나며, AI가 맨 먼저 꼽은 크림이 산 만큼 얼굴에 쌓입니다.
  * 손을 떼면 멈추고, 다 지나면 쌓인 것 가운데 집에 있는 것을 물어 판정으로 이어집니다.
  * 두께는 lib/layers.ts가 세고, 얼굴은 같은 3D 장면을 0~6겹으로 찍어 둔 그림(public/layers)입니다.
  */
@@ -16,33 +16,46 @@ import { layers, mmText, spanText, timesText, type LayerCategory } from '@/lib/l
 import { shortQ } from '@/lib/recommend';
 import type { Catalog } from '@/lib/types';
 import { PileAnswer, tag } from './Followed';
-import { MirrorFrame } from './MirrorFrame';
 
 const catalog = rawCatalog as Catalog;
 /** 한 주가 지나는 시간(ms). 8주에 3초쯤 걸립니다 */
 const WEEK = 360;
 /** 찍어 둔 얼굴은 6겹까지입니다 */
 const FACES = 6;
+/** 손가락이 이만큼(ms) 머물러야 누른 것으로 봅니다. 화면을 넘기다 스친 것과 구분합니다 */
+const REST = 110;
 
-export function Hold({ slug, ai, category }: { slug: string; ai: string; category: LayerCategory }) {
+export function Hold({ slug, ai, category, instead }: { slug: string; ai: string; category: LayerCategory; /** 위에서 고른 종류의 두께를 잴 수 없을 때 그 이름 */ instead?: string }) {
   /** 지나간 주의 수 */
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const rest = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const { steps, bought } = follow(findRun(slug, ai)!);
   const end = steps.length;
 
   const stop = () => {
+    if (rest.current) clearTimeout(rest.current);
+    rest.current = null;
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
     setHeld(false);
   };
   useEffect(() => stop, []);
+  // 쌓는 동안에는 손가락이 조금 움직여도 화면이 넘어가지 않게 합니다
+  useEffect(() => {
+    const el = button.current;
+    const hold = (e: TouchEvent) => timer.current && e.cancelable && e.preventDefault();
+    el?.addEventListener('touchmove', hold, { passive: false });
+    return () => el?.removeEventListener('touchmove', hold);
+  }, []);
   useEffect(() => {
     if (at >= end) stop();
   }, [at, end]);
   const go = () => {
+    rest.current = null;
     if (timer.current) return;
     // 짧게 눌러도 한 주는 지나갑니다. 끝난 뒤에 누르면 처음부터 다시 합니다
     setAt((n) => (n >= end ? 0 : n + 1));
@@ -61,32 +74,44 @@ export function Hold({ slug, ai, category }: { slug: string; ai: string; categor
   const q = shortQ(catalog.questions[slug]?.text ?? slug);
 
   return (
-    <section className="fol hold" aria-label="AI 말대로 샀더라면">
+    <section className="fol hold tint sky" aria-label="AI 말대로 샀더라면">
       <div className="fol-say">
-        <p>
-          AI가 맨 먼저 꼽은 {label}
-          {josa(label, '을', '를')} 8주 동안 매번 샀다면, 얼굴에
+        <p role="heading" aria-level={2}>
+          {at && !done ? (
+            `8주 중 ${at}주째, 얼굴에`
+          ) : (
+            <>
+              {ai}가 맨 먼저 꼽은 {label}
+              {josa(label, '을', '를')} 8주 동안 매번 샀다면, 얼굴에{!at && ' 몇 mm일까요?'}
+            </>
+          )}
         </p>
         <p className="fol-n">
+          {jars > 0 && <span>약</span>}
           <b>{Math.round(layers(category, jars).mm)}</b>mm
         </p>
       </div>
 
       <div className="hold-mirror">
-        <span className="mir-glass">
+        <span className="hold-face">
           {Array.from({ length: FACES + 1 }, (_, i) => (
-            <Image key={i} className="mir-bust" data-on={i <= jars} src={`/layers/face-${i}.webp`} alt="" width={840} height={840} sizes="(max-width: 767px) 80vw, 460px" loading="eager" fetchPriority={i ? 'low' : 'high'} />
+            <Image key={i} className="hold-bust" data-on={i <= jars} src={`/layers/face-${i}.webp`} alt="" width={840} height={840} sizes="(max-width: 767px) 100vw, 520px" loading="eager" fetchPriority={i ? 'low' : 'high'} />
           ))}
         </span>
-        <MirrorFrame lit={held || done} />
       </div>
 
       <p className="hold-now">
         {!now ? (
-          <>매주 ‘{q}’{josa(q, '을', '를')} 물었어요</>
+          instead ? (
+            <>
+              {instead}{josa(instead, '은', '는')} 두께를 잴 수 없어 {label}으로 보여 드려요
+            </>
+          ) : (
+            <>지금은 맨 얼굴이에요</>
+          )
         ) : done ? (
           <>
-            {label} <b>{bought.length}{unit}</b>, {category === 'cream' ? `많이 발라도 다 쓰는 데 ${spanText(all.days)}` : `온몸에 바르면 ${timesText(all.body)}`}
+            {label} <b>{bought.length}{unit}</b>, {category === 'cream' ? `많이 발라도 다 쓰는 데 ${spanText(all.days)}` : `온몸에 바르면 ${timesText(all.body)}`}. 다른 AI와 질문까지 세면 평균 {summary.average.toFixed(1)}개예요
           </>
         ) : (
           <>
@@ -96,6 +121,7 @@ export function Hold({ slug, ai, category }: { slug: string; ai: string; categor
         )}
       </p>
       <button
+        ref={button}
         className="hold-go"
         data-held={held}
         data-fresh={at === 0 && !held}
@@ -103,9 +129,14 @@ export function Hold({ slug, ai, category }: { slug: string; ai: string; categor
         onPointerDown={(e) => {
           if (e.button) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          go();
+          if (e.pointerType === 'touch') rest.current = setTimeout(go, REST);
+          else go();
         }}
-        onPointerUp={stop}
+        onPointerUp={() => {
+          // 짧게 톡 눌러도 한 주는 지나갑니다
+          if (rest.current && !timer.current) go();
+          stop();
+        }}
         onPointerCancel={stop}
         onKeyDown={(e) => {
           if (e.key !== ' ' && e.key !== 'Enter') return;
@@ -122,7 +153,7 @@ export function Hold({ slug, ai, category }: { slug: string; ai: string; categor
         onClick={(e) => e.detail === 0 && go()}
       >
         <i style={{ scale: `${at / end} 1` }} />
-        <span>{done ? '처음부터 다시' : held ? '바르는 중' : at ? '이어서 누르고 있기' : '누르고 있으면 8주가 지나요'}</span>
+        <span>{done ? '처음부터 다시' : held ? '바르는 중' : at ? '이어서 누르고 있기' : '누르고 있으면 8주 치가 쌓여요'}</span>
       </button>
       <span className="sr" role="status">
         {done ? `${label} ${bought.length}${unit}, 얼굴에 다 바르면 ${mmText(all.mm)}` : ''}

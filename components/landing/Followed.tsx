@@ -66,7 +66,7 @@ export function PileAnswer({ slug, ai, open, page }: { slug: string; ai: string;
   };
 
   return (
-    <div className={`fol-answer ${result?.verdict ?? 'unsure'}`} ref={answer} role="status">
+    <div className={`fol-answer ${result?.verdict ?? (same ? 'use' : 'unsure')}`} ref={answer} role="status">
       {result && now.name ? (
         <>
           <p className="fol-verdict">{result.title}</p>
@@ -75,6 +75,7 @@ export function PileAnswer({ slug, ai, open, page }: { slug: string; ai: string;
           </p>
           {result.evidence?.both != null && <Coats evidence={result.evidence} />}
           {result.verdict === 'unsure' && <p>{result.body}</p>}
+          {result.reason === 'weak' && <p>그래서 겹친다는 근거는 약해요. {result.caution}</p>}
           {mine!.name !== open && <p className="fol-as">이번 주 답에는 이름이 거의 같은 ‘{mine!.name}’ 제품이 있어, 그 제품으로 견줬어요.</p>}
         </>
       ) : (

@@ -24,7 +24,7 @@ const shades = rawShades as ShadeFile;
 const picks = rawPicks as TonePicks;
 
 export const metadata: Metadata = {
-  title: '이 색, 이미 가진 색일까요? 내 얼굴에서 반반 비교 | 한 겹',
+  title: '내 피부 호수 재기, 이미 가진 색인지 비교 | 한 겹',
   description: '립과 베이스 제품을 사기 전에, 가진 색과 살 색을 내 얼굴 사진 위에 반씩 올려 견줘요. 사진은 기기 안에서만 다루고, 조명 색은 자동으로 빼요.',
   alternates: { canonical: '/tone' },
 };
@@ -60,21 +60,23 @@ const questions = [...new Set(ALL_QUESTION_SLUGS)]
 
 export default function TonePage() {
   return (
-    <div className="landing">
+    <div className="landing band-page room-lilac">
       <header className="l-nav">
         <a href="/" className="l-brand" aria-label="한 겹 처음 화면">
           <Logo />
         </a>
-        <a className="l-cta small" href="/vanity">
-          쓰임이 겹치는지 확인하기
+        <a className="l-cta small" href="/">
+          사기 전에 확인하기
         </a>
       </header>
       <main className="tone-main">
-        <h1>이 색, 이미 가진 색일까요?</h1>
+        <div className="band tint lilac">
+        <h1>내 피부 호수 재기</h1>
         <p className="tone-lead">
-          립과 베이스는 쓰임이 같아도 색이 다르면 또 사게 돼요. 가진 색과 살 색을 내 얼굴 사진 위에 반씩 올려, 바르면 구분이 되는 색인지 확인해요. 사진은 이
+          사진으로 내 피부에 맞는 호수를 찾고, 살 색이 이미 가진 색인지도 봐요. 립과 베이스는 쓰임이 같아도 색이 다르면 또 사게 돼요. 가진 색과 살 색을 내 얼굴 사진 위에 반씩 올려, 바르면 구분이 되는 색인지 확인해요. 사진은 이
           기기 안에서만 다루고 저장하거나 보내지 않아요.
         </p>
+        </div>
 
         <ToneLab products={products} live={live} />
 
