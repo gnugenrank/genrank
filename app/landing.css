@@ -48,7 +48,11 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
   display: grid; grid-template: 'copy can' auto 'check can' 1fr / minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s5) clamp(var(--s5), 4.4vw, 64px);
   padding: var(--s3) max(var(--l-pad), calc((100vw - var(--l-max)) / 2 + var(--l-pad))) 0;
 }
-.l-hero-title { grid-area: copy; }
+.l-hero-copy { grid-area: copy; }
+.l-hero-fact { margin: var(--s3) 0 0; font-size: var(--t-name); line-height: 1.4; letter-spacing: -0.025em; }
+.l-hero-fact a { display: inline-block; padding-block: 11px; margin-block: -11px; color: var(--ink); text-decoration-color: color-mix(in oklab, var(--ink) 35%, transparent); text-underline-offset: 5px; }
+.l-hero-fact b { color: var(--accent); font-weight: 800; }
+.l-hero-fact a:hover { text-decoration-color: currentColor; }
 .l-check { grid-area: check; align-self: start; min-width: 0; }
 .l-hero-title { margin: 0; font-size: var(--t-title); font-weight: 800; line-height: 1.12; letter-spacing: -0.05em; }
 
@@ -213,6 +217,7 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
   .landing .l-nav > .l-cta { margin-left: auto !important; }
   .l-hero { padding-top: 6px; padding-bottom: var(--s4); gap: var(--s3); }
   .l-hero-title { font-size: var(--t-verdict); }
+  .l-hero-fact { margin-top: 4px; font-size: var(--t-sub); }
   .l-hero-title br { display: none; }
     .fol-shelf { --h: 200px; margin-top: var(--s2); }
   .fol-pick { grid-template-columns: minmax(0, 1fr); }
@@ -260,6 +265,13 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
 /* ---------- "하나만 고르면" (components/landing/Only.tsx): 지난 답은 줄을 긋고 마지막 답만 굵게 ---------- */
 .only-pick { display: block; max-width: 440px; margin-top: var(--s4); }
 .only-pick select { width: 100%; min-height: 44px; padding: 0 var(--s2); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; font-weight: 500; text-overflow: ellipsis; }
+.own-sub { margin: var(--s5) 0 0; font-size: var(--t-name); font-weight: 700; letter-spacing: -0.03em; }
+.own-list { margin: var(--s2) 0 0; padding: 0; list-style: none; }
+.own-list li { display: grid; gap: 4px; padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.own-list q { max-width: 40em; font-size: var(--t-body); line-height: 1.6; text-wrap: pretty; }
+.own-list small { font-size: var(--t-note); line-height: 1.6; color: var(--muted); }
+.own-list a { display: inline-block; padding-block: 12px; margin-block: -12px; color: var(--ink); text-underline-offset: 3px; }
+.own-more summary { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--s3); font-size: var(--t-sub); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .only-list { margin: var(--s4) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
 .only-list li { display: grid; grid-template-columns: 7em minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--s1) var(--s4); align-items: baseline; padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .only-list span, .only-list q { font-size: var(--t-sub); line-height: 1.55; color: var(--muted); }
@@ -510,6 +522,7 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
 
 /* 미뤄 둔 한 줄이 생기면 타일을 그만큼 낮춰, 네 개가 그대로 첫 화면에 들어옵니다 */
 @media (max-width: 767px) and (min-height: 701px) {
+  .home:has(.chk-waiting.line) .ask-mm { display: none; }
   .home:has(.chk-waiting.line) .can-list a { height: max(clamp(146px, 17.4svh, 184px), 9.1rem); }
 }
 
@@ -518,15 +531,18 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
   .ask-pick b { -webkit-line-clamp: 3; }
   .home .ask .coats-mark { display: none; }
 }
+/* 낮은 휴대폰에서는 두께 한 줄을 빼 네 기능이 첫 화면에 남습니다 */
+@media (max-width: 767px) and (max-height: 700px) { .ask-mm { display: none; } }
+.ask-mm a { font-weight: 700; color: inherit; text-underline-offset: 3px; }
 
 /* 낮은 휴대폰: 타일을 글과 작은 그림 한 줄로 눕혀 네 개를 모두 첫 화면에 넣습니다 */
 @media (max-width: 767px) and (max-height: 700px) {
-  .can-list a { height: 5.1rem; justify-content: center; padding: 0 58px 0 14px; }
+  .can-list a { height: 4.5rem; justify-content: center; padding: 0 58px 0 14px; }
   .can-list strong { font-size: var(--t-body); line-height: 1.3; }
   .can-list .door-say { display: none; }
   .can-list .door-card { inset: 14px 6px 0 0; }
   .can-list .door-card i { color: transparent; }
-  .can-list .door-art { position: absolute; right: -6px; bottom: 0; width: 72px; height: 66px; margin: 0; }
+  .can-list .door-art { position: absolute; right: -6px; bottom: 0; width: 66px; height: 60px; margin: 0; }
   .can-list .door-chips { display: none; }
 }
 
@@ -549,3 +565,24 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 88px; }
 .found .stay p:nth-child(2) { --muted: var(--ink); background: color-mix(in oklab, var(--butter) calc(var(--k-soft) + 25%), var(--bg)); }
 .found .stay p:nth-child(3) { --ink: var(--on-room); --muted: #3d3d3b; color: var(--ink); background: var(--butter); }
 @media (max-width: 767px) { .found .stay { gap: var(--s2); } .found .stay p { padding: var(--s3); border-radius: 14px; } }
+
+/* ---------- 이어서 해 보기 (components/landing/Others.tsx): 나머지 세 기능의 작은 타일 ---------- */
+.others { margin-top: var(--s6); --tile: 20px; }
+.others h2 { margin: 0 0 var(--s3); font-size: var(--t-name); font-weight: 700; letter-spacing: -0.03em; }
+.others .can-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.others .cut img { position: absolute; max-width: none; height: auto; }
+.others .can-list a { height: 13.5rem; padding: 18px 18px 0; color: #161616; text-decoration: none; }
+.others .can-list strong { font-size: var(--t-name); }
+.others .door-art { margin-inline: -18px; }
+@media (max-width: 767px) {
+  .others { --tile: 18px; margin-top: var(--s5); }
+  .others .can-list { gap: var(--s2); }
+  .others .can-list a { height: 9.6rem; justify-content: flex-start; padding: 12px 12px 0; }
+  .others .can-list strong { font-size: var(--t-sub); line-height: 1.3; word-break: keep-all; }
+  .others .can-list .door-art { position: relative; right: auto; bottom: auto; width: auto; height: auto; margin: 4px -12px 0; }
+  .others .can-list .door-chips { display: none; }
+  .others .can-list .door-card { inset: 12% 12px 0; }
+  .others .can-list .door-card i { color: transparent; }
+  .landing .l-nav > .l-cta.small { background: var(--sunk); color: var(--ink); }
+  .found h1 { padding-top: var(--s3); }
+}

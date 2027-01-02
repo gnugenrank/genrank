@@ -27,6 +27,13 @@
 .hero > div { padding-block: var(--s5); }
 .face { container-type: size; position: relative; align-self: end; height: clamp(190px, 44vw, 300px); }
 .hero + .routines { margin-top: var(--s4); }
+@media (max-width: 767px) {
+  .main { padding-top: var(--s2); }
+  .title { font-size: var(--t-verdict); }
+  .lead { margin-top: var(--s2); line-height: 1.55; }
+  .hero > div { padding-top: 20px; }
+  .routines, .hero + .routines { gap: var(--s2); margin-top: var(--s3); }
+}
 @media (max-width: 480px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 0; } .hero > div { padding-bottom: var(--s3); } }
 .promise { margin: var(--s4) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
 .promise li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }

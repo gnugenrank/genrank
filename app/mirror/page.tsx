@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Others } from '@/components/landing/Others';
 import { Mirror } from '@/components/mirror/Mirror';
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function MirrorPage() {
-  return <Mirror />;
+  return (
+    <Mirror>
+      <Others now="/mirror" />
+    </Mirror>
+  );
 }

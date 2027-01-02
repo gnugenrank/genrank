@@ -982,3 +982,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chk .chk-title { justify-content: space-between; }
 .chk .chk-verdict .later { padding: var(--s3) 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 .chk .chk-evidence { padding: 0; background: none; }
+
+/* ---------- 고르는 칸: 모든 화면이 같은 모양 (옅은 면, 얇은 화살표) ---------- */
+html :is(.landing, .band-page, .app) select {
+  appearance: none; min-height: 48px; padding-right: 34px; border: 1px solid transparent; border-radius: var(--r-ctl);
+  background: var(--sunk) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23808080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center / 14px;
+}
+html :is(.landing, .band-page, .app) :is(.tint, .tone-row) select { background-color: var(--surface); }
+
+/* ---------- 휴대폰: 모든 화면의 머리와 여백을 하나로 ---------- */
+@media (max-width: 767px) {
+  .app { padding: 0 20px 24px; }
+  .app .top { min-height: 56px; margin-bottom: 0; padding: 0; }
+  .band { padding: 20px; border-radius: 22px; }
+  .band h1 { font-size: var(--t-verdict); }
+  /* 검은 버튼은 그 화면에서 할 일 하나에만 씁니다 */
+  .top-go.btn.primary { border-color: transparent; background: var(--sunk); color: var(--ink); }
+}

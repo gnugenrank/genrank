@@ -5,10 +5,10 @@
 import Image from 'next/image';
 import type { CSSProperties, ReactNode } from 'react';
 import cosmetics from '@/app/recommendBySkin/_lip/cosmetics.json';
-import { category, count } from '@/app/layers/start';
+import { category, count, thick } from '@/app/layers/start';
 import { HowFace } from '@/components/HowFace';
 import { Cutout, cutoutRatio } from './Cutout';
-import { categoryLabel } from '@/lib/config';
+import { unitOf } from '@/lib/followed';
 import type { LipMirror } from '@/lib/mirrors';
 import { studioUrl } from '@/lib/studio-url';
 
@@ -61,7 +61,8 @@ const vivid = (hex: string) => {
   return Math.max(...c) - Math.min(...c);
 };
 
-export function Can({ lip }: { lip: LipMirror | null }) {
+/** 네 기능의 이름, 주소, 그림. 첫 화면과 각 기능 화면의 끝(Others.tsx)이 함께 씁니다 */
+export function doors(lip: LipMirror | null) {
   const pick = lip?.picks[lip.start.pick];
   const shade = pick?.shades[lip!.start.shade];
   // 실제 립 색 가운데 차분한 절반에서 골라, 견본이 입술보다 먼저 보이지 않게 합니다
@@ -69,12 +70,12 @@ export function Can({ lip }: { lip: LipMirror | null }) {
   const shades = all.slice(0, Math.ceil(all.length / 2));
   const chips = [0, 0.25, 0.5, 0.75].map((n) => shades[Math.floor(n * shades.length)]).filter(Boolean);
 
-  const DOORS = [
+  return [
     {
       color: 'sky',
       href: '/layers',
       title: '얼굴에 쌓아 보기',
-      say: `산 ${categoryLabel(category)}, 얼굴에 몇 mm?`,
+      say: `AI 말대로 ${count}${unitOf(category)}이면 ${thick}`,
       scene: <Pile n={Math.min(count, 6)} />,
     },
     {
@@ -116,14 +117,16 @@ export function Can({ lip }: { lip: LipMirror | null }) {
       ),
     },
   ];
+}
 
+export function Can({ lip }: { lip: LipMirror | null }) {
   return (
     <section id="can" className="can" aria-labelledby="can-title">
       <h2 id="can-title" className="sr">
         할 수 있는 네 가지
       </h2>
       <ul className="can-list">
-        {DOORS.map((d) => (
+        {doors(lip).map((d) => (
           <li key={d.title}>
             <a href={d.href} className={`tint ${d.color}`}>
               <strong>{d.title}</strong>

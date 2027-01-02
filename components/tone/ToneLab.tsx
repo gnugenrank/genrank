@@ -8,6 +8,7 @@
  * - 얼굴 위치를 찾지 못하거나 모델을 받지 못하면 안내선 기준으로 재고, 그렇게 쟀다고 알립니다.
  * - 계산은 모두 lib/tone.ts와 lib/shade.ts에 있습니다. 이 파일은 카메라와 그림만 맡습니다.
  */
+import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readSaved, savedSentence, toSaved, writeSaved, type SavedSkin } from '@/lib/tone-saved';
 import { todayLocal } from '@/lib/usage';
@@ -65,10 +66,10 @@ export default function ToneLab({ products: saved, live = [] }: { products: Shad
   const video = useRef<HTMLVideoElement | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const [phase, setPhase] = useState<'start' | 'live' | 'busy' | 'shot'>('start');
-  const [mode, setMode] = useState<Mode>('lip');
+  const [mode, setMode] = useState<Mode>('base');
   // 첫 화면의 '내 피부 호수 재기'로 들어오면(#base) 베이스부터 엽니다
   useEffect(() => {
-    if (window.location.hash === '#base') setMode('base');
+    if (window.location.hash === '#lip') setMode('lip');
   }, []);
   const [choice, setChoice] = useState(START);
   const [shot, setShot] = useState<Shot | null>(null);
@@ -441,10 +442,9 @@ export default function ToneLab({ products: saved, live = [] }: { products: Shad
     return (
       <fieldset className="tone-row">
         <legend>{title}</legend>
-        <span className="tone-chip" style={{ background: ch.hex }} aria-hidden="true" />
         <div className="tone-fields">
           {colored.length > 0 && (
-            <label>
+            <label className="wide">
               <span>제품과 색</span>
               <select
                 value=""
@@ -461,7 +461,7 @@ export default function ToneLab({ products: saved, live = [] }: { products: Shad
             </label>
           )}
           <label>
-            <span>색 ({ch.label})</span>
+            <span>색</span>
             <input type="color" value={ch.hex} onChange={(e) => setOne(who, { hex: e.target.value, label: '직접 고른 색', shade: undefined })} />
           </label>
           <label>
@@ -470,10 +470,12 @@ export default function ToneLab({ products: saved, live = [] }: { products: Shad
               {kinds.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
             </select>
           </label>
-          <button type="button" className="btn small" disabled={phase !== 'shot'} aria-pressed={pick === who} onClick={() => setPick(pick === who ? null : who)}>
-            {pick === who ? '사진에서 색을 눌러 주세요' : '사진에서 집기'}
-          </button>
-          <p className="tone-of">이 색의 톤: {productToneText(productTone({ name: ch.shade, hex: ch.hex }, mode), mode)}</p>
+          {phase === 'shot' && (
+            <button type="button" className="btn small" aria-pressed={pick === who} onClick={() => setPick(pick === who ? null : who)}>
+              {pick === who ? '사진에서 색을 눌러 주세요' : '사진에서 집기'}
+            </button>
+          )}
+          <p className="tone-of">{ch.label}, 톤은 {productToneText(productTone({ name: ch.shade, hex: ch.hex }, mode), mode)}</p>
         </div>
       </fieldset>
     );
@@ -484,8 +486,8 @@ export default function ToneLab({ products: saved, live = [] }: { products: Shad
   return (
     <section className="tone" aria-label="내 얼굴에서 색 겹침 확인하기">
       <div className="tone-tabs" role="group" aria-label="견줄 종류">
-        {(['lip', 'base'] as const).map((m) => (
-          <button key={m} type="button" className="btn small" aria-pressed={mode === m} onClick={() => { setMode(m); setPick(null); }}>
+        {(['base', 'lip'] as const).map((m) => (
+          <button key={m} type="button" className="btn" aria-pressed={mode === m} onClick={() => { setMode(m); setPick(null); }}>
             {m === 'lip' ? '립' : '베이스'}
           </button>
         ))}
@@ -508,7 +510,15 @@ export default function ToneLab({ products: saved, live = [] }: { products: Shad
           />
           {phase === 'start' && (
             <div className="tone-empty">
-              <p>정면에서 빛을 받는 곳에서 찍어 주세요. 준비물은 없어요. 흰 종이가 있으면 더 정확하게 잴 수 있어요.</p>
+              <span className="tone-face" aria-hidden>
+                <Image src="/landing/face.webp" alt="" width={1000} height={1000} sizes="260px" loading="eager" />
+                <svg viewBox="0 0 1000 1000">
+                  {(mode === 'base' ? [[510, 250], [345, 560], [677, 560]] : [[512, 708]]).map(([x, y]) => (
+                    <circle key={x} cx={x} cy={y} r="46" />
+                  ))}
+                </svg>
+              </span>
+              <p>밝은 곳에서 정면으로 찍으면 {mode === 'base' ? '이마와 두 볼' : '입술'}의 색을 재요. 흰 종이를 함께 찍으면 더 정확해요.</p>
             </div>
           )}
           {phase === 'shot' && mode === 'lip' && (

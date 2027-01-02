@@ -3,7 +3,7 @@
  * /mirror. 루틴 고르기 → 카메라 안내 → 거울 보며 단계 따라 하기.
  * 카메라를 쓸 수 없으면 같은 단계를 얼굴 그림 위에 보여 줍니다. 단계는 버튼을 눌러야만 넘어갑니다.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { FaceLandmarker } from '@mediapipe/tasks-vision';
 import { HowFace } from '@/components/HowFace';
 import { Logo } from '@/components/Logo';
@@ -20,7 +20,8 @@ type Cam = 'off' | 'asking' | 'loading' | 'on';
 /** 얼굴이 잠깐 끊긴 것은 알리지 않습니다 */
 const LOST_AFTER = 600;
 
-export function Mirror() {
+/** children은 고르는 화면의 끝에 이어 붙는 다른 기능입니다 */
+export function Mirror({ children }: { children?: ReactNode }) {
   const [stage, setStage] = useState<Stage>('pick');
   const [routine, setRoutine] = useState<Routine>(ROUTINES[0]);
   const [at, setAt] = useState(0);
@@ -282,6 +283,7 @@ export function Mirror() {
               </li>
             ))}
           </ul>
+          {children}
         </main>
       )}
 

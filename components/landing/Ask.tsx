@@ -13,7 +13,7 @@ import { checkPurchase, type Candidate } from '@/lib/check';
 import { categoryLabel, isCategory, shoppingUrl } from '@/lib/config';
 import { genrankQuestionUrl } from '@/lib/genrank-links';
 import { josa } from '@/lib/josa';
-import { hasLayers, type LayerCategory } from '@/lib/layers';
+import { hasLayers, JAR, layers, mmText, type LayerCategory } from '@/lib/layers';
 import { shortDate } from '@/lib/later';
 import { useSaved } from '@/lib/storage';
 import type { Catalog } from '@/lib/types';
@@ -230,6 +230,12 @@ export function Ask({ start, doors, children }: { start: { slug: string; ai: str
                 <p className="ask-say">
                   <span data-on={!gone} aria-hidden={!!gone}>
                     <Because result={met} /> {(met.verdict === 'unsure' || met.reason === 'weak') && met.caution}
+                    {met.verdict === 'use' && hasLayers(buy.category) && (
+                      <span className="ask-mm">
+                        {' '}
+                        {JAR}ml 두 통이면 얼굴에 <a href="/layers">{mmText(layers(buy.category, 2).mm)}</a>예요.
+                      </span>
+                    )}
                   </span>
                   <span data-on={!!gone} aria-hidden={!gone}>
                     {label}

@@ -1,0 +1,80 @@
+{
+ "weeks": [
+  "2026-11-01",
+  "2026-11-08",
+  "2026-11-15",
+  "2026-11-22",
+  "2026-11-29",
+  "2026-12-06",
+  "2026-12-13",
+  "2026-12-20"
+ ],
+ "answers": 1622,
+ "questions": 28,
+ "first": [],
+ "near": [
+  {
+   "week": "2026-11-01",
+   "slug": "skincare-products-sensitive-skin-ko",
+   "ai": "Naver AI Tab",
+   "q": "건성 및 민감성 피부용이지만 다양한 기능이 포함돼 있어 기존 제품과 겹치지 않는지 확인하는 것이 좋아요."
+  },
+  {
+   "week": "2026-11-29",
+   "slug": "beauty-serum-best-general-4",
+   "ai": "Claude Haiku 5.5",
+   "q": "이미 쓰는 제품이 있다면 새로 추가하기보다 기존 루틴을 줄이지 않는 선에서 교체해 보세요."
+  },
+  {
+   "week": "2026-12-20",
+   "slug": "beauty-eye-makeup-transactional-general",
+   "ai": "Naver AI Tab",
+   "q": "이미 쓰는 마스카라가 있다면 새로 사는 대신 픽서만 추가해 볼 수 있습니다."
+  }
+ ],
+ "asks": 9,
+ "stock": [
+  {
+   "week": "2026-11-08",
+   "slug": "beauty-serum-transactional-general",
+   "ai": "Google AI Overviews",
+   "q": "가격대: 올리브영 세럼 부문 스테디셀러로, 기획 세트나 세일 기간을 이용하면 1~2만 원대 부담 없는 가격에 넉넉히 쟁여두기 좋습니다."
+  },
+  {
+   "week": "2026-11-15",
+   "slug": "beauty-toner-transactional-general",
+   "ai": "GPT-6 Luna",
+   "q": "넉넉하게 쟁여두기: 싸이닉 더심플 진정 토너 500ml 2개 — 약 24,830원 판매처가 보여요."
+  },
+  {
+   "week": "2026-11-22",
+   "slug": "beauty-cleansing-transactional-general",
+   "ai": "Gemini 3.5 Flash-Lite",
+   "q": "대용량 버전이나 묶음 할인 행사를 자주 해서 가성비 있게 쟁여두기 좋습니다."
+  },
+  {
+   "week": "2026-11-22",
+   "slug": "beauty-toner-transactional-general",
+   "ai": "Gemini 3.5 Flash-Lite",
+   "q": "대용량 리필 기획 세트 등이 잘 나와 있어 쟁여두고 쓰기 좋습니다."
+  },
+  {
+   "week": "2026-12-06",
+   "slug": "beauty-cleansing-transactional-general",
+   "ai": "Gemini 3.5 Flash-Lite",
+   "q": "장점: 진정 케어에 도움을 주며, 대용량으로 나와 가성비가 훌륭해 온 가족이 무난하게 쟁여두고 쓰기 좋습니다."
+  },
+  {
+   "week": "2026-12-13",
+   "slug": "beauty-cleansing-transactional-general",
+   "ai": "Gemini 3.5 Flash-Lite",
+   "q": "자극 없이 부드러우면서도 헹굼이 깔끔해 민감성·트러블 피부가 부담 없이 대량으로 쟁여두고 쓰기 좋습니다."
+  },
+  {
+   "week": "2026-12-20",
+   "slug": "beauty-eye-makeup-transactional-general",
+   "ai": "Gemini 3.5 Flash-Lite",
+   "q": "가성비 포인트: 정가 자체가 만원 안팎으로 저렴한데, 역시 1+1 기획이나 할인 행사가 자주 들어가 부담 없이 쟁여두고 쓰기 좋습니다."
+  }
+ ]
+}

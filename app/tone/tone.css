@@ -23,15 +23,21 @@
 .tone-stage canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tone-save .btn { min-height: 44px; }
 .tone-empty { display: grid; place-items: center; min-height: 240px; padding: var(--s4); border-radius: 20px; background: var(--room-soft); text-align: center; color: var(--ink); line-height: 1.6; }
-.tone-empty p { margin: 0; max-width: 24em; }
+.tone-empty p { margin: 0; max-width: 24em; text-wrap: balance; word-break: keep-all; }
+.tone-empty { gap: var(--s3); }
+/* 재는 자리를 미리 보여 주는 얼굴 */
+.tone-face { position: relative; overflow: hidden; width: min(62%, 240px); aspect-ratio: 1; border-radius: 50%; background: rgb(255 255 255 / 0.5); }
+.tone-face img { display: block; width: 100%; height: auto; }
+.tone-face svg { position: absolute; inset: 0; }
+.tone-face circle { fill: rgb(255 255 255 / 0.35); stroke: #fff; stroke-width: 12; }
 .tone-sides { display: flex; justify-content: space-between; margin: var(--s2) 0 0; font-size: var(--t-note); color: var(--muted); }
 .tone-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
 .tone-actions label.btn { cursor: pointer; }
 .tone-status { min-height: 1.5em; margin: var(--s2) 0 0; font-size: var(--t-sub); color: var(--muted); }
 
-.tone-row { display: flex; gap: var(--s3); align-items: flex-start; margin: 0 0 var(--s3); padding: var(--s3) 0 0; border: 0; border-top: 1px solid var(--line); }
-.tone-row legend { padding: 0; font-weight: 600; }
-.tone-chip { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); }
+.tone-row { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: flex-start; margin: 0 0 var(--s3); padding: var(--s3); border: 0; border-radius: 18px; background: var(--room-soft); --muted: color-mix(in oklab, var(--ink) 76%, var(--bg)); }
+/* 띄워 두면 legend도 줄 하나를 차지하는 보통 글이 됩니다 */
+.tone-row legend { float: left; flex: 1 0 100%; padding: 0; font-weight: 700; }
 .tone-fields { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: flex-end; min-width: 0; }
 .tone-fields label { display: grid; gap: var(--s1); font-size: var(--t-note); color: var(--muted); min-width: 0; }
 .tone-fields select, .tone-fields input[type='color'] { min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-sub); }
@@ -93,3 +99,26 @@
 .tone-fields select, .tone-fit select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 .tone-fields label:has(select) { flex: 1 1 100%; }
 .tone-anchor > label, .tone-fit label { min-width: 0; }
+
+/* 색 칸이 곧 견본입니다. 색과 종류를 한 줄에 둡니다 */
+.tone-fields { display: grid; grid-template-columns: 64px minmax(0, 1fr); }
+.tone-fields .wide, .tone-fields .tone-of, .tone-fields > .btn { grid-column: 1 / -1; }
+
+.tone-more { border-top: 1px solid var(--line); }
+.tone-more:last-of-type { border-bottom: 1px solid var(--line); }
+.tone-side + .tone-more, .tone + .tone-more { margin-top: var(--s5); }
+.tone-more summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-weight: 600; cursor: pointer; }
+.tone-more summary::after { content: '+'; font-size: var(--t-name); font-weight: 400; }
+.tone-more[open] summary::after { content: '−'; }
+.tone-more summary::-webkit-details-marker { display: none; }
+
+@media (max-width: 767px) {
+  .tone-main { padding-top: var(--s2); }
+  .tone-main .band { margin-bottom: var(--s3); }
+  .tone-lead { line-height: 1.55; }
+  .tone-tabs { margin-bottom: var(--s3); }
+  .tone-tabs .btn, .tone-actions .btn { flex: 1; }
+  .tone-actions .btn { min-height: 52px; }
+  .tone-grid { gap: var(--s4); }
+  .tone-row { padding: 14px; }
+}

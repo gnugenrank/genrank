@@ -193,6 +193,88 @@ export function Layers({ start }: { start: { slug: string; ai: string } }) {
 
   return (
     <div className={`fol ${css.wrap}`}>
+      <div className={`band tint sky ${css.hero}`}>
+        <div>
+          <h1>얼굴에 쌓아 보기</h1>
+          <div className={css.say} aria-live="polite">
+        {mode === 'ai' ? (
+          <p>
+            {at.ai}가 맨 먼저 꼽은 {label}
+            {josa(label, '을', '를')} 8주 동안 매번 샀다면 <b>{jars.length}{unit}</b>. 얼굴에 한 번에 다 바르면
+          </p>
+        ) : (
+          <p>
+            {own.length ? <>지금 있는 것만으로 <b>{spanText(layers(category, have, dose).days)}</b> 써요. 하나 더 사서 얼굴에 한 번에 다 바르면</> : <>하나 사서 얼굴에 한 번에 다 바르면</>}
+          </p>
+        )}
+        <p className={css.mm}>{mmText(all.mm)}</p>
+        <p>
+          {category === 'cream' ? (
+            <>{who} 다 쓰는 데 <b>{spanText(all.days)}</b> 걸려요.</>
+          ) : (
+            <>
+              {who} 하루 한 번 얼굴에만 바르면 <b>{spanText(all.days)}</b>. 온몸에 바르면 <b>{timesText(all.body)}</b>.
+              {use.sun > 0 && ' 이만큼만 바르면 적힌 SPF만큼 막지는 못해요.'}
+            </>
+          )}
+        </p>
+          </div>
+        </div>
+        <div>
+        <div ref={box} className={`${css.stage} ${stage === 'shelf' ? '' : css.open}`} data-stage={stage} style={{ viewTransitionName: 'mirror-layers' }}>
+          {stage === 'shelf' && (
+            <div className={css.shelf} data-rows={rows.length} style={{ '--ratio': cutoutRatio(category), '--n': Math.max(...rows.map((r) => r.length)) } as CSSProperties}>
+              {rows.map((r, i) => (
+                <ul key={i}>
+                  {r.map((j) => (
+                    <li key={j.key}>
+                      <Cutout category={category} sizes="180px" priority />
+                      <span className={css.tag}>
+                        <b>{j.tag}</b>
+                        {j.note}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          )}
+          {stage === 'photo' && (
+            <p className={css.wait} role="status">
+              사진에서 얼굴형을 맞추는 중이에요. 처음에는 조금 걸려요.
+            </p>
+          )}
+          {(stage === 'loading' || stage === 'slow') && (
+            <p className={css.wait} role="status">
+              {stage === 'loading' ? '얼굴을 불러오는 중이에요' : '연결이 느려 얼굴이 늦어지고 있어요'}
+            </p>
+          )}
+          {stage === 'fail' && (
+            <div className={css.wait} role="alert">
+              <p>얼굴을 불러오지 못했어요. 위의 숫자는 그대로 봐도 돼요.</p>
+              <button className="btn" onClick={show}>
+                다시 불러오기
+              </button>
+            </div>
+          )}
+          {stage === 'ready' && Scene && <Scene key={own3d ? 'own' : 'base'} face={own3d ?? loaded.face} start={own3d ? -0.32 : -0.62} tops={tops} still={still} onLayer={setLayer} onLost={() => setStage('flat')} />}
+          {stage === 'flat' && <Image src={`/layers/face-${Math.min(6, Math.max(1, Math.round(total)))}.webp`} alt={`얼굴에 ${label}이 ${mmText(all.mm)} 쌓인 모습`} width={840} height={840} sizes="420px" />}
+        </div>
+        {drawn && (
+          <p className={css.now}>
+            <b>{mmText(tops[step])}</b>
+            <span>
+              {step + 1}겹째, {jars[step].name}
+              {mode === 'ai' && ` (${jars[step].note} 주)`}
+            </span>
+          </p>
+        )}
+        <button className={`btn primary ${css.go}`} onClick={stage === 'shelf' ? show : close}>
+          {stage === 'shelf' ? '얼굴에 다 발라 보기' : '화장품으로 돌아가기'}
+        </button>
+        </div>
+      </div>
+
       <div className={css.pick}>
         <div className={css.tabs} role="group" aria-label="무엇을 쌓을까요">
           <button aria-pressed={mode === 'ai'} onClick={() => (setMode('ai'), close())}>
@@ -257,30 +339,6 @@ export function Layers({ start }: { start: { slug: string; ai: string } }) {
             </p>
           </div>
         )}
-      </div>
-
-      <div className={css.say} aria-live="polite">
-        {mode === 'ai' ? (
-          <p>
-            {at.ai}가 맨 먼저 꼽은 {label}
-            {josa(label, '을', '를')} 8주 동안 매번 샀다면 <b>{jars.length}{unit}</b>. 얼굴에 한 번에 다 바르면
-          </p>
-        ) : (
-          <p>
-            {own.length ? <>지금 있는 것만으로 <b>{spanText(layers(category, have, dose).days)}</b> 써요. 하나 더 사서 얼굴에 한 번에 다 바르면</> : <>하나 사서 얼굴에 한 번에 다 바르면</>}
-          </p>
-        )}
-        <p className={css.mm}>{mmText(all.mm)}</p>
-        <p>
-          {category === 'cream' ? (
-            <>{who} 다 쓰는 데 <b>{spanText(all.days)}</b> 걸려요.</>
-          ) : (
-            <>
-              {who} 하루 한 번 얼굴에만 바르면 <b>{spanText(all.days)}</b>. 온몸에 바르면 <b>{timesText(all.body)}</b>.
-              {use.sun > 0 && ' 이만큼만 바르면 적힌 SPF만큼 막지는 못해요.'}
-            </>
-          )}
-        </p>
         <div className={css.tabs} role="group" aria-label="바르는 양">
           {uses.map((u, i) => (
             <button key={u.label} aria-pressed={use[category] === i} onClick={() => setUse({ ...use, [category]: i })}>
@@ -290,58 +348,7 @@ export function Layers({ start }: { start: { slug: string; ai: string } }) {
         </div>
       </div>
 
-      <div className={css.scene}>
-        <div ref={box} className={`${css.stage} ${stage === 'shelf' ? '' : css.open}`} data-stage={stage} style={{ viewTransitionName: 'mirror-layers' }}>
-          {stage === 'shelf' && (
-            <div className={css.shelf} data-rows={rows.length} style={{ '--ratio': cutoutRatio(category), '--n': Math.max(...rows.map((r) => r.length)) } as CSSProperties}>
-              {rows.map((r, i) => (
-                <ul key={i}>
-                  {r.map((j) => (
-                    <li key={j.key}>
-                      <Cutout category={category} sizes="180px" priority />
-                      <span className={css.tag}>
-                        <b>{j.tag}</b>
-                        {j.note}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ))}
-            </div>
-          )}
-          {stage === 'photo' && (
-            <p className={css.wait} role="status">
-              사진에서 얼굴형을 맞추는 중이에요. 처음에는 조금 걸려요.
-            </p>
-          )}
-          {(stage === 'loading' || stage === 'slow') && (
-            <p className={css.wait} role="status">
-              {stage === 'loading' ? '얼굴을 불러오는 중이에요' : '연결이 느려 얼굴이 늦어지고 있어요'}
-            </p>
-          )}
-          {stage === 'fail' && (
-            <div className={css.wait} role="alert">
-              <p>얼굴을 불러오지 못했어요. 위의 숫자는 그대로 봐도 돼요.</p>
-              <button className="btn" onClick={show}>
-                다시 불러오기
-              </button>
-            </div>
-          )}
-          {stage === 'ready' && Scene && <Scene key={own3d ? 'own' : 'base'} face={own3d ?? loaded.face} start={own3d ? -0.32 : -0.62} tops={tops} still={still} onLayer={setLayer} onLost={() => setStage('flat')} />}
-          {stage === 'flat' && <Image src={`/layers/face-${Math.min(6, Math.max(1, Math.round(total)))}.webp`} alt={`얼굴에 ${label}이 ${mmText(all.mm)} 쌓인 모습`} width={840} height={840} sizes="420px" />}
-        </div>
-        {drawn && (
-          <p className={css.now}>
-            <b>{mmText(tops[step])}</b>
-            <span>
-              {step + 1}겹째, {jars[step].name}
-              {mode === 'ai' && ` (${jars[step].note} 주)`}
-            </span>
-          </p>
-        )}
-        <button className={`btn primary ${css.go}`} onClick={stage === 'shelf' ? show : close}>
-          {stage === 'shelf' ? '얼굴에 다 발라 보기' : '화장품으로 돌아가기'}
-        </button>
+      <div className={css.more}>
         <Photo onPick={fromPhoto} busy={stage === 'photo'} onReset={own3d ? () => (setOwn3d(null), setLayer(0)) : undefined} />
         {problem && (
           <p className={css.problem} role="alert">
@@ -367,7 +374,6 @@ export function Layers({ start }: { start: { slug: string; ai: string } }) {
             </>
           )}
           <a href="/">쓰임이 겹치는지 확인하기</a>
-          <a href="/recommendBySkin">옆 거울: 화장 입혀 보기</a>
         </p>
       </div>
     </div>

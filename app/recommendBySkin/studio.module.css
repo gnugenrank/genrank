@@ -93,9 +93,10 @@
 .studio [data-tones] span {flex:1;padding:14px 0;text-align:center;border-radius:8px}
 .studio [data-tones] span::before {width:70%;height:26px;margin-bottom:8px}
 @media(max-width:760px) {
-  .studio {padding:0 clamp(16px,5vw,24px) 48px;max-width:540px}
+  .studio {padding:0 20px 48px;max-width:540px}
   .studio header {height:56px;border-bottom:0}
-  .studio h1 {margin:0 0 8px;font-size:clamp(30px,8.2vw,42px);letter-spacing:-.045em}
+  .studio :global(.band) {margin:var(--s2) 0 var(--s3)}
+  .studio h1,.studio :global(.band) h1 {margin:0 0 6px;font-size:var(--t-verdict);letter-spacing:-.045em}
   .studio p {font-size:15px;line-height:1.55;margin-bottom:16px}
   .studio skin-studio {display:block}
   .studio [data-panel=mirror] {display:contents}
@@ -107,7 +108,7 @@
   .studio [data-row] button {font-size:13px}
   .studio [data-weeks] {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
   .studio [data-products] button {padding:4px 6px;grid-template-columns:26px 37px minmax(0,1fr) 22px;font-size:14px;line-height:1.45}
-  .studio [data-compare] select {min-width:0}
+  .studio [data-compare] select {min-width:0;padding:0 22px 0 8px;background-position:right 6px center}
   .studio [data-panel=controls] {margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
   .studio [data-versus] div {grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);line-height:1.5}
   .studio [data-finding] strong {font-size:17px;line-height:1.35;color:var(--ink)}
@@ -117,6 +118,7 @@
 
 /* 첫 HTML에 들어가는 8주 기록. 거울(위쪽)과 같은 자료입니다 */
 .studio header a.next {display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:var(--r-ctl);background:var(--ink);color:var(--bg);font-size:var(--t-sub);font-weight:600;letter-spacing:-.01em}
+@media(max-width:767px) {.studio header a.next {background:var(--sunk);color:var(--ink)}}
 .studio header a.next:hover {background:color-mix(in oklab,var(--ink) 84%,var(--bg))}
 .studio [data-box] {view-transition-name:mirror-makeup}
 .studio .record {margin-top:56px;padding-top:32px;border-top:1px solid var(--ink)}
@@ -162,7 +164,7 @@
 .studio :is([data-lip-comparison],[data-finding-swatches]) small {margin:3px 0 0;font-size:12px}
 
 @media (max-width: 760px) {
-  .studio {padding-inline:clamp(14px,4.6vw,22px)}
+  .studio {padding-inline:20px}
   .studio {letter-spacing:-.016em}
   .studio h1 {font-size:clamp(28px,8.4vw,42px);line-height:1.13}
   .studio [data-box] {width:fit-content;max-width:100%;margin-inline:auto;background:var(--sunk)}

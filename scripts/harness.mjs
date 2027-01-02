@@ -121,6 +121,7 @@ const pct = (r) => Math.round((100 * r.stayed) / r.from);
 
 /* '샀더라면' 숫자: lib/followed.ts를 쓰지 않고, 이름이 완전히 같을 때만 같은 제품으로 다시 셉니다 */
 const only = json('data/only.json');
+const ownSaid = json('data/own.json');
 const followed = json('data/followed.json');
 {
   const k = (x) => x.toLowerCase().replace(/\s+/g, '');
@@ -147,7 +148,7 @@ const followed = json('data/followed.json');
 /* ---------- 3. README: 심사 AI가 앞부분만 읽어도 보이는지 ---------- */
 {
   const head = read('README.md').slice(0, 5000);
-  for (const [name, re] of [['질문 API 경로', /questions\/results/], ['순위 API 경로', /categories\/[^\s]*rankings/], ['측정 주 API 경로', /api\/v2\/runs/], ['실행 방법', /npm run dev/], ['새 주 갱신', /sync\.yml|npm run sync/], ['오류와 빈 결과', /다시 불러오기/], ['오류 화면 그림', /states\.png/], ['다시 올 이유', /지난주와 답이 달라/], ['새 사실', /매주 나온/]])
+  for (const [name, re] of [['질문 API 경로', /questions\/results/], ['순위 API 경로', /categories\/[^\s]*rankings/], ['측정 주 API 경로', /api\/v2\/runs/], ['실행 방법', /npm run dev/], ['새 주 갱신', /sync\.yml|npm run sync/], ['오류와 빈 결과', /다시 불러오기/], ['오류 화면 그림', /states\.png/], ['다시 올 이유', /지난주와 답이 달라/], ['새 사실', /있는 것부터 쓰/]])
     check('README', `앞 5,000자에 ${name}`, re.test(head));
   const files = [...read('README.md').matchAll(/`((?:lib|components|app|scripts|data|docs|\.github)\/[\w./-]+\.\w+)`/g)].map((m) => m[1]);
   const gone = [...new Set(files)].filter((f) => !existsSync(join(ROOT, f)));
@@ -183,10 +184,13 @@ for (const path of ['/', '/found', '/layers', '/recommendBySkin', '/vanity', '/c
     check('첫 HTML', '/ 얼굴에 쌓은 두께가 있고 화장 거울로 이어짐', /href="\/recommendBySkin/.test(html) && /약 \d+mm/.test(text));
     check('첫 HTML', '/ 핵심 기능 네 가지로 가는 링크', ['/layers', '/recommendBySkin', '/mirror', '/tone'].every((x) => new RegExp(`class="can-list".*href="${x}["#]`).test(html)));
     check('첫 HTML', '/ 발견 하나와 나머지로 가는 링크', text.includes('하나만 고르면') && html.includes('href="/found"'));
+    check('첫 HTML', '/ 제목 아래 새 발견이 자료와 같음', text.includes(`AI 답 ${ownSaid.answers.toLocaleString('en-US')}편에 “있는 것부터 쓰세요”는`) && html.includes('href="/found#own"'));
+    check('첫 HTML', '/ 판정에 두 통의 두께', /50ml 두 통이면 얼굴에\s*약 \d+mm/.test(text));
     check('첫 HTML', '/ 구역은 넷 이하', (html.match(/<h[12][ >]/g) ?? []).length <= 4, (html.match(/<h[12][ >]/g) ?? []).length);
     check('첫 HTML', '/ 샀더라면 결과와 한계', /8주 동안 매번 샀다면/.test(text) && text.includes('실제 구매 기록이 아니라') && /평균 \d\.\d개/.test(text));
   }
   if (path === '/found') {
+    check('첫 HTML', '/found "있는 것부터 쓰라"를 센 결과와 원문', [...ownSaid.near, ...ownSaid.stock].every((x) => text.includes(x.q.replace(/\s+/g, ' '))));
     check('첫 HTML', '/found "하나만 고르면" 발견이 자료와 같음', text.includes(`답 ${only.answers}편 가운데 ${only.said}편`) && only.questions[0].picks.every((x) => text.includes(x.name)));
     check('첫 HTML', '/found 판정과 다음 할 일', text.includes('있는 것부터 쓰기') && text.includes('다시 볼 날'));
     check('첫 HTML', '/found 8주 동안 나온 제품 수', text.includes(`평균 ${many}개, 매주 나온 건 ${few}개`));
@@ -500,9 +504,14 @@ await Promise.all([
     const p = await page('/', { storage: { 'vanity.saved.v1': [own()] } });
     check('눌러 보기', '첫 답이 내 화장대의 제품으로 시작함', await p.until(`document.querySelectorAll('.ask select')[1]?.value===${JSON.stringify(A.id)}`) && !(await p.ev("document.querySelectorAll('.ask label')[1].textContent.includes('예시')")));
     await p.close();
-    const t = await page('/tone#base');
+    const t = await page('/tone');
     check('눌러 보기', '호수 재기는 베이스로 열림', await t.until("document.querySelector('.tone-tabs [aria-pressed=\"true\"]')?.textContent.includes('베이스')"));
     await t.close();
+    const y = await page('/layers');
+    const fit = await y.until("(()=>{const h=document.querySelector('.band'),b=[...h?.querySelectorAll('.btn.primary')??[]][0];return !!b&&/약 \\d+mm/.test(h.textContent)&&b.getBoundingClientRect().bottom<844})()");
+    check('첫 화면', '쌓아 보기: 답과 그림과 버튼이 첫 화면 안', fit);
+    check('눌러 보기', '기능을 쓴 뒤 나머지 세 기능으로 이어짐', await y.ev("[...document.querySelectorAll('.others a')].map(a=>new URL(a.href).pathname).join()==='/recommendBySkin,/mirror,/tone'"));
+    await y.close();
   }),
   flow('살 제품을 직접 넣기: 판정 → 미루기 → 다시 오기 → 다 썼어요', async () => {
     const p = await page('/');
