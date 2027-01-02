@@ -6,6 +6,7 @@
  * 두 칸이 모두 예시면 '내 제품으로 확인하기'가 검색으로 데려갑니다. 직접 고른 뒤의 '다 쓸 때쯤 다시 보기'는 같은 자리의 확인기(Checker)로 이어집니다. 미뤄 둔 제품은 맨 위에 한 줄로, 볼 날이 됐으면 답과 함께 나옵니다.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Image from 'next/image';
 import { CaretDown } from '@phosphor-icons/react';
 import rawCatalog from '@/data/catalog.json';
 import { asOwn, choices, closest, firstPair, kinds, mine as fromMine, split } from '@/lib/ask';
@@ -76,6 +77,50 @@ function Pick({ label, sample, note = '예시', value, groups, gone, onPick, onF
 }
 
 type Gone = 'used' | 'none' | null;
+
+/**
+ * 판정을 얼굴로: 집에 있는 것에 하나를 더 사면 두 겹, 다 썼다면 한 겹입니다. Hold와 같은, 실제 비율로 찍어 둔 3D 그림입니다.
+ * 한 겹 차이는 실제로 아주 얇아 그림만 바꾸면 보이지 않습니다. 그래서 살 것 한 겹이 장밋빛으로 발렸다가 마르고, 다 쓰면 도로 걷힙니다.
+ */
+function OnFace({ jars, buyId }: { jars: 1 | 2; /** 살 것이 바뀌면 그 한 겹을 새로 바릅니다 */ buyId: string }) {
+  const face = useRef<HTMLSpanElement>(null);
+  const last = useRef({ jars, buyId });
+  useEffect(() => {
+    const el = face.current;
+    const before = last.current;
+    last.current = { jars, buyId };
+    // 저장해 둔 것을 불러오며 바뀐 때에는 움직이지 않습니다
+    if (!el || !navigator.userActivation?.hasBeenActive || (before.jars === jars && before.buyId === buyId)) return;
+    // 쓸고 지나가는 것은 landing.css의 --front가 합니다. 여기서는 그 한 겹을 물들였다가 말립니다
+    if (jars === 2 && before.jars === 2) {
+      el.dataset.bare = '';
+      void el.offsetWidth;
+      delete el.dataset.bare;
+    }
+    const wet = el.querySelector<HTMLElement>('.wet');
+    if (!wet) return;
+    // 도중에 다시 눌렀으면 지금 물든 만큼에서 이어 갑니다
+    const from = getComputedStyle(wet).opacity;
+    wet.getAnimations().forEach((a) => a instanceof CSSTransition || a.cancel());
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const [duration, full, hold] = calm ? [520, 0.8, 0.3] : jars === 2 ? [940, 1, 0.62] : [440, 1, 0.9];
+    wet.animate([{ opacity: from }, { opacity: full, offset: 110 / duration }, { opacity: full, offset: hold }, { opacity: 0 }], { duration });
+  }, [jars, buyId]);
+  return (
+    <span className="ask-face" ref={face} data-jars={jars} aria-hidden>
+      {['face-1', 'face-2', 'wet'].map((f) => (
+        <Image key={f} className={f} src={`/layers/${f}.webp`} alt="" width={840} height={840} sizes="(max-width: 767px) 180px, 360px" loading="eager" />
+      ))}
+    </span>
+  );
+}
+/** 그 두께를 글로. 한 통은 50ml로 봅니다 */
+const Thick = ({ category, jars }: { category: LayerCategory; jars: 1 | 2 }) => (
+  <span className="ask-mm">
+    {' '}
+    {JAR}ml {jars === 1 ? '한' : '두'} 통이면 얼굴에 <a href="/layers">{mmText(layers(category, jars).mm)}</a>
+  </span>
+);
 const dueLabel = (due: string) => (due <= todayLocal() ? '다시 볼 날이에요' : `${shortDate(due)}에 다시 보기`);
 
 export function Ask({ start, doors, children }: { start: { slug: string; ai: string; category: LayerCategory }; /** 판정 옆에 둘 핵심 기능 네 가지 */ doors: ReactNode; /** 제목 */ children: ReactNode }) {
@@ -134,6 +179,7 @@ export function Ask({ start, doors, children }: { start: { slug: string; ai: str
   /** 두 칸이 모두 예시인지. 그러면 날짜를 잡는 대신 내 제품을 찾게 합니다 */
   const demo = !chose.buy && !chose.own && !kept;
   const e = result.evidence;
+  const coat = hasLayers(buy.category) ? buy.category : null;
   const buys: Group[] = ready
     ? [...(found ? [{ label: '찾은 제품', list: [found] }] : []), ...kinds.map((k) => ({ label: categoryLabel(k), list: choices(catalog, k, 6).filter((x) => x.productId !== found?.productId) }))]
     : [{ label, list: [buy] }];
@@ -221,27 +267,24 @@ export function Ask({ start, doors, children }: { start: { slug: string; ai: str
                 onFind={() => find('own')}
                 onNone={() => setGone('none')}
               />
-              <div className={`ask-answer ${result.verdict}`} role="status">
+              <div className={`ask-answer ${result.verdict}`} data-face={!!coat} role="status">
                 <p className="ask-title" role="heading" aria-level={2} key={result.verdict}>
                   {result.title}
-                  {!gone && e && <CoatsMark evidence={e} />}
+                  {!coat && !gone && e && <CoatsMark evidence={e} />}
                 </p>
                 {/* 두 문장을 같은 자리에 겹쳐 두고 하나만 보여, 답이 바뀌어도 아래 버튼이 움직이지 않습니다 */}
                 <p className="ask-say">
                   <span data-on={!gone} aria-hidden={!!gone}>
                     <Because result={met} /> {(met.verdict === 'unsure' || met.reason === 'weak') && met.caution}
-                    {met.verdict === 'use' && hasLayers(buy.category) && (
-                      <span className="ask-mm">
-                        {' '}
-                        {JAR}ml 두 통이면 얼굴에 <a href="/layers">{mmText(layers(buy.category, 2).mm)}</a>예요.
-                      </span>
-                    )}
+                    {coat && <Thick category={coat} jars={2} />}
                   </span>
                   <span data-on={!!gone} aria-hidden={!gone}>
                     {label}
                     {gone === 'none' ? josa(label, '이', '가') : josa(label, '을', '를')} {gone === 'none' ? '없다면' : '다 썼다면'} 겹치는 것이 없어요.
+                    {coat && <Thick category={coat} jars={1} />}
                   </span>
                 </p>
+                {coat && <OnFace jars={gone ? 1 : 2} buyId={buy.productId} />}
               </div>
               <div className="ask-next">
                 {result.verdict === 'unsure' ? (

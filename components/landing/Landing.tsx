@@ -19,7 +19,7 @@ import { Can } from './Can';
 import { Spin3D, SpinCanvasMount } from './Spin3D';
 
 /** 미뤄 둔 제품은 브라우저에만 있어 늦게 나옵니다. 그 한 줄의 자리를 그리기 전에 비워 두어, 아래 내용이 밀리지 않게 합니다. 한 줄이 나오면 Ask가 지웁니다 */
-const ROOM = `try{if((JSON.parse(localStorage.getItem('vanity.later.v1'))||[]).length){var s=document.createElement('style');s.id='wait-room';s.textContent=".home .chk:not(:has(.chk-waiting))::before{content:'';height:44px}@media (max-width:767px) and (min-height:701px){.home .ask-mm{display:none}.home .can-list a{height:max(clamp(146px,17.4svh,184px),9.1rem)!important}}";document.head.appendChild(s)}}catch(e){}`;
+const ROOM = `try{if((JSON.parse(localStorage.getItem('vanity.later.v1'))||[]).length){var s=document.createElement('style');s.id='wait-room';s.textContent=".home .chk:not(:has(.chk-waiting))::before{content:'';height:44px}@media (max-width:767px) and (min-height:801px){.home .ask-mm{display:none}.home .can-list a{height:max(clamp(136px,16.2svh,184px),8.5rem)!important}}";document.head.appendChild(s)}}catch(e){}`;
 const products = Object.values(rawCatalog.products);
 
 export default function Landing() {

@@ -440,6 +440,21 @@ await Promise.all([
     check('눌러 보기', '"하나만 고르면": 고른 질문의 원문이 주별로 나옴', got.length === last.picks.length && last.picks.every((x, i) => got[i].includes(x.name) && got[i].includes(x.q)), last.slug);
     await p.close();
   }),
+  flow('판정이 얼굴로 보임', async () => {
+    // 390×664는 주소창이 보이는 아이폰 Safari의 높이입니다
+    const p = await page('/', { height: 664 });
+    const at = () => p.ev("(()=>{const r=q=>document.querySelector(q)?.getBoundingClientRect();const f=r('.ask-face');return {face:f?Math.round(f.bottom):0,wide:f?.width??0,tiles:Math.round(r('.can-list').bottom),coats:+document.querySelector('.ask-face')?.dataset.jars,mm:[...document.querySelectorAll('.ask-say [data-on=true] .ask-mm,.ask-say > [data-on=true] .ask-mm')].map(e=>e.innerText.trim()).join()}})()");
+    const two = await at();
+    check('첫 화면', '390×664에서 얼굴 판정과 네 기능이 함께 보임', two.wide > 90 && two.face <= 664 && two.tiles <= 664, JSON.stringify(two));
+    await p.tap('다 썼다면?', '.ask');
+    const one = await at();
+    check('눌러 보기', '다 썼다면 얼굴의 크림이 두 겹에서 한 겹으로', two.coats === 2 && one.coats === 1 && two.mm.includes('두 통') && one.mm.includes('한 통'), `${two.mm} → ${one.mm}`);
+    // 바르는 도중에 다시 눌러도 처음부터 다시 하지 않고, 마지막에 누른 답에서 멈춥니다
+    await p.c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    const mid = await p.ev("(async()=>{const f=()=>parseFloat(getComputedStyle(document.querySelector('.ask-face')).getPropertyValue('--front'));const b=()=>document.querySelector('.ask-next .btn:nth-child(2)').click();const fr=()=>new Promise(requestAnimationFrame);b();const t=performance.now();while(f()<30&&performance.now()-t<3000)await fr();const before=f();b();await fr();const after=f();await new Promise(r=>setTimeout(r,1300));return {before,after,end:f(),wet:+getComputedStyle(document.querySelector('.ask-face .wet')).opacity}})()");
+    check('눌러 보기', '바르는 도중에 다시 눌러도 그 자리에서 이어지고 끝에는 물든 색이 남지 않음', mid.before >= 30 && mid.before < 100 && mid.after > 0 && mid.end === 0 && mid.wet === 0, JSON.stringify(mid));
+    await p.close();
+  }),
   flow('핵심 기능 네 가지: 한 화면에 다 보이고, 립은 그대로 안으로 들어감', async () => {
     const q = await page('/', { width: 1440, height: 900 });
     const doors = await q.ev("[...document.querySelectorAll('.can-list a')].map(e=>({bottom:Math.round(e.getBoundingClientRect().bottom),scene:e.querySelector('.door-art').innerHTML}))");
@@ -475,7 +490,7 @@ await Promise.all([
     check('눌러 보기', '달력 주소로 열면 그 제품이 골라짐', await cal.until("!!document.querySelector('.chk-verdict')"));
     await cal.close();
   }),
-  ...[['서버 오류', (m) => ({ responseCode: 500 }), "document.querySelector('.quote-status button')", 0], ['느린 응답', null, `document.querySelector('.quote-status')?.textContent.includes('늦어지고')`, 1]].map(([name, fail, expr]) =>
+  ...[['서버 오류', (m) => ({ responseCode: 500 }), "document.querySelector('.quote-status button')", 0], ['느린 응답', null, `window.sawSlow`, 1]].map(([name, fail, expr]) =>
     flow(`원문 ${name}`, async () => {
       const p = await page('/', {
         storage: { 'vanity.saved.v1': [own()] },
@@ -484,6 +499,8 @@ await Promise.all([
           on((m) => m.method === 'Fetch.requestPaused' && fail && c('Fetch.fulfillRequest', { requestId: m.params.requestId, ...fail(m) }).catch(() => {}));
         },
       });
+      // 늦는다는 안내는 4~10초 사이에만 나옵니다. 컴퓨터가 바빠 그 사이를 놓치지 않게, 뜬 순간을 화면에서 적어 둡니다
+      await p.ev("new MutationObserver(()=>{if(document.querySelector('.quote-status')?.textContent.includes('늦어지고'))window.sawSlow=true}).observe(document.body,{subtree:true,childList:true,characterData:true})");
       await p.ev(`location.hash='check=${encodeURIComponent(B.id)}'`);
       // 화면이 늦게 뜬 만큼 제한 시간을 까먹지 않게, 판정이 나온 뒤부터 잽니다
       await p.until("!!document.querySelector('.chk-verdict .chk-title')", 20000);

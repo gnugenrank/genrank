@@ -75,7 +75,7 @@ export function doors(lip: LipMirror | null) {
       color: 'sky',
       href: '/layers',
       title: '얼굴에 쌓아 보기',
-      say: `AI 말대로 ${count}${unitOf(category)}이면 ${thick}`,
+      say: `${count}${unitOf(category)} 바르면 ${thick}`,
       scene: <Pile n={Math.min(count, 6)} />,
     },
     {
