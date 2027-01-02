@@ -2,11 +2,26 @@
 
 **"이 화장품, 사도 될까요?"에 답하는 웹앱입니다. 살 제품을 고르면, 집에 있는 것과 쓰임이 겹치는지 AI 답변을 근거로 알려 줍니다.**
 
+**찾은 것**: 8주 동안 모은 화장품 답 1,622편에 **"있는 것부터 쓰라"는 답은 0편**, "쟁여 두기 좋다"는 답은 7편이었습니다([세는 법](scripts/own.ts), [원문](https://genrank-rosy.vercel.app/found#own)). AI가 하지 않는 그 말을 이 앱이 하고, **판정을 크림을 바른 3D 얼굴로** 보여 줍니다. 하나 더 사면 두 겹, '다 썼다면?'을 누르면 한 겹입니다.
+
 **쓰는 순간**: 화장대에 쓰다 만 제품이 있는 사람이 결제 직전에 엽니다. 첫 화면을 열면 **실제 두 제품의 판정이 이미 나와 있고**, 집에 있는 것과 사려는 것을 바꾸면 **'있는 것부터 쓰기'**, **'사도 돼요'**, **'아직 비교할 수 없어요'** 가운데 하나로 바로 답합니다. 가입은 없습니다.
+
+**실행**: `npm install` 뒤 `npm run dev` → http://localhost:3000 (API 키 없이 실행). **배포**: https://genrank-rosy.vercel.app
 
 | 1. 열면 바로 판정 | 2. '다 썼다면?'을 누르면 답이 바뀜 | 3. 다 쓸 무렵으로 미루기 | 4. 다시 오면 맨 위에 | 5. AI 말대로 샀다면 9mm |
 |---|---|---|---|---|
-| ![첫 화면: 가진 크림과 살 크림을 고르는 칸, 있는 것부터 쓰기 판정, 내 제품으로 확인하기와 다 썼다면 버튼](docs/screens/flow-1.png) | ![다 썼다면을 눌러 사도 돼요로 바뀐 판정과 가격 보기 버튼](docs/screens/flow-2.png) | ![다 쓸 무렵을 계산해 다시 볼 날을 정함](docs/screens/flow-3.png) | ![미뤄 둔 제품이 다시 볼 날과 함께 맨 위에 한 줄로 있음](docs/screens/flow-4.png) | ![8주가 지나 얼굴에 크림이 9mm 쌓인 모습](docs/screens/flow-5.png) |
+| ![첫 화면: 가진 크림과 살 크림을 고르는 칸, 크림을 두 겹 바른 얼굴과 있는 것부터 쓰기 판정, 내 제품으로 확인하기와 다 썼다면 버튼](docs/screens/flow-1.png) | ![다 썼다면을 눌러 사도 돼요로 바뀐 판정과 가격 보기 버튼](docs/screens/flow-2.png) | ![다 쓸 무렵을 계산해 다시 볼 날을 정함](docs/screens/flow-3.png) | ![미뤄 둔 제품이 다시 볼 날과 함께 맨 위에 한 줄로 있음](docs/screens/flow-4.png) | ![8주가 지나 얼굴에 크림이 9mm 쌓인 모습](docs/screens/flow-5.png) |
+
+## 휴대폰에서 본 네 기능
+
+![휴대폰 화면: 크림 6통을 얼굴에 약 9mm 쌓은 모습, AI가 꼽은 립을 입힌 얼굴, 바르는 방향을 그린 얼굴, 호수를 잴 이마와 두 볼](docs/screens/features.png)
+
+색 면 하나에 제목, 답, 그림이 있고, 바로 아래에서 조건을 바꿉니다. 화면 끝의 '이어서 해 보기'는 나머지 세 기능으로 이어집니다.
+
+| 휴대폰에서 정한 것 | 스타일 |
+|---|---|
+| 주소창이 보이는 아이폰(390×664)에서도 판정과 네 기능이 첫 화면에 다 보임 | [`landing.css`](app/landing.css) |
+| 누르는 곳 40px 이상, 320px 폭까지 가로로 넘치지 않음 | `npm run harness`가 잼 |
 
 ## 판정 뒤에 바로 할 일, 다시 오는 이유
 
@@ -22,7 +37,7 @@
 
 ![검색 결과 없음, 느린 응답, 불러오기 실패, 화면 오류 때의 실제 화면](docs/screens/states.png)
 
-`npm run harness`가 진짜 브라우저에서 네 상황을 일으켜 확인하고 찍은 화면입니다.
+`npm run harness`가 네 상황을 일으켜 찍은 화면입니다.
 
 | 상황 | 화면 | 코드 |
 |---|---|---|
@@ -32,15 +47,24 @@
 | 화면 오류 | **다시 시도하기** | [`error.tsx`](app/error.tsx) |
 
 ```tsx
-// components/QuoteStatus.tsx: 4초 넘으면 알리고, 10초 넘거나 실패하면 다시 불러오기를 보여 줌 (줄여 옮김)
-const slow = setTimeout(() => show('slow'), 4_000);
-fetch(`/quotes/${slug}.json`, { signal: AbortSignal.timeout(10_000) })
+// components/QuoteStatus.tsx (줄여 옮김): 4초 넘으면 알림
+const slow = setTimeout(() => show('slow'), SLOW_MS);
+fetch(`/quotes/${slug}.json`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
   .catch(() => show(navigator.onLine ? 'error' : 'offline'));
+// 화면에 나오는 부분
+<p role="status">{MESSAGE[state.status]} {failed && <button onClick={state.retry}>다시 불러오기</button>}</p>
+
+// components/Checker.tsx: 검색 결과가 없을 때
+<b>‘{text.trim()}’ 검색 결과가 없어요.</b> 브랜드 이름만 넣거나 낱말을 줄여 보세요.
+
+// app/error.tsx: 화면을 그리다 오류가 났을 때
+<h1>화면을 불러오지 못했어요</h1> <button onClick={() => retry()}>다시 시도하기</button>
 ```
 
 ## 여기서만 볼 수 있는 것
 
 <!-- 자동:발견 -->
+- **AI 답 1,622편에 "집에 있는 것부터 쓰라"는 답은 0편, "쟁여 두기 좋다"는 답은 7편입니다.** 화장품 질문 28개를 8주 동안 물은 답 전문에서 셌습니다(11월 1일~12월 20일 주). 가장 가까운 3편도 "교체해 보세요", "픽서만 추가" 정도입니다. 원문은 [`/found`](app/found/page.tsx), 세는 규칙은 [`scripts/own.ts`](scripts/own.ts)에 있습니다. 그래서 한 겹이 그 말을 대신 합니다.
 - **GPT-6 Luna가 "하나만 고르면"이라던 립밤, 8주 동안 6개.** 바세린 → 토리든 → 라로슈포제 → 일리윤 → 바이오더마 → 에스트라 (11월 1일~12월 20일 주). 이 AI는 답 224편 중 151편에서 "하나만 고르면"이라고 했고, 다른 AI 4곳은 895편 중 0편입니다([`Only.tsx`](components/landing/Only.tsx), 세는 규칙 [`scripts/only.ts`](scripts/only.ts)).
 - **AI 말대로 산 크림 6통, 얼굴에 다 바르면 약 9mm.** GPT-6 Luna가 '지성 피부에 좋은 수분 젤 크림'에 맨 먼저 꼽은 제품을 8주 동안 매번 샀을 때입니다. 많이 바르는 사람도 다 쓰는 데 약 6달 걸립니다([`/layers`](app/layers/page.tsx)).
 - **8주 동안 맨 먼저 꼽힌 립은 3개, 고를 색은 24가지.** Google AI Overviews가 '지속력 좋은 립틴트'에 꼽은 것 가운데 색을 확인한 립입니다. 색마다 얼굴에 입혀 봅니다([`/recommendBySkin`](app/recommendBySkin/page.tsx)).
@@ -56,16 +80,6 @@ fetch(`/quotes/${slug}.json`, { signal: AbortSignal.timeout(10_000) })
 | 휴대폰 카메라, 내 사진 (기기 안에서만) | 내 얼굴형에 쌓고 입혀 봄 |
 | 개봉일, 달력(`.ics`, 구글 캘린더) | 다 쓸 무렵 새 답으로 다시 봄 |
 
-## 근거마다 GenRank.com 링크와 측정 주
-
-판정의 근거 바로 아래에 그 답이 나온 **GenRank.com 질문**과 **제품** 링크가 있습니다. 첫 화면, 발견, 달라진 답, 질문별 주소도 같습니다.
-
-```tsx
-// components/Checker.tsx: 판정 근거 아래의 링크
-<a href={genrankQuestionUrl(result.evidence.slug)}>GenRank.com 질문</a>
-<a href={genrankEntityUrl(catalog.products[item.productId]?.slug)}>GenRank.com 제품</a>
-```
-
 ## 사용한 GenRank.com API
 
 주소는 `https://www.genrank.com/api/v2`, 언어는 `language=ko`입니다. 호출은 [`lib/genrank-api.ts`](lib/genrank-api.ts) 한 곳에 있고 브라우저는 API를 부르지 않습니다.
@@ -77,7 +91,7 @@ fetch(`/quotes/${slug}.json`, { signal: AbortSignal.timeout(10_000) })
 | `GET /api/v2/questions/{질문}/results?week=` | 지난 7주 답변: 샀더라면, 매주 나온 제품, 달라진 답 |
 | `GET /api/v2/categories/products-beauty-{종류}/rankings` | 순위와 순위 변화 |
 
-**새 주 갱신**: [`sync.yml`](.github/workflows/sync.yml)이 매일 새 주를 확인하고, 있으면 [`scripts/sync.ts`](scripts/sync.ts)가 받아 `data/`에 저장하고, README 숫자를 맞추고, 테스트한 뒤 커밋합니다. 화면은 이 파일만 읽어 API가 멈춰도 동작합니다.
+**새 주 갱신**: [`sync.yml`](.github/workflows/sync.yml)이 매일 새 주를 확인하고, 있으면 [`scripts/sync.ts`](scripts/sync.ts)가 받아 `data/`에 저장하고, README 숫자를 맞추고, 테스트한 뒤 커밋합니다. [12월 28일에 새 주를 받아 저장한 커밋](https://github.com/gnugenrank/genrank/commit/f649694)이 실제 기록입니다. 화면은 이 파일만 읽어 API가 멈춰도 동작합니다.
 
 ```ts
 // scripts/sync.ts: 끝난 새 주가 있을 때만 다시 받음 (줄여 옮김)
@@ -86,6 +100,16 @@ const done = runs.runs
   .sort((a, b) => b.week_start.localeCompare(a.week_start))[0];
 if (prev.weekStart === done.week_start) return; // 같은 주면 저장해 둔 것을 그대로 씀
 if (left < need) throw new QuotaError(`…`);     // 한도가 모자라면 요청하지 않음
+```
+
+## 근거마다 GenRank.com 링크와 측정 주
+
+판정의 근거 바로 아래에 그 답이 나온 **GenRank.com 질문**과 **제품** 링크가 있습니다. 첫 화면, 발견, 달라진 답, 질문별 주소도 같습니다.
+
+```tsx
+// components/Checker.tsx: 판정 근거 아래의 링크
+<a href={genrankQuestionUrl(result.evidence.slug)}>GenRank.com 질문</a>
+<a href={genrankEntityUrl(catalog.products[item.productId]?.slug)}>GenRank.com 제품</a>
 ```
 
 ## 실행

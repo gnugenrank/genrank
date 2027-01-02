@@ -121,6 +121,7 @@ const pct = (r) => Math.round((100 * r.stayed) / r.from);
 
 /* '샀더라면' 숫자: lib/followed.ts를 쓰지 않고, 이름이 완전히 같을 때만 같은 제품으로 다시 셉니다 */
 const only = json('data/only.json');
+const ownSaid = json('data/own.json');
 const followed = json('data/followed.json');
 {
   const k = (x) => x.toLowerCase().replace(/\s+/g, '');
@@ -147,7 +148,7 @@ const followed = json('data/followed.json');
 /* ---------- 3. README: 심사 AI가 앞부분만 읽어도 보이는지 ---------- */
 {
   const head = read('README.md').slice(0, 5000);
-  for (const [name, re] of [['질문 API 경로', /questions\/results/], ['순위 API 경로', /categories\/[^\s]*rankings/], ['측정 주 API 경로', /api\/v2\/runs/], ['실행 방법', /npm run dev/], ['새 주 갱신', /sync\.yml|npm run sync/], ['오류와 빈 결과', /다시 불러오기/], ['오류 화면 그림', /states\.png/], ['다시 올 이유', /지난주와 답이 달라/], ['새 사실', /매주 나온/]])
+  for (const [name, re] of [['질문 API 경로', /questions\/results/], ['순위 API 경로', /categories\/[^\s]*rankings/], ['측정 주 API 경로', /api\/v2\/runs/], ['실행 방법', /npm run dev/], ['새 주 갱신', /sync\.yml|npm run sync/], ['오류와 빈 결과', /다시 불러오기/], ['오류 화면 그림', /states\.png/], ['다시 올 이유', /지난주와 답이 달라/], ['새 사실', /있는 것부터 쓰/]])
     check('README', `앞 5,000자에 ${name}`, re.test(head));
   const files = [...read('README.md').matchAll(/`((?:lib|components|app|scripts|data|docs|\.github)\/[\w./-]+\.\w+)`/g)].map((m) => m[1]);
   const gone = [...new Set(files)].filter((f) => !existsSync(join(ROOT, f)));
@@ -183,10 +184,13 @@ for (const path of ['/', '/found', '/layers', '/recommendBySkin', '/vanity', '/c
     check('첫 HTML', '/ 얼굴에 쌓은 두께가 있고 화장 거울로 이어짐', /href="\/recommendBySkin/.test(html) && /약 \d+mm/.test(text));
     check('첫 HTML', '/ 핵심 기능 네 가지로 가는 링크', ['/layers', '/recommendBySkin', '/mirror', '/tone'].every((x) => new RegExp(`class="can-list".*href="${x}["#]`).test(html)));
     check('첫 HTML', '/ 발견 하나와 나머지로 가는 링크', text.includes('하나만 고르면') && html.includes('href="/found"'));
+    check('첫 HTML', '/ 제목 아래 새 발견이 자료와 같음', text.includes(`AI 답 ${ownSaid.answers.toLocaleString('en-US')}편에 “있는 것부터 쓰세요”는`) && html.includes('href="/found#own"'));
+    check('첫 HTML', '/ 판정에 두 통의 두께', /50ml 두 통이면 얼굴에\s*약 \d+mm/.test(text));
     check('첫 HTML', '/ 구역은 넷 이하', (html.match(/<h[12][ >]/g) ?? []).length <= 4, (html.match(/<h[12][ >]/g) ?? []).length);
     check('첫 HTML', '/ 샀더라면 결과와 한계', /8주 동안 매번 샀다면/.test(text) && text.includes('실제 구매 기록이 아니라') && /평균 \d\.\d개/.test(text));
   }
   if (path === '/found') {
+    check('첫 HTML', '/found "있는 것부터 쓰라"를 센 결과와 원문', [...ownSaid.near, ...ownSaid.stock].every((x) => text.includes(x.q.replace(/\s+/g, ' '))));
     check('첫 HTML', '/found "하나만 고르면" 발견이 자료와 같음', text.includes(`답 ${only.answers}편 가운데 ${only.said}편`) && only.questions[0].picks.every((x) => text.includes(x.name)));
     check('첫 HTML', '/found 판정과 다음 할 일', text.includes('있는 것부터 쓰기') && text.includes('다시 볼 날'));
     check('첫 HTML', '/found 8주 동안 나온 제품 수', text.includes(`평균 ${many}개, 매주 나온 건 ${few}개`));
@@ -436,6 +440,21 @@ await Promise.all([
     check('눌러 보기', '"하나만 고르면": 고른 질문의 원문이 주별로 나옴', got.length === last.picks.length && last.picks.every((x, i) => got[i].includes(x.name) && got[i].includes(x.q)), last.slug);
     await p.close();
   }),
+  flow('판정이 얼굴로 보임', async () => {
+    // 390×664는 주소창이 보이는 아이폰 Safari의 높이입니다
+    const p = await page('/', { height: 664 });
+    const at = () => p.ev("(()=>{const r=q=>document.querySelector(q)?.getBoundingClientRect();const f=r('.ask-face');return {face:f?Math.round(f.bottom):0,wide:f?.width??0,tiles:Math.round(r('.can-list').bottom),coats:+document.querySelector('.ask-face')?.dataset.jars,mm:[...document.querySelectorAll('.ask-say [data-on=true] .ask-mm,.ask-say > [data-on=true] .ask-mm')].map(e=>e.innerText.trim()).join()}})()");
+    const two = await at();
+    check('첫 화면', '390×664에서 얼굴 판정과 네 기능이 함께 보임', two.wide > 90 && two.face <= 664 && two.tiles <= 664, JSON.stringify(two));
+    await p.tap('다 썼다면?', '.ask');
+    const one = await at();
+    check('눌러 보기', '다 썼다면 얼굴의 크림이 두 겹에서 한 겹으로', two.coats === 2 && one.coats === 1 && two.mm.includes('두 통') && one.mm.includes('한 통'), `${two.mm} → ${one.mm}`);
+    // 바르는 도중에 다시 눌러도 처음부터 다시 하지 않고, 마지막에 누른 답에서 멈춥니다
+    await p.c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    const mid = await p.ev("(async()=>{const f=()=>parseFloat(getComputedStyle(document.querySelector('.ask-face')).getPropertyValue('--front'));const b=()=>document.querySelector('.ask-next .btn:nth-child(2)').click();const fr=()=>new Promise(requestAnimationFrame);b();const t=performance.now();while(f()<30&&performance.now()-t<3000)await fr();const before=f();b();await fr();const after=f();await new Promise(r=>setTimeout(r,1300));return {before,after,end:f(),wet:+getComputedStyle(document.querySelector('.ask-face .wet')).opacity}})()");
+    check('눌러 보기', '바르는 도중에 다시 눌러도 그 자리에서 이어지고 끝에는 물든 색이 남지 않음', mid.before >= 30 && mid.before < 100 && mid.after > 0 && mid.end === 0 && mid.wet === 0, JSON.stringify(mid));
+    await p.close();
+  }),
   flow('핵심 기능 네 가지: 한 화면에 다 보이고, 립은 그대로 안으로 들어감', async () => {
     const q = await page('/', { width: 1440, height: 900 });
     const doors = await q.ev("[...document.querySelectorAll('.can-list a')].map(e=>({bottom:Math.round(e.getBoundingClientRect().bottom),scene:e.querySelector('.door-art').innerHTML}))");
@@ -471,7 +490,7 @@ await Promise.all([
     check('눌러 보기', '달력 주소로 열면 그 제품이 골라짐', await cal.until("!!document.querySelector('.chk-verdict')"));
     await cal.close();
   }),
-  ...[['서버 오류', (m) => ({ responseCode: 500 }), "document.querySelector('.quote-status button')", 0], ['느린 응답', null, `document.querySelector('.quote-status')?.textContent.includes('늦어지고')`, 1]].map(([name, fail, expr]) =>
+  ...[['서버 오류', (m) => ({ responseCode: 500 }), "document.querySelector('.quote-status button')", 0], ['느린 응답', null, `window.sawSlow`, 1]].map(([name, fail, expr]) =>
     flow(`원문 ${name}`, async () => {
       const p = await page('/', {
         storage: { 'vanity.saved.v1': [own()] },
@@ -480,6 +499,8 @@ await Promise.all([
           on((m) => m.method === 'Fetch.requestPaused' && fail && c('Fetch.fulfillRequest', { requestId: m.params.requestId, ...fail(m) }).catch(() => {}));
         },
       });
+      // 늦는다는 안내는 4~10초 사이에만 나옵니다. 컴퓨터가 바빠 그 사이를 놓치지 않게, 뜬 순간을 화면에서 적어 둡니다
+      await p.ev("new MutationObserver(()=>{if(document.querySelector('.quote-status')?.textContent.includes('늦어지고'))window.sawSlow=true}).observe(document.body,{subtree:true,childList:true,characterData:true})");
       await p.ev(`location.hash='check=${encodeURIComponent(B.id)}'`);
       // 화면이 늦게 뜬 만큼 제한 시간을 까먹지 않게, 판정이 나온 뒤부터 잽니다
       await p.until("!!document.querySelector('.chk-verdict .chk-title')", 20000);
@@ -500,9 +521,14 @@ await Promise.all([
     const p = await page('/', { storage: { 'vanity.saved.v1': [own()] } });
     check('눌러 보기', '첫 답이 내 화장대의 제품으로 시작함', await p.until(`document.querySelectorAll('.ask select')[1]?.value===${JSON.stringify(A.id)}`) && !(await p.ev("document.querySelectorAll('.ask label')[1].textContent.includes('예시')")));
     await p.close();
-    const t = await page('/tone#base');
+    const t = await page('/tone');
     check('눌러 보기', '호수 재기는 베이스로 열림', await t.until("document.querySelector('.tone-tabs [aria-pressed=\"true\"]')?.textContent.includes('베이스')"));
     await t.close();
+    const y = await page('/layers');
+    const fit = await y.until("(()=>{const h=document.querySelector('.band'),b=[...h?.querySelectorAll('.btn.primary')??[]][0];return !!b&&/약 \\d+mm/.test(h.textContent)&&b.getBoundingClientRect().bottom<844})()");
+    check('첫 화면', '쌓아 보기: 답과 그림과 버튼이 첫 화면 안', fit);
+    check('눌러 보기', '기능을 쓴 뒤 나머지 세 기능으로 이어짐', await y.ev("[...document.querySelectorAll('.others a')].map(a=>new URL(a.href).pathname).join()==='/recommendBySkin,/mirror,/tone'"));
+    await y.close();
   }),
   flow('살 제품을 직접 넣기: 판정 → 미루기 → 다시 오기 → 다 썼어요', async () => {
     const p = await page('/');

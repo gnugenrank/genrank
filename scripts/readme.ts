@@ -14,6 +14,7 @@ import { shortDate } from '../lib/later';
 import { layers, spanText } from '../lib/layers';
 import { lipMirror } from '../lib/mirrors';
 import { only, thing } from '../lib/only';
+import rawOwn from '../data/own.json';
 import { shortQ } from '../lib/recommend';
 import { percent, stay } from '../lib/stay';
 import type { Catalog } from '../lib/types';
@@ -33,6 +34,7 @@ const pairs = overlaps(catalog);
 
 const blocks: Record<string, string> = {
   발견: [
+    `- **AI 답 ${n(rawOwn.answers)}편에 "집에 있는 것부터 쓰라"는 답은 ${rawOwn.first.length}편, "쟁여 두기 좋다"는 답은 ${rawOwn.stock.length}편입니다.** 화장품 질문 ${rawOwn.questions}개를 8주 동안 물은 답 전문에서 셌습니다(${shortDate(rawOwn.weeks[0])}~${shortDate(rawOwn.weeks.at(-1)!)} 주). 가장 가까운 ${rawOwn.near.length}편도 "교체해 보세요", "픽서만 추가" 정도입니다. 원문은 [\`/found\`](app/found/page.tsx), 세는 규칙은 [\`scripts/own.ts\`](scripts/own.ts)에 있습니다. 그래서 한 겹이 그 말을 대신 합니다.`,
     `- **${only.ai}가 "하나만 고르면"이라던 ${thing(catalog.questions[only.questions[0].slug].text)}, 8주 동안 ${only.questions[0].kinds}개.** ${only.questions[0].picks.map((p) => p.name.split(/\s+/)[0]).join(' → ')} (${shortDate(only.weeks[0])}~${shortDate(only.weeks.at(-1)!)} 주). 이 AI는 답 ${only.answers}편 중 ${only.said}편에서 "하나만 고르면"이라고 했고, 다른 AI ${only.others.ais}곳은 ${only.others.answers}편 중 ${only.others.said}편입니다([\`Only.tsx\`](components/landing/Only.tsx), 세는 규칙 [\`scripts/only.ts\`](scripts/only.ts)).`,
     `- **AI 말대로 산 ${categoryLabel(category)} ${count}${unitOf(category)}, 얼굴에 다 바르면 ${thick}.** ${start.ai}가 '${ask(start.slug)}'에 맨 먼저 꼽은 제품을 8주 동안 매번 샀을 때입니다. ${category === 'cream' ? '많이 바르는 사람도 다 쓰는 데' : '하루 한 번 얼굴에만 바르면'} ${spanText(layers(category, count).days)} 걸립니다([\`/layers\`](app/layers/page.tsx)).`,
     ...(lip ? [`- **8주 동안 맨 먼저 꼽힌 립은 ${lip.picks.length}개, 고를 색은 ${lip.colors}가지.** ${lip.ai}가 '${ask(lip.slug)}'에 꼽은 것 가운데 색을 확인한 립입니다. 색마다 얼굴에 입혀 봅니다([\`/recommendBySkin\`](app/recommendBySkin/page.tsx)).`] : []),

@@ -2,6 +2,7 @@
 import type { Metadata } from 'next';
 import { Layers } from '@/components/layers/Layers';
 import css from '@/components/layers/layers.module.css';
+import { Others } from '@/components/landing/Others';
 import { Logo } from '@/components/Logo';
 import { categoryLabel } from '@/lib/config';
 import { unitOf } from '@/lib/followed';
@@ -31,10 +32,6 @@ export default function LayersPage() {
         </a>
       </header>
       <main className={css.main}>
-        <div className="band tint sky">
-          <h1>얼굴에 쌓아 보기</h1>
-          <p>AI 말대로 산 크림, 얼굴에 다 바르면 몇 mm일까요?</p>
-        </div>
         <Layers start={start} />
 
         <h2>선크림은 어디에 바르느냐로 달라져요</h2>
@@ -61,6 +58,7 @@ export default function LayersPage() {
             <li>산 개수는 실제 구매가 아니라, GenRank.com이 매주 같은 AI에게 같은 질문을 해서 모은 답으로 해 본 가정이에요. 3D 얼굴의 크림 두께는 부풀리지 않은 실제 비율이에요.</li>
           </ul>
         </details>
+        <Others now="/layers" />
         <p className={css.foot}>
           출처: <a href={GENRANK_SITE}>GenRank.com</a>, {weekText}. 3D 얼굴: GNM Head, Google LLC, <a href="/models/GNM-LICENSE.txt">Apache 2.0</a>. 얼굴 부분만 뽑아 줄였어요. 얼굴 점 찾기: MediaPipe, Google LLC, Apache 2.0.
         </p>

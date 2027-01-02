@@ -5,6 +5,7 @@ import { Logo } from '@/components/Logo';
 import { Changed } from '@/components/landing/Changed';
 import { Finding } from '@/components/landing/Finding';
 import { Only } from '@/components/landing/Only';
+import { answers, Own, own } from '@/components/landing/Own';
 import { Evidence, QuoteList } from '@/components/Quotes';
 import { headline } from '@/lib/followed';
 import { genrankQuestionUrl, GENRANK_SITE } from '@/lib/genrank-links';
@@ -19,8 +20,8 @@ const catalog = rawCatalog as Catalog;
 const top = only.questions[0];
 
 export const metadata: Metadata = {
-  title: `AI가 “하나만 고르면”이라던 ${thing(catalog.questions[top.slug].text)}, ${turned(top)} | 한 겹`,
-  description: `${only.ai}는 답 ${only.answers}편 가운데 ${only.said}편에서 “하나만 고르면”이라고 했어요. 한 질문에 8주 동안 나온 화장품은 평균 ${average.total}개, 매주 나온 건 ${average.every}개예요. 원문과 세는 법까지 볼 수 있어요.`,
+  title: `AI 답 ${answers}편에 “있는 것부터 쓰세요”는 ${own.first.length}편 | 한 겹`,
+  description: `AI가 “하나만 고르면”이라던 ${thing(catalog.questions[top.slug].text)}, ${turned(top)}. ${only.ai}는 답 ${only.answers}편 가운데 ${only.said}편에서 “하나만 고르면”이라고 했어요. 한 질문에 8주 동안 나온 화장품은 평균 ${average.total}개, 매주 나온 건 ${average.every}개예요. 원문과 세는 법까지 볼 수 있어요.`,
   alternates: { canonical: '/found' },
 };
 
@@ -33,6 +34,7 @@ export default function Found() {
           <Logo />
         </a>
         <nav aria-label="이 페이지">
+          <a href="#own">있는 것부터</a>
           <a href="#only">하나만 고르면</a>
           <a href="#changed">달라진 답</a>
           <a href="#finding">매주 나온 제품</a>
@@ -44,6 +46,7 @@ export default function Found() {
       </header>
       <main className="found">
         <h1>이번 주 발견</h1>
+        <Own />
         <Only />
         <Changed />
         <Finding start={headline(catalog).start.slug} />

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import rawCatalog from '@/data/catalog.json';
 import rawShades from '@/data/shades.json';
 import rawPicks from '@/data/tone-picks.json';
+import { Others } from '@/components/landing/Others';
 import { Logo } from '@/components/Logo';
 import ToneLab, { type ShadeProduct } from '@/components/tone/ToneLab';
 import { ALL_QUESTION_SLUGS, categoryLabel, questionCategory } from '@/lib/config';
@@ -73,15 +74,16 @@ export default function TonePage() {
         <div className="band tint lilac">
         <h1>내 피부 호수 재기</h1>
         <p className="tone-lead">
-          사진으로 내 피부에 맞는 호수를 찾고, 살 색이 이미 가진 색인지도 봐요. 립과 베이스는 쓰임이 같아도 색이 다르면 또 사게 돼요. 가진 색과 살 색을 내 얼굴 사진 위에 반씩 올려, 바르면 구분이 되는 색인지 확인해요. 사진은 이
-          기기 안에서만 다루고 저장하거나 보내지 않아요.
+          사진으로 내 피부에 맞는 호수를 찾고, 살 색이 이미 가진 색인지 견줘요. 사진은 저장하거나 보내지 않아요.
         </p>
         </div>
 
         <ToneLab products={products} live={live} />
 
-        <h2>이렇게 재요</h2>
+        <details className="tone-more">
+        <summary>이렇게 재요</summary>
         <ol className="tone-how">
+          <li>가진 색과 살 색을 내 얼굴 사진 위에 반씩 올려, 바르면 구분이 되는 색인지 봐요. 쓰임이 같아도 색이 다르면 또 사게 되니까요.</li>
           <li>사진에서 볼과 이마, 입술의 색을 재요. 번들거리는 곳과 그림자는 빼고 가운데 값만 써요.</li>
           <li>조명 색은 사진에서 얼굴 밖의 가장 밝은 곳(흰 벽, 흰 옷 등)을 기준으로 자동으로 빼요. 준비물은 없어요.</li>
           <li>흰 종이가 있으면 함께 찍고 눌러 주세요. 그 종이를 기준으로 조명의 색과 밝기를 모두 빼서 더 정확해져요.</li>
@@ -93,8 +95,9 @@ export default function TonePage() {
           범위로만 알려요. 너무 어둡거나 한쪽만 밝은 사진은 다시 찍으라고 안내해요. 호수는 출처를 확인한 {products.length}개 제품만 넣었고, 그 가운데 색까지 있는 호수는 {colorCount}개예요. {COLOR_NOTE} 색상값이 없는 제품은 색을
           직접 고르거나 사진에서 집어요. 성분과 사용감은 견주지 않아요.
         </p>
-
-        <h2>데이터를 가져오는 곳</h2>
+        </details>
+        <details className="tone-more">
+        <summary>데이터를 가져오는 곳</summary>
         <ul className="tone-how">
           <li>어떤 제품을 볼지: GenRank.com에서 이번 주 AI 2곳 이상이 꼽은 립과 베이스 제품.</li>
           <li>톤에 어울리는 제품: GenRank.com의 톤 질문에서 AI가 꼽은 제품. 지금은 쿨톤 립 질문 하나가 있어요.</li>
@@ -102,6 +105,9 @@ export default function TonePage() {
           <li>호수의 밝기와 톤: 브랜드가 호수 이름에 적은 것(21N, 쿨 로즈)을 읽어요. 없으면 색상값으로 어림해요.</li>
           <li>내 피부의 밝기와 톤: 이 기기에서 사진으로 재요.</li>
         </ul>
+        </details>
+
+        <Others now="/tone" />
 
         {picks.questions.map((q) => (
           <div key={q.slug}>

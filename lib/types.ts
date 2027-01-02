@@ -169,3 +169,7 @@ export type Weekly = {
   questions: Record<string, { total: number; every: { name: string | null; keys: string[] }[] }>;
   changes: WeeklyChange[];
 };
+
+/** "집에 있는 것부터 쓰라"는 말을 AI 답에서 센 결과 (scripts/own.ts) */
+export type OwnQuote = { week: string; slug: string; ai: string; q: string };
+export type Own = { weeks: string[]; /** 글이 있는 답 */ answers: number; questions: number; /** 있는 것부터 쓰라는 답 */ first: OwnQuote[]; /** 가장 가까운 답 */ near: OwnQuote[]; /** 추천을 맞추려고 지금 쓰는 제품을 알려 달라는 답 */ asks: number; /** 쟁여 두기 좋다는 답 */ stock: OwnQuote[] };

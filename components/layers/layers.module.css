@@ -1,14 +1,15 @@
 /* /layers 전용. 색과 글자 크기는 app/globals.css의 값만 씁니다. */
 .main { max-width: 1120px; margin: 0 auto; padding: var(--s6) var(--l-pad); }
-.main :global(.band) { margin-bottom: var(--s5); }
 .main h1 { margin: 0; max-width: 12em; font-size: var(--t-title); font-weight: 700; line-height: 1.14; letter-spacing: -0.045em; text-wrap: balance; }
 .main h2 { margin: var(--s6) 0 var(--s3); font-size: var(--t-verdict); line-height: 1.25; letter-spacing: -0.035em; }
 .main h2 + p { max-width: 38em; margin: 0; line-height: 1.7; text-wrap: pretty; }
 
-.wrap { display: grid; grid-template: 'pick scene' auto 'say scene' 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: var(--s5) var(--s6); }
-.pick { grid-area: pick; display: grid; gap: var(--s3); align-content: start; }
-.say { grid-area: say; }
-.scene { grid-area: scene; }
+/* 색 면 하나에 답과 그림과 할 일이 모두 있고, 그 아래에 조건을 바꾸는 칸이 옵니다 */
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s5) var(--s6); }
+.hero { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: var(--s5) var(--s6); align-items: center; }
+.hero > div { min-width: 0; }
+.hero .say { margin-top: var(--s4); }
+.pick { display: grid; gap: var(--s3); align-content: start; }
 
 .tabs, .mine li > div { display: flex; gap: var(--s2); }
 .tabs button, .mine li button { flex: 1; min-height: 44px; padding: 0 var(--s2); border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); font-size: var(--t-sub); font-weight: 500; }
@@ -23,11 +24,9 @@
 .count button { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 .say p { font-size: var(--t-name); line-height: 1.55; letter-spacing: -0.02em; text-wrap: pretty; }
-.say .tabs { margin-top: var(--s3); }
-.say .tabs button { padding: 0 var(--s1); }
 .say .mm { margin: var(--s2) 0; font-size: var(--t-num); font-weight: 700; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 
-.stage { --h: 420px; container-type: inline-size; display: grid; height: var(--h); overflow: hidden; border-radius: 20px; background: var(--room-soft); }
+.stage { --h: 420px; container-type: inline-size; display: grid; height: var(--h); overflow: hidden; border-radius: 20px; background: rgb(255 255 255 / 0.45); }
 .stage > img { width: 100%; height: 100%; object-fit: contain; }
 .wait { display: grid; place-content: center; justify-items: center; gap: var(--s3); padding: var(--s4); color: var(--muted); text-align: center; }
 .shelf { --tall: min(calc(var(--h) * 0.8), calc(30cqw / var(--ratio)), calc(94cqw / var(--n) / var(--ratio))); display: grid; align-content: end; }
@@ -61,13 +60,18 @@
 .foot { margin: var(--s5) 0 0; font-size: var(--t-note); line-height: 1.6; color: var(--muted); }
 .foot a { color: inherit; }
 
+/* 아주 좁은 화면에서는 이름표를 통 너비에 맞춥니다 */
+@media (max-width: 359px) { .shelf li { min-width: 0; } .tag { min-width: 0; padding: 3px; letter-spacing: -0.04em; } }
 @media (max-width: 767px) {
   .main { padding-top: var(--s2); }
   .main h1 { margin-bottom: var(--s3); font-size: var(--t-verdict); }
-  .wrap { grid-template: 'pick' 'say' 'scene' / minmax(0, 1fr); gap: var(--s3); }
+  .wrap, .hero { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+  .hero { gap: var(--s3); }
+  .hero .say { margin-top: 0; }
   .say p { font-size: var(--t-body); }
+  .tabs button { padding: 0 var(--s1); }
   .say .mm { margin: var(--s1) 0; }
-  .stage { --h: 190px; }
+  .stage { --h: 190px; border-radius: 16px; }
   .stage:has([data-rows='1']) { --h: 136px; }
   .stage.open { --h: min(92vw, 420px); }
 }

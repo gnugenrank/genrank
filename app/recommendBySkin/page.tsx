@@ -8,6 +8,7 @@ import { ProductResolver } from './_lip/sources';
 import { genrankQuestionUrl } from '@/lib/genrank-links';
 import type { Catalog } from '@/lib/types';
 import styles from './studio.module.css';
+import { Others } from '@/components/landing/Others';
 import { Logo } from '@/components/Logo';
 import { GENRANK_SITE } from '@/lib/genrank-links';
 import { lipMirror } from '@/lib/mirrors';
@@ -66,10 +67,8 @@ export default function RecommendBySkin() {
             </ul>
           </details>
         ))}
-        <p>
-          <a href="/layers">옆 거울: 크림 쌓아 보기</a>
-        </p>
       </section>
+      <Others now="/recommendBySkin" />
       <Script src="/recommendBySkin/studio.mjs" type="module" strategy="afterInteractive" />
     </main>
   );
